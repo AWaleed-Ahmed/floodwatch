@@ -42,6 +42,8 @@ export default function Background({ children }: BackgroundProps) {
             <Topography
               color="#000000"
               rippleColor="#009689"
+              rivers={1}
+              riverColor="#1f7fae"
               lightMode
               lineCount={20}
               lineWidth={1}

@@ -38,6 +38,10 @@ export interface TopographyProps {
   color?: string;
   /** Line colour inside a ripple as it passes; defaults to `color`. */
   rippleColor?: string;
+  /** Strength of the river network carved through the valleys (0 turns it off, 1 is full). */
+  rivers?: number;
+  /** Colour of the rivers; defaults to `color`. */
+  riverColor?: string;
   lineCount?: number;
   lineWidth?: number;
   majorLines?: boolean;
@@ -166,6 +170,7 @@ uniform vec4 uPulses[${MAX_PULSES}];
 uniform vec3 uEye;
 uniform vec3 uForward;
 uniform vec3 uNear;
+uniform float uRivers;
 
 uint lattice(ivec2 p) {
   uvec2 q = uvec2(p + 1073741824);
@@ -197,7 +202,52 @@ vec2 octave(vec2 p, vec2 shift) {
   return vec2(1.6 * p.x - 1.2 * p.y, 1.2 * p.x + 1.6 * p.y) + shift;
 }
 
-float relief(vec2 t) {
+/*
+ * Rivers follow the zero line of one slow, warped noise field: few of them, wide
+ * sweeping bends plus a smaller meander wobble. The value is ~0 on the river's centre.
+ */
+float riverField(vec2 t) {
+  vec2 p = t * uFrequency * 0.3;
+  vec2 bend = vec2(noise(p * 0.6 + vec2(3.1, 9.4)), noise(p * 0.6 + vec2(8.7, 2.2)));
+  vec2 wobble = vec2(noise(p * 2.4 + vec2(11.5, 4.2)), noise(p * 2.4 + vec2(6.3, 15.8)));
+  return noise(p + bend * 1.1 + wobble * 0.32 + vec2(17.3, 5.9));
+}
+
+/*
+ * Distance to the nearest river centre in terrain units: the field value over its slope.
+ * Thresholding the raw field instead pools into lakes wherever the field lingers near zero.
+ */
+float riverDistance(vec2 t) {
+  float f = riverField(t);
+  vec2 g = vec2(riverField(t + vec2(0.08, 0.0)) - f, riverField(t + vec2(0.0, 0.08)) - f) / 0.08;
+  return abs(f) / max(length(g), 1e-4);
+}
+
+/*
+ * Half-width of the water, of its steep banks and of the wider valley, in terrain units.
+ * The valley eases the hills down to a floor at 0; the banks then drop sharply to the
+ * water, which lies flat at RIVER_LEVEL, several contour lines below the floor.
+ */
+const float RIVER_WIDTH = 0.22;
+const float RIVER_BANK = 0.35;
+const float RIVER_VALLEY = 1.6;
+const float RIVER_LEVEL = -0.24;
+
+/* 0 on the water, rising to 1 at the valley rim: how much of the hills' height survives here. */
+float valley(float distance) {
+  float x = clamp((distance - RIVER_WIDTH) / (RIVER_VALLEY - RIVER_WIDTH), 0.0, 1.0);
+  return x * x * (3.0 - 2.0 * x);
+}
+
+/* The river's cut through ground of a given height, at a given distance from its centre. */
+float carveRiver(float ground, float distance) {
+  float valleyed = ground * mix(1.0, valley(distance), uRivers);
+  float bank = clamp((distance - RIVER_WIDTH) / RIVER_BANK, 0.0, 1.0);
+  bank = bank * bank * (3.0 - 2.0 * bank);
+  return mix(RIVER_LEVEL, valleyed, mix(1.0, bank, uRivers));
+}
+
+float landform(vec2 t) {
   vec2 p = t * uFrequency;
   vec2 w = vec2(noise(p * 0.42 + uMorph), noise(p * 0.42 - uMorph.yx + vec2(5.2, 1.3)));
   p += w * 0.8;
@@ -208,6 +258,15 @@ float relief(vec2 t) {
   n += noise(p) * 0.04;
   float s = log(1.0 + exp(7.0 * (3.0 * n + 0.05))) / 7.0;
   return s * s * 1.4 + 0.1 * n;
+}
+
+float relief(vec2 t) {
+  float ground = landform(t);
+  if (uRivers > 0.0) {
+    /* The river has cut its own valley and channel: hills slope down, banks drop, the water lies flat and deep. */
+    ground = carveRiver(ground, riverDistance(t));
+  }
+  return ground;
 }
 
 float swell(vec2 t) {
@@ -315,6 +374,7 @@ uniform float uLineWidth;
 uniform float uMajor;
 uniform vec3 uColor;
 uniform vec3 uRippleColor;
+uniform vec3 uRiverColor;
 uniform float uBrightness;
 uniform vec2 uFade;
 uniform vec3 uFocus;
@@ -444,13 +504,27 @@ void main() {
   light *= fade * uBrightness * uReveal;
   vec3 tint = mix(uColor, uRippleColor, clamp(ring * 2.5, 0.0, 1.0));
 
+  float river = 0.0;
+  vec3 water = uRiverColor;
+  if (uRivers > 0.0) {
+    /* A filled band of water of constant width along the valley floor. */
+    float rv = riverDistance(spot);
+    float edge = RIVER_WIDTH * uRivers;
+    float aa = max(fwidth(rv), 1e-5);
+    river = (1.0 - smoothstep(edge - aa, edge + aa, rv)) * fade * uReveal;
+    /* Deeper water reads darker: shallow and light at the banks, darkest down the middle of the channel. */
+    float deep = 1.0 - clamp(rv / max(edge, 1e-4), 0.0, 1.0);
+    water = uRiverColor * mix(1.12, 0.68, sqrt(deep));
+  }
+
   if (uLightMode > 0.5) {
-    float ink = (1.0 - exp(-max(max(light.r, light.g), light.b) * 1.8)) * 0.92 * uOpacity;
-    outColor = vec4(tint * ink, ink);
+    float ink = (1.0 - exp(-max(max(light.r, light.g), light.b) * 1.8)) * 0.92 * uOpacity * (1.0 - river);
+    float wet = river * 0.9 * uOpacity;
+    outColor = vec4(tint * ink + water * wet, ink + wet);
     return;
   }
 
-  vec3 color = 1.0 - exp(-tint * light * 1.8);
+  vec3 color = mix(1.0 - exp(-tint * light * 1.8), water * 0.8, river);
   float top = max(max(color.r, color.g), color.b);
   float dither = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   color = max(color + dither / 255.0 * step(0.002, top), 0.0);
@@ -691,7 +765,22 @@ const noise = (x: number, y: number) => {
   return top + (d + (e - d) * ux - top) * uy;
 };
 
-const relief = (tx: number, tz: number, frequency: number, morphX: number, morphZ: number) => {
+const smoothstep = (a: number, b: number, x: number) => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+const riverField = (tx: number, tz: number, frequency: number) => {
+  const rx = tx * frequency * 0.3;
+  const rz = tz * frequency * 0.3;
+  const bx = noise(rx * 0.6 + 3.1, rz * 0.6 + 9.4);
+  const bz = noise(rx * 0.6 + 8.7, rz * 0.6 + 2.2);
+  const ox = noise(rx * 2.4 + 11.5, rz * 2.4 + 4.2);
+  const oz = noise(rx * 2.4 + 6.3, rz * 2.4 + 15.8);
+  return noise(rx + bx * 1.1 + ox * 0.32 + 17.3, rz + bz * 1.1 + oz * 0.32 + 5.9);
+};
+
+const relief = (tx: number, tz: number, frequency: number, morphX: number, morphZ: number, rivers = 0) => {
   let px = tx * frequency;
   let pz = tz * frequency;
   const wx = noise(px * 0.42 + morphX, pz * 0.42 + morphZ);
@@ -704,7 +793,18 @@ const relief = (tx: number, tz: number, frequency: number, morphX: number, morph
   n += noise(qx, qz) * 0.15;
   n += noise(1.6 * qx - 1.2 * qz + 1.9, 1.2 * qx + 1.6 * qz + 8.3) * 0.04;
   const s = Math.log(1 + Math.exp(7 * (3 * n + 0.05))) / 7;
-  return s * s * 1.4 + 0.1 * n;
+  let ground = s * s * 1.4 + 0.1 * n;
+  if (rivers > 0) {
+    /* Mirrors riverDistance / valley in the shader so picks and overlays follow the carved river valleys. */
+    const field = riverField(tx, tz, frequency);
+    const gx = (riverField(tx + 0.08, tz, frequency) - field) / 0.08;
+    const gz = (riverField(tx, tz + 0.08, frequency) - field) / 0.08;
+    const distance = Math.abs(field) / Math.max(Math.hypot(gx, gz), 1e-4);
+    const valleyed = ground * (1 + (smoothstep(0.22, 1.6, distance) - 1) * rivers);
+    const bank = 1 + (smoothstep(0.22, 0.22 + 0.35, distance) - 1) * rivers;
+    ground = -0.24 + (valleyed + 0.24) * bank;
+  }
+  return ground;
 };
 
 const fineDetail = (tx: number, tz: number, frequency: number) => {
@@ -804,6 +904,8 @@ const viewProjection = ({ eye, f, r, u }: Frame, aspect: number, out: Float32Arr
 const Topography = ({
   color = '#4f7cff',
   rippleColor,
+  rivers = 0,
+  riverColor,
   lineCount = 22,
   lineWidth = 1.2,
   majorLines = true,
@@ -848,6 +950,8 @@ const Topography = ({
   const settings = {
     color,
     rippleColor: rippleColor ?? color,
+    rivers: clamp(rivers, 0, 1),
+    riverColor: riverColor ?? color,
     lineCount: clamp(lineCount, 2, 80),
     lineWidth: Math.max(0.2, lineWidth),
     majorLines,
@@ -1115,7 +1219,7 @@ const Topography = ({
       const above = (distance: number) => {
         const x = cam.eye[0] + d[0] * distance;
         const z = cam.eye[2] + d[2] * distance;
-        const ground = relief(state.travelX + x, state.travelZ + z, frequency, state.morph * 0.37, state.morph * 0.23);
+        const ground = relief(state.travelX + x, state.travelZ + z, frequency, state.morph * 0.37, state.morph * 0.23, s.rivers);
         return cam.eye[1] + d[1] * distance - ground * height * settleAt(cam, near, x, z);
       };
       let distance = NEAR;
@@ -1211,6 +1315,7 @@ const Topography = ({
 
       const color = toRgb(s.color);
       const rippleColor = toRgb(s.rippleColor);
+      const riverColor = toRgb(s.riverColor);
       const height = state.elevation * HEIGHT * state.rise;
       const layout = grid(box, view.cell);
       const near = nearRange(cam, s);
@@ -1240,6 +1345,7 @@ const Topography = ({
         gl.uniform1i(f.uSculpt, 0);
         gl.uniform1f(f.uSculptOn, sculpt ? 1 : 0);
         gl.uniform1f(f.uFrequency, FREQUENCY / state.scale);
+        gl.uniform1f(f.uRivers, s.rivers);
         gl.uniform2f(f.uMorph, state.morph * 0.37, state.morph * 0.23);
         gl.uniform4fv(f.uPulses, pulseData);
         gl.uniform2i(f.uBase, layout.k0 - 2 + layout.camX, layout.m0 - 2 + layout.camZ);
@@ -1259,6 +1365,7 @@ const Topography = ({
         bind(1, fieldProgram ? field.heights : blank);
         gl.uniform1i(u.uHeightField, 1);
         gl.uniform1f(u.uFrequency, FREQUENCY / state.scale);
+        gl.uniform1f(u.uRivers, s.rivers);
         gl.uniform2f(u.uMorph, state.morph * 0.37, state.morph * 0.23);
         gl.uniform4fv(u.uPulses, pulseData);
         gl.uniform2i(u.uOrigin, layout.k0, layout.m0);
@@ -1278,6 +1385,7 @@ const Topography = ({
         gl.uniform1f(u.uMajor, s.majorLines ? 1 : 0);
         gl.uniform3fv(u.uColor, color);
         gl.uniform3fv(u.uRippleColor, rippleColor);
+        gl.uniform3fv(u.uRiverColor, riverColor);
         gl.uniform1f(u.uBrightness, s.brightness);
         gl.uniform2f(u.uFade, fadeStart, fadeEnd);
         gl.uniform3f(u.uFocus, state.focus, focusScale * pixel, view.height * 0.03 * pixel);
@@ -1310,6 +1418,7 @@ const Topography = ({
           gl.uniform1i(m.uSculpt, 2);
           gl.uniform1f(m.uSculptOn, sculpt ? 1 : 0);
           gl.uniform1f(m.uFrequency, FREQUENCY / state.scale);
+          gl.uniform1f(m.uRivers, s.rivers);
           gl.uniform2f(m.uMorph, state.morph * 0.37, state.morph * 0.23);
           gl.uniform4fv(m.uPulses, pulseData);
           gl.uniform3fv(m.uEye, cam.eye);
@@ -1413,7 +1522,7 @@ const Topography = ({
         s.onProject((tx: number, tz: number) => {
           const x = tx - state.travelX;
           const z = tz - state.travelZ;
-          const y = relief(tx, tz, frequency, state.morph * 0.37, state.morph * 0.23) * height * settleAt(cam, near, x, z);
+          const y = relief(tx, tz, frequency, state.morph * 0.37, state.morph * 0.23, s.rivers) * height * settleAt(cam, near, x, z);
           const cw = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15];
           if (cw <= NEAR) return null;
           const cx = (matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12]) / cw;
@@ -1603,7 +1712,7 @@ const Topography = ({
       if (state.hit) {
         const frequency = FREQUENCY / state.scale;
         const target =
-          relief(state.hit.x, state.hit.z, frequency, state.morph * 0.37, state.morph * 0.23) +
+          relief(state.hit.x, state.hit.z, frequency, state.morph * 0.37, state.morph * 0.23, s.rivers) +
           s.detail * 0.1 * fineDetail(state.hit.x, state.hit.z, frequency);
         state.level = state.trace < 0.01 ? target : state.level + (target - state.level) * (1 - Math.exp(-dt / 0.09));
       }
