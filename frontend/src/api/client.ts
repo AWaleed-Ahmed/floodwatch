@@ -1,6 +1,7 @@
-import type { Area, Dashboard, Shelter, SupportContact } from './types'
+import type { Area, Dashboard, RiskAssessment, Shelter, SupportContact } from './types'
+import { endSession, getSession } from './session'
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8090/api'
+const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
 
 export class ApiError extends Error {
   readonly status: number
@@ -10,18 +11,36 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(BASE + path, { headers: { Accept: 'application/json' } })
+export async function request<T>(
+  path: string,
+  { method = 'GET', body, authenticated = false }: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+    body?: unknown
+    authenticated?: boolean
+  } = {},
+): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' })
+  const token = authenticated ? getSession()?.token : undefined
+  if (authenticated && !token) throw new ApiError(401, 'Sign in required')
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const res = await fetch(BASE + path, { method, headers, body: JSON.stringify(body) })
   if (!res.ok) {
+    if (res.status === 401 && token && getSession()?.token === token) endSession('expired')
     const body = await res.json().catch(() => ({}))
     throw new ApiError(res.status, body.error ?? res.statusText)
   }
+  if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
+
+const get = request
 
 export const api = {
   areas: () => get<Area[]>('/areas'),
   dashboard: (areaId: string) => get<Dashboard>(`/dashboard?areaId=${encodeURIComponent(areaId)}`),
+  risk: (areaId: string) => get<RiskAssessment>(`/risk?areaId=${encodeURIComponent(areaId)}`),
+  riskWeek: (areaId: string) => get<RiskAssessment[]>(`/risk/week?areaId=${encodeURIComponent(areaId)}`),
   shelters: (areaId?: string) => get<Shelter[]>(`/shelters${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`),
   support: () => get<SupportContact>('/support'),
 }

@@ -2,6 +2,51 @@
   "app": {
     "name": "FloodWatch"
   },
+  "atlas": {
+    "skip": "Skip to content",
+    "primaryNav": "Main navigation",
+    "moreNav": "More pages",
+    "safetyNav": "Shelter and safety",
+    "region": "Swat–Kabul river corridor",
+    "headline": "Flood outlook for your area",
+    "intro": "Check the rain forecast, modeled river flow, and flood risk where you live.",
+    "viewForecast": "View forecast",
+    "north": "N",
+    "corridor": "Swat and Kabul rivers",
+    "schematic": "Regional schematic · Not to scale",
+    "findShelters": "Find shelters",
+    "sheltersNote": "View shelter locations and details.",
+    "safetySteps": "Flood safety steps",
+    "safetyNote": "Prepare and know when to act.",
+    "websiteSupport": "Website support",
+    "forecastLabel": "Area forecast",
+    "today": "Today’s outlook",
+    "riskTitle": "Flood risk",
+    "riskDetails": "View detailed risk",
+    "riskUnavailable": "Today’s risk could not be assessed.",
+    "forecastUnavailable": "Forecast readings are temporarily unavailable.",
+    "stale": "Some readings are from an older saved forecast. Check the update time for each source.",
+    "todayRain": "Today’s rain total",
+    "todayRiver": "Today’s modeled flow",
+    "rainOutlook": "Seven-day rainfall outlook",
+    "riverOutlook": "Seven-day river outlook",
+    "weather": "Rain forecast",
+    "hydrology": "Modeled discharge",
+    "maxProbability": "Peak hourly rain chance",
+    "rainCoverage": "Totals require all 24 hourly readings. Rain chance is the highest available hourly forecast for the day.",
+    "viewValues": "View daily values",
+    "date": "Date",
+    "noRain": "Rainfall readings are not available for this forecast.",
+    "areas": {
+      "mingora": "Mingora",
+      "charsadda": "Charsadda",
+      "nowshera": "Nowshera"
+    },
+    "rivers": {
+      "Swat River": "Swat River",
+      "Kabul River": "Kabul River"
+    }
+  },
   "nav": {
     "dashboard": "Dashboard",
     "risk": "Risk",
@@ -26,6 +71,53 @@
     "CACHED": "CACHED",
     "SAMPLE": "SAMPLE",
     "UNAVAILABLE": "UNAVAILABLE"
+  },
+  "auth": {
+    "loginIntro": "Log in to manage alerts or access response tools.",
+    "demoTitle": "Demo accounts",
+    "demoIntro": "Choose an account to fill in its username.",
+    "useDemo": "Use {{username}}, {{role}}",
+    "demoPasswords": "View demo passwords",
+    "account": "Account",
+    "username": "Username",
+    "password": "Password",
+    "signOut": "Sign out",
+    "signingIn": "Signing in…",
+    "required": "Enter your username and password.",
+    "invalidInput": "Check your username and password and try again.",
+    "invalidCredentials": "The username or password is incorrect.",
+    "rateLimited": "Too many sign-in attempts. Wait a minute and try again.",
+    "unavailable": "Sign-in is temporarily unavailable. Try again shortly.",
+    "expired": "Your session ended. Sign in again to continue.",
+    "requiredForPage": "Sign in to open this page.",
+    "forbidden": "Your account does not have access to this page.",
+    "roles": {
+      "RESIDENT": "Resident",
+      "RESPONDER": "Responder",
+      "COORDINATOR": "Relief coordinator",
+      "ADMIN": "Administrator"
+    }
+  },
+  "risk": {
+    "title": "Flood Risk",
+    "week": "Seven-day risk forecast",
+    "rain": "Rainfall",
+    "discharge": "Modeled river flow",
+    "baseline": "Typical monsoon flow",
+    "ratio": "Compared with typical flow",
+    "unavailable": "Unavailable",
+    "loadFailed": "Could not load the risk forecast.",
+    "retry": "Try again",
+    "noForecast": "No risk forecasts are available for this area.",
+    "areasFailed": "Could not load the list of areas.",
+    "noAreas": "No monitoring areas are available.",
+    "bulletins": "Open official PMD flood bulletins",
+    "level": {
+      "LOW": "Low",
+      "MEDIUM": "Medium",
+      "HIGH": "High",
+      "unknown": "Unknown"
+    }
   },
   "dashboard": {
     "title": "Flood Monitoring Dashboard",

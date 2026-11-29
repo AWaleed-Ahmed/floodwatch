@@ -4,6 +4,19 @@ export type DataStatus = 'LIVE' | 'CACHED' | 'SAMPLE' | 'UNAVAILABLE'
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 export type ShelterStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'UNCONFIRMED'
 
+export interface RiskAssessment {
+  areaId: string
+  date: string
+  level: RiskLevel | null
+  discharge: number | null
+  baseline: number | null
+  ratio: number | null
+  rainMm: number | null
+  reason: string
+  dataStatus: DataStatus
+  disclaimer: string
+}
+
 export interface Area {
   id: string
   name: string

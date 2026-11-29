@@ -9,13 +9,7 @@ interface BackgroundProps {
 }
 
 /**
- * Full-screen ink gradient (paper white fading to graphite) with a slow,
- * faint contour-line terrain drifting through the lower half, like a survey map
- * of the valley the river runs through.
- *
- * The terrain is only mounted once the browser is idle after the first paint,
- * so the title, menu and fonts appear and respond straight away; the terrain
- * then rises in with its own intro animation.
+ * The gradient and landing content paint first. Static contours load during idle time.
  */
 export default function Background({ children }: BackgroundProps) {
   const [showTerrain, setShowTerrain] = useState(false)
@@ -26,7 +20,7 @@ export default function Background({ children }: BackgroundProps) {
     <section className="relative isolate min-h-svh overflow-hidden bg-[linear-gradient(180deg,var(--color-paper)_0%,var(--color-ink-50)_30%,var(--color-ink-100)_50%,var(--color-ink-200)_68%,var(--color-ink-400)_86%,var(--color-ink-600)_100%)]">
       <div
         aria-hidden="true"
-        className="terrain-layer pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[78%] opacity-45"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[78%] opacity-45"
       >
         {showTerrain && (
           <Suspense fallback={null}>
@@ -38,9 +32,9 @@ export default function Background({ children }: BackgroundProps) {
               lineWidth={1}
               elevation={0.9}
               tilt={28}
-              speed={0.12}
+              speed={0}
               direction="forward"
-              morph={0.15}
+              morph={0}
               glow={0}
               fog={0.5}
               depthOfField={0}
@@ -48,7 +42,8 @@ export default function Background({ children }: BackgroundProps) {
               mouseInteraction={false}
               parallax={0}
               clickEffect="none"
-              autoPulse={5}
+              autoPulse={0}
+              intro={false}
               markers="none"
               dpr={Math.min(window.devicePixelRatio || 1, 1.5)}
               maxFps={60}
@@ -57,7 +52,7 @@ export default function Background({ children }: BackgroundProps) {
           </Suspense>
         )}
       </div>
-      <div className="relative min-h-svh">{children}</div>
+      <main tabIndex={-1} className="relative min-h-svh outline-none">{children}</main>
     </section>
   )
 }

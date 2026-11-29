@@ -10,19 +10,25 @@ interface Props {
 export function AreaPicker({ areas, areaId, onChange }: Props) {
   const { t } = useTranslation()
   return (
-    <label className="inline-flex items-center gap-3 text-sm font-medium text-ink-800">
-      {t('common.area')}
-      <select
-        value={areaId ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 min-w-48 rounded-full border border-ink-200 bg-paper px-4 text-base text-ink-950 outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-      >
-        {areas.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.name} ({a.riverName})
-          </option>
-        ))}
-      </select>
+    <label className="atlas-area-control">
+      <span>{t('common.area')}</span>
+      <span className="atlas-select">
+        <select
+          value={areaId ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={!areas.length}
+        >
+          {!areas.length && <option value="">—</option>}
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {t('atlas.areas.' + a.id, { defaultValue: a.name })}
+            </option>
+          ))}
+        </select>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="m5.5 7.75 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
     </label>
   )
 }
