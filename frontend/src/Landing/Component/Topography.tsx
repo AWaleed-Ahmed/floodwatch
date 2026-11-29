@@ -217,10 +217,14 @@ float riverField(vec2 t) {
  * Distance to the nearest river centre in terrain units: the field value over its slope.
  * Thresholding the raw field instead pools into lakes wherever the field lingers near zero.
  */
-float riverDistance(vec2 t) {
+float riverSigned(vec2 t) {
   float f = riverField(t);
   vec2 g = vec2(riverField(t + vec2(0.08, 0.0)) - f, riverField(t + vec2(0.0, 0.08)) - f) / 0.08;
-  return abs(f) / max(length(g), 1e-4);
+  return f / max(length(g), 1e-4);
+}
+
+float riverDistance(vec2 t) {
+  return abs(riverSigned(t));
 }
 
 /*
@@ -303,11 +307,15 @@ void main() {
   vec2 t = vec2(uBase + ivec2(gl_FragCoord.xy)) * uCell;
   vec4 carved = sculpted(t);
   float ring = swell(t);
-  float ground = relief(t) + carved.r + ring * 0.14;
+  /* The river distance is worked out once per cell here and stored, so the per-pixel shader only reads it back. */
+  float river = uRivers > 0.0 ? clamp(riverSigned(t), -1e3, 1e3) : 1e3;
+  float land = landform(t);
+  if (uRivers > 0.0) land = carveRiver(land, abs(river));
+  float ground = land + carved.r + ring * 0.14;
   vec2 dp = t * uFrequency * 5.0 + vec2(13.1, 4.7);
   float fine = noise(dp) * 0.6 + noise(octave(dp, vec2(2.3, 6.1))) * 0.3;
   outField = vec4(carved.g, ring, ground, carved.r);
-  outHeight = vec4(ground + uDetail * 0.1 * fine, 0.0, 0.0, 1.0);
+  outHeight = vec4(ground + uDetail * 0.1 * fine, river, 0.0, 1.0);
 }`;
 
 const terrainVertex = (baked: boolean) => `#version 300 es
@@ -406,7 +414,7 @@ float stroke(float dist, float width, float soft, float density, float crowd) {
   return mix(cover, min(width * density, 1.0) * 0.6, crowd);
 }
 
-float sampleHeight(vec2 coord, out vec2 slope) {
+float sampleHeight(vec2 coord, out vec2 slope, out float river) {
   vec2 u = coord - 0.5;
   vec2 i = floor(u + 0.5);
   vec2 f = u - i;
@@ -417,10 +425,15 @@ float sampleHeight(vec2 coord, out vec2 slope) {
   ivec2 base = ivec2(i) - 1;
   float total = 0.0;
   slope = vec2(0.0);
+  river = 0.0;
   for (int y = 0; y < 3; y++) {
-    float a = texelFetch(uHeightField, base + ivec2(0, y), 0).r;
-    float b = texelFetch(uHeightField, base + ivec2(1, y), 0).r;
-    float c = texelFetch(uHeightField, base + ivec2(2, y), 0).r;
+    vec2 ta = texelFetch(uHeightField, base + ivec2(0, y), 0).rg;
+    vec2 tb = texelFetch(uHeightField, base + ivec2(1, y), 0).rg;
+    vec2 tc = texelFetch(uHeightField, base + ivec2(2, y), 0).rg;
+    float a = ta.r;
+    float b = tb.r;
+    float c = tc.r;
+    river += (ta.g * wx.x + tb.g * wx.y + tc.g * wx.z) * wy[y];
     float row = a * wx.x + b * wx.y + c * wx.z;
     total += row * wy[y];
     slope += vec2((a * dx.x + b * dx.y + c * dx.z) * wy[y], row * dy[y]);
@@ -444,7 +457,8 @@ void main() {
   vec2 ey = dFdy(vTexel);
   vec2 coord = vTexel - ex * shift;
   vec2 slope;
-  float h = sampleHeight(coord, slope);
+  float riverSd;
+  float h = sampleHeight(coord, slope, riverSd);
   vec4 field = texture(uField, coord / vec2(textureSize(uField, 0)));
   float trail = field.r;
   float ring = field.g;
@@ -508,7 +522,11 @@ void main() {
   vec3 water = uRiverColor;
   if (uRivers > 0.0) {
     /* A filled band of water of constant width along the valley floor. */
+#if BAKED
+    float rv = abs(riverSd);
+#else
     float rv = riverDistance(spot);
+#endif
     float edge = RIVER_WIDTH * uRivers;
     float aa = max(fwidth(rv), 1e-5);
     river = (1.0 - smoothstep(edge - aa, edge + aa, rv)) * fade * uReveal;
@@ -1111,7 +1129,7 @@ const Topography = ({
       field.width = Math.max(width, Math.ceil(field.width * 1.25), 64);
       field.height = Math.max(height, Math.ceil(field.height * 1.25), 64);
       field.texture = createTexture(field.width, field.height, gl.RGBA16F, gl.CLAMP_TO_EDGE);
-      field.heights = createTexture(field.width, field.height, gl.R32F, gl.CLAMP_TO_EDGE);
+      field.heights = createTexture(field.width, field.height, gl.RG32F, gl.CLAMP_TO_EDGE);
       gl.bindTexture(gl.TEXTURE_2D, field.heights);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
