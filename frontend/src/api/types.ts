@@ -38,6 +38,36 @@ export interface ResponseTeam {
   memberCount: number
 }
 
+export interface Supply {
+  id: string
+  item: string
+  unit: string
+  available: number
+  allocated: number
+  version: number
+  updatedAt: string
+}
+
+export interface Allocation {
+  id: string
+  supplyId: string
+  incidentId: string
+  quantity: number
+  status: 'RESERVED' | 'DELIVERED' | 'RELEASED'
+  allocatedBy: string
+  allocatedAt: string
+  closedAt: string | null
+}
+
+export interface Volunteer {
+  id: string
+  name: string
+  phone?: string
+  skills: string[]
+  teamId: string | null
+  available: boolean
+}
+
 export interface Subscription {
   id: string
   userId: string

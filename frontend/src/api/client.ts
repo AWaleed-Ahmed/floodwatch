@@ -1,4 +1,4 @@
-import type { Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, SupportContact } from './types'
+import type { Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer } from './types'
 import { endSession, getSession } from './session'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
@@ -56,4 +56,19 @@ export const api = {
     }),
   shelters: (areaId?: string) => get<Shelter[]>(`/shelters${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`),
   support: () => get<SupportContact>('/support'),
+  supplies: () => get<Supply[]>('/supplies', { authenticated: true }),
+  addSupply: (body: Pick<Supply, 'item' | 'unit' | 'available'>) =>
+    request<Supply>('/supplies', { authenticated: true, method: 'POST', body }),
+  updateStock: ({ id, version }: Supply, available: number) =>
+    request<Supply>(`/supplies/${encodeURIComponent(id)}`, { authenticated: true, method: 'PATCH', body: { available, version } }),
+  deleteSupply: (id: string) =>
+    request<void>(`/supplies/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
+  allocations: () => get<Allocation[]>('/allocations', { authenticated: true }),
+  reserveSupply: (body: Pick<Allocation, 'supplyId' | 'incidentId' | 'quantity'>) =>
+    request<Allocation>('/allocations', { authenticated: true, method: 'POST', body }),
+  deliverAllocation: (id: string) =>
+    request<Allocation>(`/allocations/${encodeURIComponent(id)}/deliver`, { authenticated: true, method: 'PATCH' }),
+  volunteers: () => get<Volunteer[]>('/volunteers', { authenticated: true }),
+  addVolunteer: (body: Omit<Volunteer, 'id' | 'phone'> & { phone: string }) =>
+    request<Volunteer>('/volunteers', { authenticated: true, method: 'POST', body }),
 }
