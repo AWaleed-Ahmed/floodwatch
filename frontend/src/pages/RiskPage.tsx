@@ -1,26 +1,22 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { areaLabel } from '../api/areaLabel'
 import { api } from '../api/client'
-import type { RiskAssessment, RiskLevel } from '../api/types'
+import type { RiskAssessment } from '../api/types'
 import { AreaPicker } from '../components/AreaPicker'
 import { Banner } from '../components/Banner'
 import { StatusBadge } from '../components/StatusBadge'
+import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
 import { useSelectedArea } from '../hooks/useSelectedArea'
-
-const levelStyles: Record<RiskLevel | 'unknown', string> = {
-  LOW: 'bg-teal-50 text-teal-800',
-  MEDIUM: 'bg-amber-50 text-amber-900',
-  HIGH: 'bg-red-50 text-red-900',
-  unknown: 'bg-ink-50 text-ink-800',
-}
 
 type Forecast = { days: RiskAssessment[] } | { failed: true }
 
-function RiskForecast({ areaId }: { areaId: string }) {
+function RiskForecast({ areaId, selectedDate, onSelectDate }: {
+  areaId: string; selectedDate: string | null; onSelectDate: (date: string) => void
+}) {
   const { t, i18n } = useTranslation()
   const [forecast, setForecast] = useState<Forecast | null>(null)
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -31,12 +27,17 @@ function RiskForecast({ areaId }: { areaId: string }) {
     return () => { current = false }
   }, [areaId, attempt])
 
-  if (!forecast) return <p role="status" className="mt-6 text-ink-600">{t('common.loading')}</p>
+  if (!forecast) return (
+    <div role="status" className="atlas-risk-loading">
+      <span className="atlas-skeleton atlas-skeleton-title" aria-hidden="true" />
+      {t('common.loading')}
+    </div>
+  )
   if ('failed' in forecast) {
     return (
       <Banner tone="error">
         {t('risk.loadFailed')}{' '}
-        <button type="button" className="min-h-11 font-semibold underline" onClick={() => {
+        <button type="button" className="atlas-alert-link-button" onClick={() => {
           setForecast(null)
           setAttempt((value) => value + 1)
         }}>{t('risk.retry')}</button>
@@ -62,34 +63,39 @@ function RiskForecast({ areaId }: { areaId: string }) {
 
   return (
     <>
-      <ul aria-label={t('risk.week')} className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <h2 className="atlas-risk-week-title">{t('risk.week')}</h2>
+      <ul aria-label={t('risk.week')} className="atlas-risk-week">
         {forecast.days.map((day) => (
           <li key={day.date}>
             <button
               type="button"
               aria-pressed={selected.date === day.date}
-              onClick={() => setSelectedDate(day.date)}
-              className="flex h-full min-h-14 w-full flex-col items-start gap-1 rounded-xl border border-ink-200 px-3 py-2 text-start text-sm aria-pressed:border-teal-700 aria-pressed:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-600"
+              onClick={() => onSelectDate(day.date)}
+              aria-controls="risk-detail"
             >
-              <span className="font-semibold">{formatDate(day.date)}</span>
-              <span>{t(`risk.level.${day.level ?? 'unknown'}`)}</span>
+              <time dateTime={day.date}>{formatDate(day.date)}</time>
+              <span className="atlas-risk-mark" data-level={day.level ?? undefined}>{t(`risk.level.${day.level ?? 'unknown'}`)}</span>
             </button>
           </li>
         ))}
       </ul>
-      <section aria-labelledby="risk-day" className="mt-4 rounded-3xl border border-ink-100 p-5 sm:p-6">
-        <h2 id="risk-day" className="font-display text-2xl">{formatDate(selected.date)}</h2>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${levelStyles[level]}`}>{t(`risk.level.${level}`)}</span>
-          <StatusBadge status={selected.dataStatus} />
+      <section id="risk-detail" aria-labelledby="risk-day" className="atlas-risk-detail">
+        <div className="atlas-risk-explanation" aria-live="polite">
+          <p className="atlas-eyebrow"><time dateTime={selected.date}>{formatDate(selected.date)}</time> · <bdi>PKT</bdi></p>
+          <h2 id="risk-day">{t('risk.assessment')}</h2>
+          <div className="atlas-risk-status">
+            <strong className="atlas-risk-mark" data-level={selected.level ?? undefined}>{t(`risk.level.${level}`)}</strong>
+            <StatusBadge status={selected.dataStatus} />
+          </div>
+          {level === 'unknown' && <p className="atlas-risk-explanation-note">{t('risk.unknownHelp')}</p>}
+          <p dir="ltr" lang="en" className="atlas-risk-explanation-note">{selected.reason}</p>
         </div>
-        <p dir="ltr" lang="en" className="mt-4 text-ink-800">{selected.reason}</p>
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink-100 pt-4 sm:grid-cols-4">
+        <dl className="atlas-risk-metrics">
           {metrics.map(({ key, value, unit }) => (
-            <div key={key}>
-              <dt className="text-sm text-ink-600">{t(`risk.${key}`)}</dt>
-              <dd className="mt-1 font-semibold tabular-nums">
-                {value === null ? t('risk.unavailable') : <bdi dir="ltr">{numberFormat.format(value)} {unit}</bdi>}
+            <div className="atlas-reading" key={key}>
+              <dt>{t(`risk.${key}`)}</dt>
+              <dd className={value === null ? 'atlas-reading-missing' : undefined}>
+                {value === null ? t('risk.unavailable') : <bdi dir="ltr">{numberFormat.format(value)} <small>{unit}</small></bdi>}
               </dd>
             </div>
           ))}
@@ -105,30 +111,42 @@ export function RiskPage() {
   const [search, setSearch] = useSearchParams()
   const requestedArea = search.get('area')
   const areaId = areas.some((area) => area.id === requestedArea) ? requestedArea : savedArea
+  const area = areas.find((item) => item.id === areaId)
 
   function select(id: string) {
     setAreaId(id)
-    setSearch({ area: id }, { replace: true })
+    setSearch((previous) => {
+      const next = new URLSearchParams(previous)
+      next.set('area', id)
+      return next
+    }, { replace: true })
   }
 
   return (
-    <>
-      <h1 className="font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-tight tracking-[-0.02em] ur:leading-[1.8] ur:tracking-normal">{t('risk.title')}</h1>
-      {loading && <p role="status" className="mt-6 text-ink-600">{t('common.loading')}</p>}
+    <div className="atlas-risk-page">
+      <header className="atlas-dashboard-heading">
+        <div>
+          <h1 className="atlas-dashboard-title">{t('risk.title')}</h1>
+          {area && <p>{areaLabel(area, t)} · <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi></p>}
+        </div>
+        <AreaPicker areas={areas} areaId={areaId} onChange={select} />
+      </header>
+      {loading && <p role="status" className="atlas-risk-loading">{t('common.loading')}</p>}
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
       {!loading && !error && areas.length === 0 && <p className="mt-6 text-ink-600">{t('risk.noAreas')}</p>}
-      {!loading && areaId && areas.some((area) => area.id === areaId) && (
-        <>
-          <div className="mt-6"><AreaPicker areas={areas} areaId={areaId} onChange={select} /></div>
-          <RiskForecast key={areaId} areaId={areaId} />
-        </>
+      {area && (
+        <RiskForecast key={area.id} areaId={area.id} selectedDate={search.get('date')} onSelectDate={(date) => {
+          setSearch({ area: area.id, date }, { replace: true })
+        }} />
       )}
-      <aside className="mt-6 border-t border-ink-100 pt-4 text-sm text-ink-800">
+      <aside className="atlas-risk-guidance">
         <p>{t('common.disclaimer')}</p>
-        <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-teal-800 underline focus-visible:ring-2 focus-visible:ring-teal-600">
-          {t('risk.bulletins')}
-        </a>
+        <div className="atlas-risk-actions">
+          <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer" className="atlas-auth-text-link">{t('risk.bulletins')} <AtlasArrow diagonal /></a>
+          {area && <Link to={'/alerts?' + new URLSearchParams({ area: area.id })} className="atlas-auth-text-link">{t('alerts.follow')} <AtlasArrow /></Link>}
+        </div>
       </aside>
-    </>
+      <SafetyLinks />
+    </div>
   )
 }

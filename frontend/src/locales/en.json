@@ -100,6 +100,8 @@
     }
   },
   "risk": {
+    "assessment": "Risk assessment",
+    "unknownHelp": "There is not enough reliable data to assign a risk level for this day.",
     "title": "Flood Risk",
     "week": "Seven-day risk forecast",
     "rain": "Rainfall",
