@@ -13,6 +13,7 @@ floodwatch/
 ```
 
 ## Project docs
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) – demo script: who uses FloodWatch and how, scene by scene, with exact API calls
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) – what is built, every endpoint, what is left
 - [`CODING_RULE.md`](CODING_RULE.md) – Java style, engineering and testing rules
 - [`AGENT.md`](AGENT.md) – rules for AI agents and automation (no agent credit, no agent branch prefixes)
