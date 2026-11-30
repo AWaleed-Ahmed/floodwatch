@@ -1,12 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
+import { areaLabel } from '../api/areaLabel'
 import type { FloodAlert, RiskLevel, Subscription } from '../api/types'
 import { AreaPicker, SelectChevron } from '../components/AreaPicker'
-import { AtlasArrow } from '../components/AtlasUtility'
+import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import type { AlertNotificationSettings } from '../hooks/useAlertNotifications'
 
 const levels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const pollInterval = 60_000
@@ -14,8 +16,9 @@ const pollInterval = 60_000
 type Collection<T> = { items: T[] | null; failed: boolean }
 const initial = { items: null, failed: false }
 
-export function AlertsPage() {
+export function AlertsPage({ notifications }: { notifications: AlertNotificationSettings }) {
   const { t, i18n } = useTranslation()
+  const [query] = useSearchParams()
   const { areas, areaId: savedArea, error: areasError, loading: areasLoading } = useSelectedArea()
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [threshold, setThreshold] = useState<RiskLevel | null>(null)
@@ -26,12 +29,16 @@ export function AlertsPage() {
   const [pending, setPending] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ key: string; error?: boolean; area?: string } | null>(null)
 
-  const areaId = selectedArea ?? savedArea
+  const requestedArea = query.get('area')
+  const areaId = selectedArea ?? (areas.some((area) => area.id === requestedArea) ? requestedArea : savedArea)
   const existing = subscriptions.items?.find((item) => item.areaId === areaId)
   const level = threshold ?? existing?.minLevel ?? 'MEDIUM'
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' })
-  const areaName = (id: string) => t('atlas.areas.' + id, { defaultValue: areas.find((area) => area.id === id)?.name ?? id })
+  const areaName = (id: string) => {
+    const area = areas.find((item) => item.id === id)
+    return area ? areaLabel(area, t) : id
+  }
   const validArea = areaId !== null && areas.some((area) => area.id === areaId)
   const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea
 
@@ -110,7 +117,7 @@ export function AlertsPage() {
           <h1 className="atlas-dashboard-title">{t('nav.alerts')}</h1>
           <p className="atlas-alerts-intro">{t('alerts.intro')}</p>
         </div>
-        <Link to="/risk" className="atlas-auth-text-link">{t('alerts.riskLink')} <AtlasArrow /></Link>
+        <Link to={areaId ? '/risk?' + new URLSearchParams({ area: areaId }) : '/risk'} className="atlas-auth-text-link">{t('alerts.riskLink')} <AtlasArrow /></Link>
       </header>
 
       <div className="atlas-alert-grid">
@@ -173,6 +180,17 @@ export function AlertsPage() {
             <button type="button" className="atlas-alert-link-button" onClick={() => setInboxAttempt((value) => value + 1)}>{t('alerts.refresh')}</button>
           </div>
           <p>{t('alerts.inboxHelp')}</p>
+          <div className="atlas-alert-notifications">
+            <p>{t('alerts.notificationHelp')}</p>
+            {!notifications.supported ? <p>{t('alerts.notificationUnavailable')}</p>
+              : notifications.permission === 'denied' ? <p>{t('alerts.notificationDenied')}</p>
+              : <button className="atlas-alert-link-button" type="button" disabled={notifications.prompting}
+                  onClick={() => notifications.enabled ? notifications.disable() : void notifications.enable()}>
+                  {t(notifications.enabled ? 'alerts.disableNotifications' : 'alerts.enableNotifications')}
+                </button>}
+            {notifications.enabled && <p role="status">{t('alerts.notificationsOn')}</p>}
+            {notifications.failed && <p role="status">{t('alerts.notificationFailed')}</p>}
+          </div>
           {inbox.failed && <Banner tone="error">{t(inbox.items ? 'alerts.refreshFailed' : 'alerts.inboxFailed')}</Banner>}
           {!inbox.items && !inbox.failed && <p className="atlas-alert-empty" role="status">{t('common.loading')}</p>}
           {inbox.items && inbox.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noAlerts')}</p>}
@@ -197,6 +215,10 @@ export function AlertsPage() {
         </section>
       </div>
       <p className="atlas-dashboard-disclaimer">{t('common.disclaimer')}</p>
+      <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer" className="atlas-auth-text-link">
+        {t('risk.bulletins')} <AtlasArrow diagonal />
+      </a>
+      <SafetyLinks />
     </div>
   )
 }

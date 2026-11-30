@@ -208,6 +208,7 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 :lang(ur) .atlas-risk-today h2 { letter-spacing: normal; }
 .atlas-risk-today p { max-width: 62ch; }
 .atlas-risk-today a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; color: var(--atlas-blue); font-weight: 600; }
+.atlas-risk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
 .atlas-risk-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .atlas-risk-mark { border: 1px solid currentColor; padding-inline: .4em; font-size: .88rem; }
 .atlas-risk-mark[data-level="LOW"] { color: var(--atlas-blue); }
@@ -291,6 +292,7 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-alert-form { display: grid; gap: 10px; margin-block: 19px; width: min(100%, 25rem); }
 .atlas-alert-form fieldset { display: grid; min-width: 0; gap: 11px; }
 .atlas-alert-inbox-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.atlas-alert-notifications { margin-block-start: 14px; border: 1px solid var(--atlas-rule); padding: 10px 12px; color: var(--atlas-muted); }
 .atlas-alert-link-button { color: var(--atlas-blue); text-underline-offset: 3px; text-decoration: underline; font-weight: 600; min-height: 44px; cursor: pointer; }
 .atlas-alert-link-button:disabled { color: var(--atlas-muted); cursor: default; }
 .atlas-alert-link-button:not(:disabled):hover { text-decoration-thickness: 2px; }

@@ -7,13 +7,13 @@ import { Banner } from './Banner'
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { session, expired } = useAuth()
   const { t } = useTranslation()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   if (!session) {
     return (
       <Banner tone="info">
         {t(expired ? 'auth.expired' : 'auth.requiredForPage')}{' '}
-        <Link to="/login" state={{ from: pathname }} className="font-semibold underline">{t('menu.login')}</Link>
+        <Link to="/login" state={{ from: pathname, search }} className="font-semibold underline">{t('menu.login')}</Link>
       </Banner>
     )
   }

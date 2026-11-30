@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Area } from '../api/types'
+import { areaLabel } from '../api/areaLabel'
 
 interface Props {
   areas: Area[]
@@ -29,7 +30,7 @@ export function AreaPicker({ areas, areaId, onChange }: Props) {
           {!areas.length && <option value="">—</option>}
           {areas.map((a) => (
             <option key={a.id} value={a.id}>
-              {t('atlas.areas.' + a.id, { defaultValue: a.name })}
+              {areaLabel(a, t)}
             </option>
           ))}
         </select>

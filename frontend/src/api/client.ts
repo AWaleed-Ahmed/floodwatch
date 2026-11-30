@@ -1,4 +1,4 @@
-import type { Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer } from './types'
+import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer } from './types'
 import { endSession, getSession } from './session'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
@@ -71,4 +71,20 @@ export const api = {
   volunteers: () => get<Volunteer[]>('/volunteers', { authenticated: true }),
   addVolunteer: (body: Omit<Volunteer, 'id' | 'phone'> & { phone: string }) =>
     request<Volunteer>('/volunteers', { authenticated: true, method: 'POST', body }),
+  createArea: (body: Area) => request<Area>('/admin/areas', { authenticated: true, method: 'POST', body }),
+  updateArea: (id: string, body: Omit<Area, 'id'>) =>
+    request<Area>(`/admin/areas/${encodeURIComponent(id)}`, { authenticated: true, method: 'PUT', body }),
+  deleteArea: (id: string) =>
+    request<void>(`/admin/areas/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
+  createShelter: (body: Omit<Shelter, 'id'>) =>
+    request<Shelter>('/admin/shelters', { authenticated: true, method: 'POST', body }),
+  updateShelter: (id: string, body: Omit<Shelter, 'id'>) =>
+    request<Shelter>(`/admin/shelters/${encodeURIComponent(id)}`, { authenticated: true, method: 'PUT', body }),
+  deleteShelter: (id: string) =>
+    request<void>(`/admin/shelters/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
+  alertRules: () => get<AlertRule[]>('/admin/alert-rules', { authenticated: true }),
+  saveAlertRule: (areaId: string, minLevel: RiskLevel, enabled: boolean) =>
+    request<AlertRule>(`/admin/alert-rules/${encodeURIComponent(areaId)}`, { authenticated: true, method: 'PUT', body: { minLevel, enabled } }),
+  sendDemoAlert: (areaId: string, level: RiskLevel) =>
+    request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
 }

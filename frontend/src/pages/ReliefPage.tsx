@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
 import type { Allocation, Incident, ResponseTeam, Supply, Volunteer } from '../api/types'
@@ -14,12 +15,12 @@ type Board = { supplies: Supply[]; allocations: Allocation[]; volunteers: Volunt
 const emptyBoard: Board = { supplies: [], allocations: [], volunteers: [], incidents: [], teams: [] }
 const fieldText = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 
-function SelectField({ label, name, children, required = false, value, onChange }: {
-  label: string; name: string; children: ReactNode; required?: boolean; value?: string; onChange?: (value: string) => void
+function SelectField({ label, name, children, required = false, value, initial, onChange }: {
+  label: string; name: string; children: ReactNode; required?: boolean; value?: string; initial?: string; onChange?: (value: string) => void
 }) {
   return (
     <label className="atlas-area-control"><span>{label}</span><span className="atlas-select">
-      <select name={name} required={required} value={value} onChange={onChange && ((event) => onChange(event.target.value))}>{children}</select>
+      <select name={name} required={required} value={value} defaultValue={initial} onChange={onChange && ((event) => onChange(event.target.value))}>{children}</select>
       <SelectChevron />
     </span></label>
   )
@@ -32,6 +33,7 @@ function Action({ children }: { children: ReactNode }) {
 export function ReliefPage() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
+  const [query] = useSearchParams()
   const isAdmin = session?.role === 'ADMIN'
   const canWrite = isAdmin || session?.role === 'COORDINATOR'
   const [board, setBoard] = useState<Board>(emptyBoard)
@@ -48,6 +50,10 @@ export function ReliefPage() {
   const supplies = board.supplies.filter((item) => item.available > 0)
   const selectedSupply = supplies.find((item) => item.id === supplyId)
   const assigned = board.incidents.filter((item) => item.status === 'ASSIGNED')
+  const incidentId = query.get('incident')
+  const incidentScope = board.incidents.find((item) => item.id === incidentId)
+  const reservationIncidents = incidentScope ? assigned.filter((item) => item.id === incidentScope.id) : assigned
+  const displayedAllocations = incidentId ? board.allocations.filter((item) => item.incidentId === incidentId) : board.allocations
 
   useEffect(() => {
     let current = true
@@ -174,10 +180,11 @@ export function ReliefPage() {
       <section className="atlas-relief-section" id="relief-allocations" aria-labelledby="relief-allocations-title">
         <h2 id="relief-allocations-title">{t('relief.allocations')}</h2>
         <p>{t('relief.allocationHelp')}</p>
+        {incidentId && <p>{t('relief.filteredIncident')}: <bdi>{incidentScope?.title ?? incidentId}</bdi> · <Link className="atlas-auth-text-link" to="/relief#relief-allocations">{t('relief.allAllocations')}</Link></p>}
         {canWrite && !loading && (failed.includes('supplies') || failed.includes('incidents')) && <p>{t('relief.reserveUnavailable')}</p>}
         {canWrite && !loading && !failed.includes('supplies') && !failed.includes('incidents') && (
-          supplies.length && assigned.length ? (
-            <details className="atlas-relief-tool">
+          supplies.length && reservationIncidents.length && (!incidentId || incidentScope) ? (
+            <details className="atlas-relief-tool" key={incidentId ?? 'all'} open={incidentScope ? true : undefined}>
               <summary>{t('relief.reserveSupply')}</summary>
               <form id="relief-reserve" onSubmit={(event) => submit(event, (data) => api.reserveSupply({
                 supplyId: fieldText(data, 'supply'), incidentId: fieldText(data, 'incident'), quantity: Number(data.get('quantity')),
@@ -187,9 +194,9 @@ export function ReliefPage() {
                     <option value="">{t('relief.chooseSupply')}</option>
                     {supplies.map((item) => <option key={item.id} value={item.id}>{item.item} · {number.format(item.available)} {item.unit}</option>)}
                   </SelectField>
-                  <SelectField label={t('relief.incident')} name="incident" required>
+                  <SelectField label={t('relief.incident')} name="incident" initial={incidentScope?.id} required>
                     <option value="">{t('relief.chooseIncident')}</option>
-                    {assigned.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    {reservationIncidents.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
                   </SelectField>
                   <label>{t('relief.quantity')}<input name="quantity" type="number" min={1} max={selectedSupply?.available ?? maximum} step={1} required /></label>
                   <Action>{t('relief.reserveSupply')}</Action>
@@ -198,9 +205,9 @@ export function ReliefPage() {
             </details>
           ) : <p className="atlas-incident-note">{t(supplies.length ? 'relief.noAssignedIncidents' : 'relief.noAvailableSupplies')}</p>
         )}
-        {state('allocations', board.allocations.length)}
-        {!!board.allocations.length && <ul className="atlas-relief-list">
-          {board.allocations.map((item) => {
+        {state('allocations', displayedAllocations.length)}
+        {!!displayedAllocations.length && <ul className="atlas-relief-list">
+          {displayedAllocations.map((item) => {
             const supply = board.supplies.find((entry) => entry.id === item.supplyId)
             const incident = board.incidents.find((entry) => entry.id === item.incidentId)
             return (

@@ -48,6 +48,7 @@
     }
   },
   "nav": {
+    "admin": "Admin",
     "dashboard": "Dashboard",
     "risk": "Risk",
     "alerts": "Alerts",
@@ -120,6 +121,15 @@
     }
   },
   "alerts": {
+    "notificationHelp": "Optional browser notifications can arrive while FloodWatch is open and you’re signed in. Keep using official warning channels.",
+    "notificationUnavailable": "Browser notifications aren’t available here. New alerts still appear in your inbox.",
+    "notificationDenied": "Your browser blocks notifications for this site. You can allow them in site settings or use the inbox.",
+    "enableNotifications": "Enable browser notifications",
+    "disableNotifications": "Turn off browser notifications",
+    "notificationsOn": "Browser notifications are on.",
+    "notificationFailed": "Notifications could not be delivered. Check the inbox for updates.",
+    "demoNotification": "FloodWatch demo · For testing only",
+    "notificationTitle": "FloodWatch · Area alert",
     "intro": "Follow places you care about and read their flood alerts.",
     "riskLink": "View flood risk",
     "subscriptions": "Area subscriptions",
@@ -150,6 +160,8 @@
     "why": "Why this alert was issued"
   },
   "incidents": {
+    "viewRelief": "View relief for this incident",
+    "locationHelp": "Use the incident’s exact location. You can copy its latitude and longitude from a map pin.",
     "intro": "Track incident reports, team assignments, and status changes.",
     "newReport": "Report an incident",
     "closeReport": "Close report form",
@@ -200,6 +212,8 @@
     }
   },
   "relief": {
+    "filteredIncident": "Allocations for",
+    "allAllocations": "View all allocations",
     "intro": "Track relief supplies, deliveries, and volunteers.",
     "refresh": "Refresh relief board",
     "supplies": "Supply stock",
@@ -258,6 +272,51 @@
       "DELIVERED": "Delivered",
       "RELEASED": "Released"
     }
+  },
+  "admin": {
+    "intro": "Manage monitored areas, shelters, and the rules that produce alerts.",
+    "refresh": "Refresh settings",
+    "sections": "Administration sections",
+    "areas": "Areas",
+    "shelters": "Shelters",
+    "rules": "Alert rules",
+    "demo": "Demo alerts",
+    "name": "Name",
+    "areaId": "Area ID",
+    "areaIdHelp": "Use 2–40 lowercase letters, numbers, or hyphens.",
+    "river": "River name",
+    "capacity": "Capacity",
+    "status": "Status",
+    "contact": "Public contact (optional)",
+    "sample": "Label as sample data",
+    "sampleShort": "Sample",
+    "addArea": "Add area",
+    "addShelter": "Add shelter",
+    "edit": "Edit details",
+    "save": "Save changes",
+    "delete": "Delete record",
+    "confirmHint": "Confirm that you want to remove this record.",
+    "confirmDelete": "Confirm deletion",
+    "deleted": "Record deleted.",
+    "saved": "Changes saved.",
+    "invalid": "Check the form values and try again.",
+    "writeFailed": "Could not complete the change. Refresh settings before trying again.",
+    "conflict": "The record is in use or has changed. Review the latest settings before trying again.",
+    "loadFailed": "Could not load all data for this section. Refresh settings to try again.",
+    "noAreas": "No areas are listed. Add an area to get started.",
+    "noShelters": "No shelters are listed.",
+    "chooseArea": "Choose an area",
+    "ruleHelp": "Enabled rules can generate alerts when the area's assessed risk reaches the selected minimum level.",
+    "noRule": "No rule configured",
+    "enableRule": "Enable this rule",
+    "saveRule": "Save rule",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "demoHelp": "Demo alerts are labeled for testing. They appear in the inbox for subscribers who follow the selected area at the matching risk level.",
+    "demoLevel": "Demo risk level",
+    "sendDemo": "Send demo alert",
+    "demoSent": "Demo alert sent. Check the inbox of an account subscribed to the selected area.",
+    "demoLimit": "A demo alert was already sent for this area. Wait one minute before trying again."
   },
   "dashboard": {
     "title": "Flood Monitoring Dashboard",

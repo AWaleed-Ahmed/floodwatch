@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/client'
+import { areaLabel } from '../api/areaLabel'
 import type { Dashboard, ForecastPoint, ForecastSeries, RiskAssessment } from '../api/types'
 import { AreaPicker } from '../components/AreaPicker'
 import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
@@ -192,7 +193,10 @@ function Outlook({ areaId }: { areaId: string }) {
           {currentRisk
             ? <p lang="en" dir="ltr" className="text-start">{currentRisk.reason}</p>
             : <p role="status">{t(risk.state === 'loading' ? 'common.loading' : 'atlas.riskUnavailable')}</p>}
-          <Link to={'/risk?' + new URLSearchParams({ area: areaId }).toString()}>{t('atlas.riskDetails')} <AtlasArrow /></Link>
+          <div className="atlas-risk-actions">
+            <Link to={'/risk?' + new URLSearchParams({ area: areaId }).toString()}>{t('atlas.riskDetails')} <AtlasArrow /></Link>
+            <Link to={'/alerts?' + new URLSearchParams({ area: areaId }).toString()}>{t('alerts.follow')}</Link>
+          </div>
         </div>
         <dl className="atlas-readings">
           <Reading label={t('atlas.todayRain')} value={forecast.state === 'loading' ? undefined : rain.find((day) => day.date === today)?.value ?? null} unit={data?.rain.unit} locale={locale} />
@@ -231,7 +235,7 @@ export function DashboardPage() {
       <div className="atlas-dashboard-heading">
         <div>
           <p className="atlas-eyebrow">{t('atlas.forecastLabel')}</p>
-          <h1 className="atlas-dashboard-title">{area ? t('atlas.areas.' + area.id, { defaultValue: area.name }) : t('dashboard.title')}</h1>
+          <h1 className="atlas-dashboard-title">{area ? areaLabel(area, t) : t('dashboard.title')}</h1>
           {area && <p>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</p>}
         </div>
         <AreaPicker areas={areas} areaId={area?.id ?? null} onChange={select} />

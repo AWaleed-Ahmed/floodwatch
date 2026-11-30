@@ -79,7 +79,7 @@ export function AtlasHeader() {
             <ul className="atlas-menu-public">{panelLinks(publicLinks)}</ul>
             <div className="atlas-menu-secondary">
               <p className="atlas-eyebrow">{t('menu.staff')}</p>
-              <ul>{panelLinks(workLinks)}</ul>
+              <ul>{panelLinks(session?.role === 'ADMIN' ? [...workLinks, 'admin'] : workLinks)}</ul>
               <div className="atlas-menu-actions">
                 <NavLink to="/login" onClick={dismiss}>{account}<AtlasArrow /></NavLink>
                 <a href="tel:1122" onClick={dismiss}>{t('menu.call')}<AtlasArrow diagonal /></a>

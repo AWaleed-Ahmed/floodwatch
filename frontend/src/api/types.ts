@@ -86,6 +86,12 @@ export interface FloodAlert {
   demo: boolean
 }
 
+export interface AlertRule {
+  areaId: string
+  minLevel: RiskLevel
+  enabled: boolean
+}
+
 export interface RiskAssessment {
   areaId: string
   date: string

@@ -55,8 +55,9 @@ export function LoginPage() {
       setPassword('')
       startSession(next)
       const from = location.state?.from
-      if (from === '/alerts' || from === '/incidents' || from === '/relief') {
-        navigate(from, { replace: true })
+      if (from === '/alerts' || from === '/incidents' || from === '/relief' || from === '/admin') {
+        const search = location.state?.search
+        navigate({ pathname: from, search: typeof search === 'string' && search.startsWith('?') ? search : '' }, { replace: true })
       }
     } catch (cause) {
       const status = cause instanceof ApiError ? cause.status : 0

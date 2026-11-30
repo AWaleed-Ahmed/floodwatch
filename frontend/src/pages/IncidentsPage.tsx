@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
 import type { Incident, IncidentStatus, IncidentType, ResponseTeam } from '../api/types'
@@ -41,6 +42,11 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
           <div><dt>{t('incidents.team')}</dt><dd>{incident.assignedTeamId ? <bdi>{teamName(incident.assignedTeamId)}</bdi> : t('incidents.unassigned')}</dd></div>
           <div><dt>{t('common.updated')}</dt><dd><time dateTime={incident.updatedAt}>{formatDate(incident.updatedAt)} · <bdi>PKT</bdi></time></dd></div>
         </dl>
+        {incident.status !== 'OPEN' && (
+          <Link className="atlas-auth-text-link" to={'/relief?' + new URLSearchParams({ incident: incident.id }) + '#relief-allocations'}>
+            {t('incidents.viewRelief')} <AtlasArrow />
+          </Link>
+        )}
         {canWrite && active && (
           <div className="atlas-incident-actions">
             {!!assignable?.length && (
@@ -196,6 +202,7 @@ export function IncidentsPage() {
       {reportOpen && canWrite && (
         <form className="atlas-incident-report" id="incident-report" onSubmit={report} aria-busy={busy}>
           <h2>{t('incidents.newReport')}</h2>
+          <p className="atlas-incident-note">{t('incidents.locationHelp')}</p>
           <fieldset disabled={busyControls}>
             <label><span>{t('incidents.title')}</span><input name="title" minLength={3} maxLength={120} required /></label>
             <label className="atlas-area-control"><span>{t('incidents.category')}</span><span className="atlas-select">
