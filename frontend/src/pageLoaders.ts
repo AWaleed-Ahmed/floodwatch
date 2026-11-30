@@ -1,5 +1,7 @@
 /** Route components are loaded on demand. */
 export const loadDashboard = () => import('./pages/DashboardPage')
+export const loadAlerts = () => import('./pages/AlertsPage')
+export const loadIncidents = () => import('./pages/IncidentsPage')
 export const loadRisk = () => import('./pages/RiskPage')
 export const loadLogin = () => import('./pages/LoginPage')
 export const loadShelters = () => import('./pages/ShelterMapPage')

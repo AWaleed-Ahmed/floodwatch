@@ -4,6 +4,58 @@ export type DataStatus = 'LIVE' | 'CACHED' | 'SAMPLE' | 'UNAVAILABLE'
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 export type ShelterStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'UNCONFIRMED'
 
+export type IncidentStatus = 'OPEN' | 'ASSIGNED' | 'RESOLVED'
+export type IncidentType = 'FLOODED_ROAD' | 'RESCUE_NEEDED' | 'SHELTER_FULL' | 'OTHER'
+
+export interface IncidentReport {
+  title: string
+  type: IncidentType
+  latitude: number
+  longitude: number
+  description: string
+}
+
+export interface Incident extends IncidentReport {
+  id: string
+  status: IncidentStatus
+  assignedTeamId: string | null
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+  version: number
+  history: {
+    from: IncidentStatus | null
+    to: IncidentStatus
+    teamId: string | null
+    changedBy: string
+    changedAt: string
+  }[]
+}
+
+export interface ResponseTeam {
+  id: string
+  name: string
+  memberCount: number
+}
+
+export interface Subscription {
+  id: string
+  userId: string
+  areaId: string
+  minLevel: RiskLevel
+  createdAt: string
+}
+
+export interface FloodAlert {
+  id: string
+  areaId: string
+  level: RiskLevel
+  message: string
+  reason: string
+  createdAt: string
+  demo: boolean
+}
+
 export interface RiskAssessment {
   areaId: string
   date: string

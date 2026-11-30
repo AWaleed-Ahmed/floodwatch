@@ -7,6 +7,14 @@ interface Props {
   onChange: (id: string) => void
 }
 
+export function SelectChevron() {
+  return (
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+      <path d="m5.5 7.75 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 export function AreaPicker({ areas, areaId, onChange }: Props) {
   const { t } = useTranslation()
   return (
@@ -25,9 +33,7 @@ export function AreaPicker({ areas, areaId, onChange }: Props) {
             </option>
           ))}
         </select>
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
-          <path d="m5.5 7.75 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <SelectChevron />
       </span>
     </label>
   )

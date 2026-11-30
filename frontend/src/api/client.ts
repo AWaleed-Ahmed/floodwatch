@@ -1,4 +1,4 @@
-import type { Area, Dashboard, RiskAssessment, Shelter, SupportContact } from './types'
+import type { Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, SupportContact } from './types'
 import { endSession, getSession } from './session'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
@@ -41,6 +41,19 @@ export const api = {
   dashboard: (areaId: string) => get<Dashboard>(`/dashboard?areaId=${encodeURIComponent(areaId)}`),
   risk: (areaId: string) => get<RiskAssessment>(`/risk?areaId=${encodeURIComponent(areaId)}`),
   riskWeek: (areaId: string) => get<RiskAssessment[]>(`/risk/week?areaId=${encodeURIComponent(areaId)}`),
+  subscriptions: () => get<Subscription[]>('/subscriptions/mine', { authenticated: true }),
+  saveSubscription: (areaId: string, minLevel: RiskLevel) =>
+    request<Subscription>('/subscriptions', { authenticated: true, method: 'POST', body: { areaId, minLevel } }),
+  removeSubscription: (id: string) =>
+    request<void>(`/subscriptions/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
+  alertInbox: () => get<FloodAlert[]>('/alerts/mine', { authenticated: true }),
+  incidents: () => get<Incident[]>('/incidents', { authenticated: true }),
+  teams: () => get<ResponseTeam[]>('/teams', { authenticated: true }),
+  reportIncident: (body: IncidentReport) => request<Incident>('/incidents', { authenticated: true, method: 'POST', body }),
+  changeIncident: (id: string, version: number, status: IncidentStatus, teamId?: string) =>
+    request<Incident>(`/incidents/${encodeURIComponent(id)}/status`, {
+      authenticated: true, method: 'PATCH', body: { version, status, teamId },
+    }),
   shelters: (areaId?: string) => get<Shelter[]>(`/shelters${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`),
   support: () => get<SupportContact>('/support'),
 }
