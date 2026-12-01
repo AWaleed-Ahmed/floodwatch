@@ -68,24 +68,30 @@ function streamWord(ratio: number | null | undefined) {
  * Current conditions, laid out the way weather and flood-warning services do: the status badge and one
  * line of advice on the left, three readings people understand on the right.
  */
-function Conditions({ days, area, now, peakChance, fetchedAt, status }: {
-  days: RiskAssessment[]; area: Area; now: RiskAssessment | undefined; peakChance: number | null; fetchedAt: string | null; status: DataStatus | null
+function Conditions({ days, area, selected, date, chance, fetchedAt, status, onToday }: {
+  days: RiskAssessment[]; area: Area; selected: RiskAssessment | undefined; date: string; chance: number | null
+  fetchedAt: string | null; status: DataStatus | null; onToday: () => void
 }) {
   const { t } = useTranslation()
   const formats = useDateFormats()
   const today = dayKey(new Date())
+  const isToday = date === today
   const summary = summariseWeek(days, today)
-  const params = { day: summary.peakDay ? formats.weekday(summary.peakDay.date) : '', sector: areaLabel(area, t) }
-  const level = summary.today ?? 'unknown'
+  const params = { day: isToday ? (summary.peakDay ? formats.weekday(summary.peakDay.date) : '') : formats.weekday(date), sector: areaLabel(area, t) }
+  const level = (isToday ? summary.today : selected?.level) ?? 'unknown'
+  /** Today keeps the look-ahead sentence; another day gets that day's own sentence. */
+  const textKey = isToday ? 'home.summary.' + summary.key : 'home.day.' + level
+  const now = selected
+  const peakChance = chance
   const number = new Intl.NumberFormat(formats.locale, { maximumFractionDigits: 1 })
   const stream = streamWord(now?.ratio)
   const asOf = fetchedAt ? t(status === 'CACHED' ? 'home.asOfSaved' : 'home.asOf', { time: formats.time(fetchedAt) }) : null
 
   return (
-    <section className="atlas-home-now" aria-labelledby="home-now-title">
+    <section className="atlas-home-now" id="home-now" aria-labelledby="home-now-title" aria-live="polite">
       <div className="atlas-home-now-main">
         <p className="atlas-home-now-meta">
-          <span>{t('home.today')} · {formats.long(today)}</span>
+          <span>{isToday ? t('home.today') + ' · ' : ''}{formats.long(date)}</span>
           {asOf && <span>{asOf}</span>}
         </p>
         <span className="atlas-home-badge" data-level={level}>
@@ -94,7 +100,7 @@ function Conditions({ days, area, now, peakChance, fetchedAt, status }: {
         </span>
         <h2 id="home-now-title">
           <Trans
-            i18nKey={'home.summary.' + summary.key + '.title'}
+            i18nKey={textKey + '.title'}
             values={params}
             components={{
               now: <span className="atlas-home-word" data-level={level} />,
@@ -102,12 +108,13 @@ function Conditions({ days, area, now, peakChance, fetchedAt, status }: {
             }}
           />
         </h2>
-        <p className="atlas-home-now-action">{t('home.summary.' + summary.key + '.action', params)}</p>
+        <p className="atlas-home-now-action">{t(textKey + '.action', params)}</p>
+        {!isToday && <button type="button" className="atlas-home-quiet-link" onClick={onToday}>{t('home.backToToday')}</button>}
         {(status === 'SAMPLE' || status === 'UNAVAILABLE') && <p className="atlas-home-now-warn">{t('home.fresh.sample')}</p>}
       </div>
       <dl className="atlas-home-readings">
         <div>
-          <dt>{t('home.reading.rain')}</dt>
+          <dt>{t(isToday ? 'home.reading.rain' : 'home.reading.rainDay')}</dt>
           <dd>{now?.rainMm == null ? '–' : number.format(now.rainMm)}<small> mm</small></dd>
         </div>
         <div>
@@ -123,8 +130,8 @@ function Conditions({ days, area, now, peakChance, fetchedAt, status }: {
   )
 }
 
-/** Seven coloured day cards, each opening that day on the Risk page, with the day's rain underneath. */
-function WeekStrip({ days, areaId }: { days: RiskAssessment[]; areaId: string }) {
+/** Seven coloured day cards with each day's rain. Choosing one shows that day in the conditions panel. */
+function WeekStrip({ days, areaId, selected, onSelect }: { days: RiskAssessment[]; areaId: string; selected: string; onSelect: (date: string) => void }) {
   const { t } = useTranslation()
   const formats = useDateFormats()
   const today = dayKey(new Date())
@@ -138,16 +145,17 @@ function WeekStrip({ days, areaId }: { days: RiskAssessment[]; areaId: string })
     <section aria-labelledby="home-week-title" className="atlas-home-week">
       <div className="atlas-home-section-head">
         <h2 id="home-week-title">{t('home.week')}</h2>
-        <Link to={'/risk?' + new URLSearchParams({ area: areaId })} className="atlas-home-quiet-link">{t('home.why')} <AtlasArrow /></Link>
+        <Link to={'/risk?' + new URLSearchParams({ area: areaId, date: selected })} className="atlas-home-quiet-link">{t('home.why')} <AtlasArrow /></Link>
       </div>
       <ol>
         {days.map((day) => (
           <li key={day.date}>
-            <Link to={'/risk?' + new URLSearchParams({ area: areaId, date: day.date })} data-level={day.level ?? 'unknown'} aria-current={day.date === today ? 'date' : undefined}>
+            <button type="button" data-level={day.level ?? 'unknown'} aria-pressed={day.date === selected} aria-controls="home-now"
+              data-today={day.date === today ? 'true' : undefined} onClick={() => onSelect(day.date)}>
               <span className="atlas-home-week-day">{day.date === today ? t('home.today') : formats.short(day.date)}</span>
               <span className="atlas-home-week-level">{t('risk.level.' + (day.level ?? 'unknown'))}</span>
               <span className="atlas-home-week-rain">{day.rainMm === null ? '–' : number.format(day.rainMm)} mm</span>
-            </Link>
+            </button>
           </li>
         ))}
       </ol>
@@ -212,6 +220,7 @@ function Outlook({ area, origin, fromYou }: { area: Area; origin: Point; fromYou
   const { t } = useTranslation()
   const [week, retryWeek] = useResult(() => api.riskWeek(area.id), area.id)
   const [forecast] = useResult<Dashboard>(() => api.dashboard(area.id), area.id)
+  const [picked, setPicked] = useState<string | null>(null)
 
   if (week.state === 'loading') return <div className="atlas-home-loading" role="status"><span className="atlas-skeleton atlas-skeleton-title" aria-hidden="true" />{t('common.loading')}</div>
   if (week.state === 'error') {
@@ -225,17 +234,22 @@ function Outlook({ area, origin, fromYou }: { area: Area; origin: Point; fromYou
 
   const days = week.data
   const today = dayKey(new Date())
-  const now = days.find((day) => day.date === today)
+  const date = picked && days.some((day) => day.date === picked) ? picked : today
+  const now = days.find((day) => day.date === date)
   const data = forecast.state === 'ready' ? forecast.data : null
   const status = worstStatus([...days.map((day) => day.dataStatus), ...(data ? [data.rain.status, data.discharge.status] : [])])
-  const chances = (data?.rain.points ?? []).filter((point) => dayKey(point.time) === today).map((point) => point.probability).filter((value) => value !== null)
+  const chances = (data?.rain.points ?? []).filter((point) => dayKey(point.time) === date).map((point) => point.probability).filter((value) => value !== null)
   const peakChance = chances.length ? Math.max(...chances) : null
   const fmt = (value: number | null | undefined, digits = 2) => (value == null ? t('risk.unavailable') : value.toFixed(digits))
 
   return (
     <>
-      <Conditions days={days} area={area} now={now} peakChance={peakChance} fetchedAt={data?.rain.fetchedAt ?? null} status={status} />
-      <WeekStrip days={days} areaId={area.id} />
+      <Conditions days={days} area={area} selected={now} date={date} chance={peakChance} fetchedAt={data?.rain.fetchedAt ?? null} status={status} onToday={() => setPicked(null)} />
+      <WeekStrip days={days} areaId={area.id} selected={date} onSelect={(next) => {
+        setPicked(next === today ? null : next)
+        const panel = document.getElementById('home-now')
+        if (panel && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }} />
       <div className="atlas-home-ledger">
         <NearestShelter origin={origin} fromYou={fromYou} />
         <Actions areaId={area.id} />

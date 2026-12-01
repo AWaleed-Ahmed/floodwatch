@@ -666,9 +666,12 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 
 .atlas-home-week { margin-block: 26px 0; }
 .atlas-home-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.atlas-home-week a { display: grid; gap: 4px; justify-items: center; padding: 10px 4px; border-radius: 8px; background: var(--fw-level-bg); border: 2px solid transparent; text-align: center; }
-.atlas-home-week a[aria-current="date"] { border-color: var(--atlas-ink); }
-.atlas-home-week a:hover, .atlas-home-week a:focus-visible { border-color: var(--fw-level); outline: none; }
+.atlas-home-week button { display: grid; gap: 4px; justify-items: center; width: 100%; padding: 10px 4px; border-radius: 8px; background: var(--fw-level-bg); border: 2px solid transparent; text-align: center; cursor: pointer; transition: border-color .15s, transform .15s var(--atlas-ease); }
+.atlas-home-week button:hover { border-color: var(--fw-level); }
+.atlas-home-week button:focus-visible { outline: 2px solid var(--atlas-blue); outline-offset: 2px; }
+.atlas-home-week button[aria-pressed="true"] { border-color: var(--atlas-ink); box-shadow: 0 6px 14px -8px rgb(22 43 54 / .45); transform: translateY(-2px); }
+.atlas-home-week button[data-today="true"] .atlas-home-week-day { color: var(--atlas-ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .atlas-home-week button { transition: none; } .atlas-home-week button[aria-pressed="true"] { transform: none; } }
 .atlas-home-week-day { font-size: .8rem; color: var(--atlas-muted); white-space: nowrap; }
 .atlas-home-week-level { font-weight: 700; color: var(--fw-level); font-size: .95rem; }
 .atlas-home-week-rain { font-size: .78rem; color: var(--atlas-ink); font-variant-numeric: tabular-nums; }

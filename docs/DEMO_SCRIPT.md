@@ -95,7 +95,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 3. He sees, in plain words:
    - a location bar ("H-11, Islamabad · Using your location") with the sector picker;
    - a current-conditions panel: the level badge, one sentence such as "**Low risk** today, **high risk** on Sunday", what to do ("Get ready now…"), when the forecast was updated, and three readings: rain today, chance of rain, stream level in words (Below normal / Normal / Above normal);
-   - the next 7 days as coloured day cards with each day's rain, each opening that day on the Risk page;
+   - the next 7 days as coloured day cards with each day's rain; tapping a day (try Sunday) switches the panel to that day, and **Back to today** returns;
    - the nearest shelter with **Directions**, and a short list: Find a shelter, Safety steps, Request help, Get alerts.
 4. He opens **Technical details** to show the raw numbers: stream flow and typical monsoon flow in m³/s, the ratio, rain in mm, the Open-Meteo and GloFAS sources, the update time and the rule that sets the level.
 

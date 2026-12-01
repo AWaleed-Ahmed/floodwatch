@@ -591,10 +591,10 @@
     "fromCentre": "Centre of {{sector}}",
     "sheltersListed": "Shelters listed",
     "locationMethod": "Your sector is the one whose centre is closest to you. Your position is sent to the FloodWatch server only to sort shelters, and to Google or Apple only when you open Directions.",
-    "riskToday": "Risk level today",
-    "rainToday": "Rain today",
-    "peakChance": "Highest hourly rain chance today",
-    "riverFlow": "Modelled stream flow today",
+    "riskToday": "Risk level",
+    "rainToday": "Rain",
+    "peakChance": "Highest hourly rain chance",
+    "riverFlow": "Modelled stream flow",
     "typicalFlow": "Typical monsoon flow",
     "flowRatio": "Flow compared with typical",
     "stream": "Stream",
@@ -679,7 +679,8 @@
     "reading": {
       "rain": "Rain today",
       "chance": "Chance of rain",
-      "stream": "Stream level"
+      "stream": "Stream level",
+      "rainDay": "Rain"
     },
     "stream": {
       "below": "Below normal",
@@ -687,6 +688,25 @@
       "above": "Above normal",
       "farAbove": "Far above normal",
       "unknown": "Not known"
+    },
+    "backToToday": "Back to today",
+    "day": {
+      "LOW": {
+        "title": "<now>Low flood risk</now> on {{day}}",
+        "action": "No action needed that day."
+      },
+      "MEDIUM": {
+        "title": "<now>Some flood risk</now> on {{day}}",
+        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter."
+      },
+      "HIGH": {
+        "title": "<now>High flood risk</now> on {{day}}",
+        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+      },
+      "unknown": {
+        "title": "{{day}}'s risk isn't known yet",
+        "action": "Check again closer to the day."
+      }
     }
   }
 }
