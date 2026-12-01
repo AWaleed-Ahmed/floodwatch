@@ -36,6 +36,7 @@ function ShelterDetails({ shelter, showOnMap }: { shelter: Shelter; showOnMap?: 
   const navigate = shelter.status === 'OPEN' && !shelter.sample
   const google = new URLSearchParams({ api: '1', destination })
   if (navigate) google.set('dir_action', 'navigate')
+  const apple = new URLSearchParams({ destination })
   const osm = new URLSearchParams({ route: ';' + destination })
 
   return (
@@ -53,6 +54,9 @@ function ShelterDetails({ shelter, showOnMap }: { shelter: Shelter; showOnMap?: 
       <div className="atlas-shelter-actions">
         <a className="atlas-auth-text-link" href={'https://www.google.com/maps/dir/?' + google} target="_blank" rel="noreferrer">
           {t(navigate ? 'shelters.navigateGoogle' : 'shelters.previewGoogle')} <AtlasArrow diagonal />
+        </a>
+        <a className="atlas-auth-text-link" href={'https://maps.apple.com/directions?' + apple} target="_blank" rel="noreferrer">
+          {t(navigate ? 'shelters.directionsApple' : 'shelters.previewApple')} <AtlasArrow diagonal />
         </a>
         <a className="atlas-auth-text-link" href={'https://www.openstreetmap.org/directions?' + osm} target="_blank" rel="noreferrer">
           {t('shelters.openStreetMap')} <AtlasArrow diagonal />
