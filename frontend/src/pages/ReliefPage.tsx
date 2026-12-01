@@ -54,6 +54,9 @@ export function ReliefPage() {
   const incidentScope = board.incidents.find((item) => item.id === incidentId)
   const reservationIncidents = incidentScope ? assigned.filter((item) => item.id === incidentScope.id) : assigned
   const displayedAllocations = incidentId ? board.allocations.filter((item) => item.incidentId === incidentId) : board.allocations
+  const teamId = query.get('team')
+  const teamScope = board.teams.find((team) => team.id === teamId)
+  const displayedVolunteers = teamId ? board.volunteers.filter((person) => person.teamId === teamId) : board.volunteers
 
   useEffect(() => {
     let current = true
@@ -231,6 +234,7 @@ export function ReliefPage() {
 
       <section className="atlas-relief-section" id="relief-volunteers" aria-labelledby="relief-volunteers-title">
         <h2 id="relief-volunteers-title">{t('relief.volunteers')}</h2>
+        {teamId && <p>{t('relief.team')}: <bdi>{teamScope?.name ?? teamId}</bdi> · <Link className="atlas-auth-text-link" to="/relief#relief-volunteers">{t('relief.allVolunteers')}</Link></p>}
         {canWrite && !failed.includes('volunteers') && (
           <details className="atlas-relief-tool">
             <summary>{t('relief.addVolunteer')}</summary>
@@ -243,7 +247,7 @@ export function ReliefPage() {
                 <label>{t('relief.name')}<input name="name" maxLength={80} required /></label>
                 <label>{t('relief.phone')}<input name="phone" type="tel" maxLength={20} dir="ltr" required /></label>
                 <label>{t('relief.skills')}<input name="skills" /></label>
-                <SelectField label={t('relief.team')} name="team">
+                <SelectField key={teamScope?.id} label={t('relief.team')} name="team" initial={teamScope?.id}>
                   <option value="">{t('incidents.unassigned')}</option>
                   {board.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
                 </SelectField>
@@ -253,9 +257,9 @@ export function ReliefPage() {
             </form>
           </details>
         )}
-        {state('volunteers', board.volunteers.length)}
-        {!!board.volunteers.length && <ul className="atlas-relief-list">
-          {board.volunteers.map((person) => (
+        {state('volunteers', displayedVolunteers.length)}
+        {!!displayedVolunteers.length && <ul className="atlas-relief-list">
+          {displayedVolunteers.map((person) => (
             <li key={person.id}>
               <div className="atlas-relief-row">
                 <h3 dir="auto">{person.name}</h3>

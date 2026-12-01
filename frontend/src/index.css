@@ -378,7 +378,9 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-incident-card summary { display: list-item; min-height: 44px; padding-block: 8px; color: var(--atlas-blue); cursor: pointer; }
 .atlas-incident-resolution p { color: var(--atlas-muted); }
 .atlas-incident-resolution button { margin-block: 7px; }
-.atlas-incident-history { margin-block-start: 10px; border-block-start: 1px solid var(--atlas-rule); }
+.atlas-incident-history, .atlas-incident-supplies { margin-block-start: 10px; border-block-start: 1px solid var(--atlas-rule); }
+.atlas-incident-supply-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-block: 7px; border-block-end: 1px solid var(--atlas-rule); }
+.atlas-incident-supplies .atlas-alert-link-button { display: block; margin-block: 8px; }
 .atlas-incident-history li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-block: 5px; }
 @media (min-width: 40rem) {
   .atlas-incident-report fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }

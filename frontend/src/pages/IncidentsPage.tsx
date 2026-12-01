@@ -3,13 +3,57 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
-import type { Incident, IncidentStatus, IncidentType, ResponseTeam } from '../api/types'
+import type { Allocation, Incident, IncidentStatus, IncidentType, ResponseTeam, Supply } from '../api/types'
 import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 
 const statuses: IncidentStatus[] = ['OPEN', 'ASSIGNED', 'RESOLVED']
 const incidentTypes: IncidentType[] = ['FLOODED_ROAD', 'RESCUE_NEEDED', 'SHELTER_FULL', 'OTHER']
+
+function IncidentSupplies({ incidentId }: { incidentId: string }) {
+  const { t, i18n } = useTranslation()
+  const [data, setData] = useState<{ allocations: Allocation[]; supplies: Supply[] } | null>(null)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  const number = new Intl.NumberFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK')
+
+  useEffect(() => {
+    let current = true
+    void Promise.all([api.allocations(incidentId), api.supplies()]).then(([allocations, supplies]) => {
+      if (!current) return
+      setData({ allocations, supplies })
+      setStatus('ready')
+    }).catch(() => { if (current) setStatus('failed') })
+    return () => { current = false }
+  }, [incidentId, attempt])
+
+  return (
+    <>
+      {status === 'loading' && <p role="status" className="atlas-incident-note">{t('common.loading')}</p>}
+      {status === 'failed' && <Banner tone="error">{t('incidents.suppliesFailed')}</Banner>}
+      {status === 'ready' && data && (data.allocations.length ? (
+        <ul className="atlas-incident-supply-list">
+          {data.allocations.map((allocation) => {
+            const supply = data.supplies.find((item) => item.id === allocation.supplyId)
+            return (
+              <li key={allocation.id}>
+                <div><bdi>{supply?.item ?? t('relief.unknownSupply')}</bdi> · <bdi>{number.format(allocation.quantity)} {supply?.unit}</bdi></div>
+                <span>{t('relief.allocationStatus.' + allocation.status)}</span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : <p className="atlas-incident-note">{t('incidents.noSupplies')}</p>)}
+      {status !== 'loading' && (
+        <button type="button" className="atlas-alert-link-button" onClick={() => {
+          setStatus('loading')
+          setAttempt((value) => value + 1)
+        }}>{t('incidents.refreshSupplies')}</button>
+      )}
+    </>
+  )
+}
 
 function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, onChange }: {
   incident: Incident
@@ -21,6 +65,7 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
   onChange: (status: IncidentStatus, team?: string) => void
 }) {
   const { t } = useTranslation()
+  const [suppliesOpen, setSuppliesOpen] = useState(false)
   const active = incident.status !== 'RESOLVED'
   const assignable = teams?.filter((team) => team.id !== incident.assignedTeamId)
   const teamName = (id: string) => teams?.find((team) => team.id === id)?.name ?? id
@@ -50,11 +95,21 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
             </a>
           </dd></div>
           <div><dt>{t('incidents.team')}</dt><dd>{incident.assignedTeamId ? <bdi>{teamName(incident.assignedTeamId)}</bdi> : t('incidents.unassigned')}</dd></div>
+          <div><dt>{t('incidents.reportedAt')}</dt><dd><time dateTime={incident.createdAt}>{formatDate(incident.createdAt)} · <bdi>PKT</bdi></time></dd></div>
           <div><dt>{t('common.updated')}</dt><dd><time dateTime={incident.updatedAt}>{formatDate(incident.updatedAt)} · <bdi>PKT</bdi></time></dd></div>
         </dl>
         {incident.status !== 'OPEN' && (
-          <Link className="atlas-auth-text-link" to={'/relief?' + new URLSearchParams({ incident: incident.id }) + '#relief-allocations'}>
-            {t('incidents.viewRelief')} <AtlasArrow />
+          <details className="atlas-incident-supplies" onToggle={(event) => setSuppliesOpen(event.currentTarget.open)}>
+            <summary>{t('incidents.supplies')}</summary>
+            {suppliesOpen && <IncidentSupplies key={incident.version} incidentId={incident.id} />}
+            <Link className="atlas-auth-text-link" to={'/relief?' + new URLSearchParams({ incident: incident.id }) + '#relief-allocations'}>
+              {t('incidents.viewRelief')} <AtlasArrow />
+            </Link>
+          </details>
+        )}
+        {incident.status === 'ASSIGNED' && incident.assignedTeamId && (
+          <Link className="atlas-auth-text-link" to={'/relief?' + new URLSearchParams({ team: incident.assignedTeamId }) + '#relief-volunteers'}>
+            {t('incidents.teamVolunteers')} <AtlasArrow />
           </Link>
         )}
         {canWrite && active && (

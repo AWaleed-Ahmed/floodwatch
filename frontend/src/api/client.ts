@@ -67,7 +67,10 @@ export const api = {
     request<Supply>(`/supplies/${encodeURIComponent(id)}`, { authenticated: true, method: 'PATCH', body: { available, version } }),
   deleteSupply: (id: string) =>
     request<void>(`/supplies/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
-  allocations: () => get<Allocation[]>('/allocations', { authenticated: true }),
+  allocations: (incidentId?: string) => get<Allocation[]>(
+    incidentId ? '/allocations?' + new URLSearchParams({ incidentId }) : '/allocations',
+    { authenticated: true },
+  ),
   reserveSupply: (body: Pick<Allocation, 'supplyId' | 'incidentId' | 'quantity'>) =>
     request<Allocation>('/allocations', { authenticated: true, method: 'POST', body }),
   deliverAllocation: (id: string) =>

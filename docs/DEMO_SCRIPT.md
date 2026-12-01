@@ -28,8 +28,8 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | 🟡 API |
 | 3 | Area alerts | Subscribe to an area; get a phone or desktop pop-up when risk passes the area's level; admins can send a labelled DEMO alert | 🟡 API |
 | 4 | Shelter map | See shelters on a map, coloured by status, with capacity, contact and directions | ✅ Page |
-| 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | 🟡 API |
-| 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators only | 🟡 API |
+| 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
+| 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
 | – | Login and roles | Five demo roles; each page and action checks the role | 🟡 API (login page is a placeholder) |
 | – | Call 1122 and Contact us | "Call 1122" buttons in the menu and on Safety; "Need immediate help? Contact us" on the landing page, which emails mrfaheem010@gmail.com | ✅ Page |
@@ -122,14 +122,14 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Behind it:** `POST /api/help-requests` creates an OPEN incident marked as a resident request. `GET /api/help-requests/mine` returns the signed-in resident's tracking summary.
 
-#### 4b. Nadia phones 1122 ✅ Page (Call button) + 🟡 API (logging)
+#### 4b. Nadia phones 1122 ✅ Page
 **Goal:** Nadia, in Charsadda, has no app and the road outside her house is flooded.
 
 1. Nadia taps **Call 1122** on the FloodWatch Safety page, or simply dials 1122.
 2. Sana (control room) takes the call, opens **Incidents → New incident** and enters:
    - **Title:** *Flooded road outside house, Charsadda*
    - **Type:** Flooded road
-   - **Location:** a pin on the landmark Nadia describes (34.1500, 71.7400)
+   - **Location:** enter the coordinates of the landmark Nadia describes (34.1500, 71.7400)
    - **Description:** *"Caller Nadia, water knee-deep, road to main bazaar cut off."*
 3. She saves. The incident appears as **OPEN**, version 1, with its history *"Opened by Admin One"*.
 
@@ -137,11 +137,11 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "Both ways end in the same place: one incident list the control room works from."
 
-### Scene 5 – The control room sends the closest team (Feature 5) 🟡 API
+### Scene 5 – The control room sends the closest team (Feature 5) ✅ Page
 **Who:** Sana. **Goal:** get the nearest team to each person.
 
 1. Sana opens **Incidents** with the filter set to **Open**. She sees two cases: Bilal's (Mingora) and Nadia's (Charsadda).
-2. She opens **Bilal's incident** and looks at its map pin: the bank of the Swat River, Mingora.
+2. She finds **Bilal's incident** and opens **Directions** to check the destination near the bank of the Swat River in Mingora.
 3. She **chooses the closest team by judgement**: Rescue Team Swat (`team-01`), based in Mingora. The app does not calculate distance (see section 6). She taps **Assign → Rescue Team Swat**. The status becomes **ASSIGNED**, version 2.
 4. For **Nadia's incident** she assigns **Rescue Team Charsadda** (`team-02`).
 5. **Edge case (two dispatchers):** a second operator still has Bilal's incident open at version 1 and tries to assign Team Nowshera. They get *"This incident was changed by someone else. Reload and try again."* (HTTP 409). Nothing is overwritten.
@@ -149,7 +149,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Behind it:** `GET /api/incidents?status=OPEN`, `GET /api/teams` and `PATCH /api/incidents/{id}/status` with `{status, teamId, version}`
 
-### Scene 6 – Hina sends supplies (Feature 6) 🟡 API
+### Scene 6 – Hina sends supplies (Feature 6) ✅ Page
 **Who:** Hina, relief coordinator. **Goal:** make sure the team carries what the family needs.
 
 1. Hina opens **Relief**, sees the stock (water 5000 L, food 800 packs, blankets 600, tents 120, first-aid kits 90), and picks Bilal's incident (ASSIGNED).
@@ -161,18 +161,18 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "The stock check and the reservation happen in one locked step, so two coordinators can't both take the last blankets."
 
-### Scene 7 – Usman checks the app and takes the route to Bilal 🟡 API
+### Scene 7 – Usman checks the app and takes the route to Bilal ✅ Page
 **Who:** Usman, Rescue Team Swat, on his phone. **Goal:** know where to go and what to carry.
 
 1. Usman logs in (Window C) and opens **Incidents**. Bilal's case shows **ASSIGNED → Rescue Team Swat**.
 2. He opens it and reads the note, *"5 people, two children and an elderly father"*, the time it was reported and its history.
-3. He taps the location to open the route. It opens **OpenStreetMap directions** from where he is to the incident's coordinates: `https://www.openstreetmap.org/directions?route=%3B34.7760%2C72.3520`. Routing is done by the map, and FloodWatch only supplies the destination (see section 6).
+3. He taps **Directions** to open **OpenStreetMap directions** with the incident's coordinates filled in: `https://www.openstreetmap.org/directions?route=%3B34.7760%2C72.3520`. He sets the starting point in the map (see section 6).
 4. He checks **Supplies for this incident**: 20 blankets, 200 L of water and 2 first-aid kits, all RESERVED. That tells him what to load.
-5. He opens **Volunteers** and sees who is available on his team. As a responder he **does not see volunteers' phone numbers**; only coordinators do.
+5. He taps **View volunteers for this team** and checks who is available. Volunteer phone numbers are visible to coordinators and admins.
 
-**Behind it:** `GET /api/incidents/{id}`, `GET /api/allocations?incidentId=` and `GET /api/volunteers`
+**Behind it:** `GET /api/incidents`, `GET /api/allocations?incidentId=`, `GET /api/supplies` and `GET /api/volunteers`
 
-### Scene 8 – Arrival, delivery and closing the case 🟡 API
+### Scene 8 – Arrival, delivery and closing the case ✅ Page
 1. The team reaches Bilal's family and moves them to the **Govt. School, Mingora** shelter.
 2. Hina marks the **blankets** and **water** as **DELIVERED**. The first-aid kits weren't needed.
 3. Usman taps **Resolve**. The status becomes **RESOLVED**, version 3, and the history now reads Opened → Assigned (Team Swat) → Resolved.
@@ -257,9 +257,9 @@ curl -s -X POST $API/subscriptions -H "Authorization: Bearer $BILAL" -H "$J" -d 
 curl -s -X POST $API/admin/alerts/demo -H "Authorization: Bearer $SANA" -H "$J" -d '{"areaId":"mingora"}'
 curl -s "$API/alerts/mine" -H "Authorization: Bearer $BILAL"
 
-# Scene 4: the control room logs both cases (Bilal's request until 4a is built, then Nadia's call)
-BILAL_CASE=$(curl -s -X POST $API/incidents -H "Authorization: Bearer $SANA" -H "$J" \
-  -d '{"title":"Help request - 5 people","type":"RESCUE_NEEDED","latitude":34.7760,"longitude":72.3520,"description":"Water at the door, two children and an elderly father."}' \
+# Scene 4: Bilal requests help and the control room logs Nadia's call
+BILAL_CASE=$(curl -s -X POST $API/help-requests -H "Authorization: Bearer $BILAL" -H "$J" \
+  -d '{"people":5,"need":"RESCUE","latitude":34.7760,"longitude":72.3520,"note":"Water at the door, two children and an elderly father."}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 NADIA_CASE=$(curl -s -X POST $API/incidents -H "Authorization: Bearer $SANA" -H "$J" \
   -d '{"title":"Flooded road outside house, Charsadda","type":"FLOODED_ROAD","latitude":34.1500,"longitude":71.7400,"description":"Caller Nadia, water knee-deep, road to main bazaar cut off."}' \
@@ -289,6 +289,7 @@ for A in $(curl -s "$API/allocations?incidentId=$BILAL_CASE" -H "Authorization: 
   curl -s -X PATCH $API/allocations/$A/deliver -H "Authorization: Bearer $HINA"; done
 curl -s -X PATCH $API/incidents/$BILAL_CASE/status -H "Authorization: Bearer $USMAN" -H "$J" -d '{"status":"RESOLVED","version":2}'
 curl -s "$API/supplies" -H "Authorization: Bearer $HINA"
+curl -s "$API/help-requests/mine" -H "Authorization: Bearer $BILAL"
 
 # Scene 9–10: shelters, support, wrong role
 curl -s "$API/shelters?areaId=mingora"
