@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { SupportContact } from '../api/types'
@@ -29,7 +29,9 @@ export default function HelpLine() {
     <div dir="ltr" data-topography-ignore className="absolute bottom-[6svh] left-[3.5vw] pr-4">
       <p
         dir={i18n.dir()}
-        className="text-[clamp(0.95rem,1.3vw,1.1rem)] font-medium text-ink-800 ur:leading-[2.1]"
+        data-lang-fade
+        className="hero-float text-[clamp(0.95rem,1.3vw,1.1rem)] font-medium text-ink-800 ur:leading-[2.1]"
+        style={{ '--delay': '1300ms' } as CSSProperties}
       >
         {t('help.question')}{' '}
         {support ? (

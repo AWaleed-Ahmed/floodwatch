@@ -7,7 +7,11 @@ import { request } from './api/client'
 import { useAuth } from './api/session'
 import { AtlasHeader } from './components/AtlasHeader'
 import { AtlasFooter } from './components/AtlasUtility'
-import { RiverAtlas } from './Landing/RiverAtlas'
+import Background from './Landing/Background'
+import Menu from './Landing/Component/Menu'
+import HelpLine from './Landing/HelpLine'
+import Hero from './Landing/Hero'
+import PageTransition from './components/PageTransition'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
 import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters } from './pageLoaders'
 
@@ -61,6 +65,19 @@ export default function App() {
     })
   }, [token])
 
+  if (pathname === '/') {
+    return (
+      <div className="fw-landing">
+        <Background>
+          <Hero />
+          <HelpLine />
+        </Background>
+        <Menu />
+        <PageTransition />
+      </div>
+    )
+  }
+
   return (
     <div className="atlas-site">
       <AtlasHeader />
@@ -70,7 +87,6 @@ export default function App() {
           <div key={pathname} className="atlas-route-scene">
             <div className="atlas-route-veil" aria-hidden="true" />
             <Routes location={displayedLocation}>
-              <Route path="/" element={<RiverAtlas />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/shelters" element={<ShelterMapPage />} />
               <Route path="/safety" element={<SafetyInfoPage />} />
@@ -87,6 +103,7 @@ export default function App() {
         </Suspense>
       </PageShell>
       <AtlasFooter />
+      <PageTransition />
     </div>
   )
 }

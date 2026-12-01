@@ -11,3 +11,22 @@ export const loadShelters = () => import('./pages/ShelterMapPage')
 export const loadSafety = () => import('./pages/SafetyInfoPage')
 export const loadPlaceholder = () => import('./pages/PlaceholderPage')
 export const loadNotFound = () => import('./pages/NotFoundPage')
+
+const BY_PATH: Record<string, () => Promise<unknown>> = {
+  '/dashboard': loadDashboard,
+  '/risk': loadRisk,
+  '/shelters': loadShelters,
+  '/safety': loadSafety,
+  '/alerts': loadAlerts,
+  '/request-help': loadHelpRequest,
+  '/incidents': loadIncidents,
+  '/relief': loadRelief,
+  '/admin': loadAdmin,
+  '/login': loadLogin,
+}
+
+/** Start loading a page's code; resolves when it is ready (never rejects). */
+export function prefetchPage(path: string): Promise<void> {
+  const load = BY_PATH[path]
+  return load ? load().then(() => undefined, () => undefined) : Promise.resolve()
+}

@@ -3,16 +3,52 @@
 @custom-variant ur (&:lang(ur));
 
 @theme inline {
-  --font-sans: "IBM Plex Sans", "Noto Nastaliq Urdu", system-ui, sans-serif;
-  --font-display: "IBM Plex Sans", "Noto Nastaliq Urdu", system-ui, sans-serif;
-  --color-ink-950: var(--atlas-ink);
-  --color-ink-800: var(--atlas-ink);
-  --color-ink-600: var(--atlas-muted);
-  --color-ink-400: var(--atlas-muted);
-  --color-ink-200: var(--atlas-rule);
-  --color-ink-100: var(--atlas-rule);
-  --color-ink-50: var(--atlas-surface);
-  --color-paper: var(--atlas-paper);
+  --font-sans: var(--fw-font-sans);
+  --font-display: var(--fw-font-display);
+  --color-ink-950: var(--fw-ink-950);
+  --color-ink-800: var(--fw-ink-800);
+  --color-ink-600: var(--fw-ink-600);
+  --color-ink-400: var(--fw-ink-400);
+  --color-ink-200: var(--fw-ink-200);
+  --color-ink-100: var(--fw-ink-100);
+  --color-ink-50: var(--fw-ink-50);
+  --color-paper: var(--fw-paper);
+  --ease-spring: linear(0, 0.033, 0.1146, 0.2236, 0.3441, 0.4648, 0.5782, 0.6797, 0.767, 0.8396, 0.8978, 0.9428, 0.9763, 1.0001, 1.0159, 1.0254, 1.0302, 1.0315, 1.0305, 1.0279, 1.0244, 1.0206, 1.0168, 1.0133, 1.0101, 1.0073, 1.005, 1.0032, 1.0018, 1.0007, 1, 0.9995, 0.9992, 0.999, 0.999, 0.999, 0.9991, 0.9992, 0.9994, 0.9995, 1);
+}
+
+/*
+ * The inner pages use the River Atlas palette and type. The landing page
+ * (.fw-landing) swaps in its own black-and-white palette and display fonts.
+ */
+:root {
+  --fw-font-sans: "IBM Plex Sans", "Noto Nastaliq Urdu", system-ui, sans-serif;
+  --fw-font-display: "IBM Plex Sans", "Noto Nastaliq Urdu", system-ui, sans-serif;
+  --fw-ink-950: var(--atlas-ink);
+  --fw-ink-800: var(--atlas-ink);
+  --fw-ink-600: var(--atlas-muted);
+  --fw-ink-400: var(--atlas-muted);
+  --fw-ink-200: var(--atlas-rule);
+  --fw-ink-100: var(--atlas-rule);
+  --fw-ink-50: var(--atlas-surface);
+  --fw-paper: var(--atlas-paper);
+  --hero-line: clamp(4rem, 11svh, 7rem);
+  --hero-title-size: clamp(2.75rem, 9vw, 8rem);
+}
+
+.fw-landing {
+  --fw-font-sans: "Manrope", "Noto Nastaliq Urdu", system-ui, "Segoe UI", Roboto, sans-serif;
+  --fw-font-display: "Clash Display", "Manrope", "Noto Nastaliq Urdu", system-ui, sans-serif;
+  --fw-ink-950: #0a0a0a;
+  --fw-ink-800: #2b2b2b;
+  --fw-ink-600: #5c5c5c;
+  --fw-ink-400: #8f8f8f;
+  --fw-ink-200: #c7c7c7;
+  --fw-ink-100: #e4e4e4;
+  --fw-ink-50: #f5f5f5;
+  --fw-paper: #ffffff;
+  font-family: var(--fw-font-sans);
+  background: var(--fw-paper);
+  color: var(--fw-ink-950);
 }
 
 :root {
