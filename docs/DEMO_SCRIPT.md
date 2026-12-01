@@ -15,8 +15,6 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | Mark | Meaning |
 |---|---|
 | ✅ Page | Works today in the browser (`frontend/`) |
-| 🟡 API | The backend works today; the page is still a placeholder, so the step is shown through the API (Appendix A) until the page is built |
-| 🔵 Planned | Not built yet; described here as it will work in the MVP |
 
 ---
 
@@ -31,7 +29,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
 | 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
-| – | Login and roles | Five demo roles; each page and action checks the role | 🟡 API (login page is a placeholder) |
+| – | Login and roles | Five demo accounts; each signed-in page and action checks the role | ✅ Page |
 | – | Call 1122 and Contact us | "Call 1122" buttons in the menu and on Safety; "Need immediate help? Contact us" on the landing page, which emails mrfaheem010@gmail.com | ✅ Page |
 | – | **Request help** | A resident sends a practice help request with their location; it becomes a new incident for staff | ✅ Page (section 5) |
 
@@ -183,7 +181,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "Nothing reserved is ever lost. If saving fails halfway, the change is undone, and a background check every 10 minutes returns any supplies left reserved on closed incidents."
 
 ### Scene 9 – After the flood: shelters, safety and Urdu ✅ Page
-1. Bilal's neighbour opens **Shelters** for Mingora. Pins are coloured by status: Govt. School (**Open**, 250 places) and Community Hall, Saidu (**Unconfirmed**, tagged *SAMPLE – not verified*). They tap **Directions**.
+1. Bilal's neighbour opens **Shelters** for Mingora. The list and map show Govt. School (**Open**, total capacity 250) and Community Hall, Saidu (**Unconfirmed**, total capacity 120). Both are labeled **SAMPLE** in the seeded demo. They find **Directions** in the list and see where to confirm real shelter locations.
 2. They switch the site to **اردو**. The whole page turns right-to-left, and **Safety Info** shows the flood safety steps in Urdu.
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 
@@ -228,7 +226,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 | If this happens | Do this |
 |---|---|
 | No internet | The dashboard uses saved forecasts if available and shows SAMPLE for sources that have no usable saved data. Risk shows Unknown when reliable river flow is unavailable. |
-| A page is still a placeholder | Run that scene's calls from Appendix A in a terminal and show the JSON. |
+| A browser step fails during the demo | Use the matching calls in Appendix A to show the API result. |
 | The notification doesn't pop up | Check that the site has notification permission; otherwise show the alert in the inbox (`GET /api/alerts/mine`). |
 | The second demo alert is refused | That's the 1-per-minute limit working. Wait 60 s or use another area. |
 | Login suddenly fails | The backend restarted and tokens were cleared. Log in again. |

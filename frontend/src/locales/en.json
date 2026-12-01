@@ -391,9 +391,15 @@
   },
   "shelters": {
     "title": "Emergency Shelters",
+    "beforeTravel": "Confirm a shelter’s status with local responders before travelling.",
+    "list": "Shelters in this area",
+    "map": "Shelter map",
+    "empty": "There are no shelters listed for this area.",
+    "loadFailed": "Could not load shelters for this area.",
+    "sampleHelp": "Entries marked SAMPLE are for the demo. Contact local responders for confirmed shelter locations.",
     "sampleTag": "SAMPLE – not verified",
     "status": "Status",
-    "capacity": "Capacity",
+    "capacity": "Total capacity",
     "contact": "Contact",
     "directions": "Directions"
   },
