@@ -25,7 +25,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | # | Feature | What a person can do | Status |
 |---|---|---|---|
 | 1 | Flood monitoring dashboard | Pick an area, see rain (mm, with % chance) and river flow (m³/s), each with its source, update time and LIVE/CACHED/SAMPLE label | ✅ Page |
-| 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | 🟡 API |
+| 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | ✅ Page |
 | 3 | Area alerts | Follow an area and its risk threshold, review unread alerts in the inbox, and optionally receive browser notifications. Admins can send a labelled DEMO alert | ✅ Page |
 | 4 | Shelter map | See shelters on a map, coloured by status, with capacity, contact and directions | ✅ Page |
 | 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
@@ -67,8 +67,8 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
    - Window B: control room (`admin1`).
    - Window C: Usman (`responder1`), ideally on a phone on the same Wi-Fi.
    - Window D: Hina (`coordinator1`).
-5. **Internet:** live Open-Meteo data needs internet. If the venue has none, the dashboard shows **SAMPLE** data with a warning banner, which is the fallback behaviour working as designed. Say so, don't hide it.
-6. **Set expectations about risk:** in December the rivers are low, so risk will read **LOW** (roughly 0.2× the monsoon level). That's why the alert scene uses a DEMO alert.
+5. **Internet:** live Open-Meteo data needs internet. Check the data badges before presenting. Saved forecasts are labeled **CACHED**. Sources without a usable saved forecast fall back to **SAMPLE**.
+6. **Check the risk before presenting:** open Mingora's forecast and note the level and explanation shown on the day. The alert scene uses a DEMO alert so it can run whatever the forecast says.
 
 ---
 
@@ -88,16 +88,16 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "Every number shows where it came from and how fresh it is. If the weather service is down, FloodWatch shows a saved copy or clearly marked sample data. It never pretends."
 
-### Scene 2 – Bilal looks at the risk (Feature 2) 🟡 API
+### Scene 2 – Bilal looks at the risk (Feature 2) ✅ Page
 **Goal:** understand whether to worry.
 
 1. Bilal opens **Risk** for Mingora and today's date.
-2. He sees a **LOW** badge and the reason: *"River flow is 0.2× the normal monsoon level, below the warning levels."* Under it: the educational-only notice and a link to PMD FFD bulletins.
-3. He scrolls the 7-day strip. Every day is LOW.
+2. He reads the risk, reason, and data badge, then finds the link to official PMD FFD bulletins. With low modeled flow, the explanation may read *"River flow is 0.2× the normal monsoon level, below the warning levels."*
+3. He selects another day in the 7-day forecast and checks its assessment. The levels depend on the available forecast. Saved forecasts are labeled **CACHED**.
 
 **Behind it:** `GET /api/risk?areaId=mingora` and `GET /api/risk/week?areaId=mingora`
 
-**Say:** "Normal is the median river flow of the last five monsoon seasons. HIGH means more than twice that; MEDIUM means more than 1.3 times, or over 50 mm of rain in a day. If live river data is missing, the answer is 'Unknown'. We never guess."
+**Say:** "Normal is the median river flow of the last five monsoon seasons. HIGH means more than twice that. MEDIUM means more than 1.3 times, or over 50 mm of rain in a day. Risk is Unknown when reliable river flow is missing, or when flow is available but both the monsoon baseline and reliable rainfall are missing."
 
 ### Scene 3 – Bilal subscribes, and the control room sends a DEMO alert (Feature 3) ✅ Page
 **Goal:** show that Bilal is warned without watching the app.
@@ -189,7 +189,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 ### Scene 10 – Safe by design (optional, 1 minute)
 - **Wrong role:** Bilal tries to open the incident list and gets *"Your role is not allowed to use this."* (403).
-- **Outage:** set `OPEN_METEO_FORECAST_URL` to a broken address and restart. The dashboard shows the **SAMPLE** banner, and risk becomes **Unknown**, never a false HIGH.
+- **Outage:** point both `OPEN_METEO_FORECAST_URL` and `OPEN_METEO_FLOOD_URL` at an unavailable local address and restart with a fresh scratch data directory. With no saved forecasts, the dashboard shows **SAMPLE** and risk shows **Unknown**.
 
 ---
 
@@ -227,7 +227,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 | If this happens | Do this |
 |---|---|
-| No internet | Continue. The dashboard shows SAMPLE data and the banner, and risk shows Unknown. Explain the fallback. |
+| No internet | The dashboard uses saved forecasts if available and shows SAMPLE for sources that have no usable saved data. Risk shows Unknown when reliable river flow is unavailable. |
 | A page is still a placeholder | Run that scene's calls from Appendix A in a terminal and show the JSON. |
 | The notification doesn't pop up | Check that the site has notification permission; otherwise show the alert in the inbox (`GET /api/alerts/mine`). |
 | The second demo alert is refused | That's the 1-per-minute limit working. Wait 60 s or use another area. |

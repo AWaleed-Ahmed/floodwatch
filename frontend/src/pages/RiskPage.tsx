@@ -87,8 +87,11 @@ function RiskForecast({ areaId, selectedDate, onSelectDate }: {
             <strong className="atlas-risk-mark" data-level={selected.level ?? undefined}>{t(`risk.level.${level}`)}</strong>
             <StatusBadge status={selected.dataStatus} />
           </div>
-          {level === 'unknown' && <p className="atlas-risk-explanation-note">{t('risk.unknownHelp')}</p>}
-          <p dir="ltr" lang="en" className="atlas-risk-explanation-note">{selected.reason}</p>
+          {level === 'unknown'
+            ? <p className="atlas-risk-explanation-note">{t(selected.discharge == null ? 'risk.missingFlow' : 'risk.missingComparison')}</p>
+            : <p dir="ltr" lang="en" className="atlas-risk-explanation-note">{selected.reason}</p>}
+          {selected.dataStatus === 'CACHED' && <p className="atlas-risk-explanation-note">{t('risk.cachedHelp')}</p>}
+          {selected.dataStatus === 'SAMPLE' && <p className="atlas-risk-explanation-note">{t('risk.sampleHelp')}</p>}
         </div>
         <dl className="atlas-risk-metrics">
           {metrics.map(({ key, value, unit }) => (

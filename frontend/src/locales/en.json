@@ -102,7 +102,10 @@
   },
   "risk": {
     "assessment": "Risk assessment",
-    "unknownHelp": "There is not enough reliable data to assign a risk level for this day.",
+    "missingFlow": "Reliable river flow is unavailable for this day, so the risk level is unknown.",
+    "missingComparison": "River flow is available, but a typical monsoon level and reliable rainfall are both missing. Risk is unknown.",
+    "cachedHelp": "This assessment uses at least one saved forecast.",
+    "sampleHelp": "One or more forecasts use sample data. Sample values are excluded from the assessment.",
     "title": "Flood Risk",
     "week": "Seven-day risk forecast",
     "rain": "Rainfall",
