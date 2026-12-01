@@ -209,6 +209,19 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-risk-today p { max-width: 62ch; }
 .atlas-risk-today a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; color: var(--atlas-blue); font-weight: 600; }
 .atlas-risk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.atlas-safety-page .atlas-dashboard-heading .atlas-primary { width: fit-content; }
+.atlas-safety-phases { display: grid; }
+.atlas-safety-phases section { padding-block: 18px; border-block-end: 1px solid var(--atlas-rule); }
+.atlas-safety-phases h2 { font-size: clamp(1.25rem, 2.4vw, 1.7rem); font-weight: 600; }
+.atlas-safety-phases ul { display: grid; gap: 8px; list-style: disc; padding-inline-start: 1.25rem; margin-block-start: 9px; }
+.atlas-safety-phases li { max-width: 66ch; }
+.atlas-safety-page > nav { padding-block: 8px; }
+.atlas-safety-page > nav a { min-height: 44px; }
+@media (min-width: 52rem) {
+  .atlas-safety-phases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .atlas-safety-phases section { padding-inline-end: 22px; }
+  .atlas-safety-phases section + section { border-inline-start: 1px solid var(--atlas-rule); padding-inline-start: 22px; }
+}
 .atlas-risk-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .atlas-risk-mark { border: 1px solid currentColor; padding-inline: .4em; font-size: .88rem; }
 .atlas-risk-mark[data-level="LOW"] { color: var(--atlas-blue); }

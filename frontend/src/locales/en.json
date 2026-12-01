@@ -421,15 +421,31 @@
   },
   "safety": {
     "title": "Flood Safety Steps",
-    "steps": [
-      "Follow official warnings from PMD, NDMA/PDMA and Rescue 1122.",
-      "Move to higher ground early. Do not wait for water to reach your home.",
-      "Never walk or drive through flood water. Even 15 cm of moving water can knock a person down.",
-      "Switch off electricity and gas before you leave home.",
-      "Keep an emergency bag ready: water, medicines, ID cards, phone charger and a torch.",
-      "In an emergency, call 1122."
-    ],
-    "reviewNote": "Urdu text to be checked by a fluent reviewer before the final demo."
+    "emergencyHelp": "If someone is in immediate danger, call Rescue 1122. Give your location, the number of people affected, and any hazards.",
+    "during": {
+      "title": "During a flood",
+      "steps": [
+        "Move to higher ground promptly and follow evacuation instructions from local authorities.",
+        "Never walk or drive through floodwater. Turn back if the road is flooded or blocked.",
+        "Stay away from downed power lines and electrical equipment in wet areas."
+      ]
+    },
+    "before": {
+      "title": "Before a flood",
+      "steps": [
+        "Follow official flood warnings and know your local evacuation routes.",
+        "Keep drinking water, essential medicines, ID documents, a phone charger and a torch ready."
+      ]
+    },
+    "after": {
+      "title": "After a flood",
+      "steps": [
+        "Return home only when local authorities say it is safe.",
+        "Stay away from standing water. It can be contaminated or electrically charged."
+      ]
+    },
+    "resources": "Shelters and official guidance",
+    "ndmaGuide": "NDMA flood guidance (PDF)"
   },
   "placeholder": {
     "text": "This feature is designed in the Phase 2 report and will be built in Phase 3."

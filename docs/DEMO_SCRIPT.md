@@ -123,7 +123,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 #### 4b. Nadia phones 1122 ✅ Page
 **Goal:** Nadia, in Charsadda, has no app and the road outside her house is flooded.
 
-1. Nadia taps **Call 1122** on the FloodWatch Safety page, or simply dials 1122.
+1. Nadia finds **Call 1122** at the top of **Safety Info**. During the demo, point out the link without placing a call.
 2. Sana (control room) takes the call, opens **Incidents → New incident** and enters:
    - **Title:** *Flooded road outside house, Charsadda*
    - **Type:** Flooded road
@@ -182,7 +182,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 ### Scene 9 – After the flood: shelters, safety and Urdu ✅ Page
 1. Bilal's neighbour opens **Shelters** for Mingora. The list and map show Govt. School (**Open**, total capacity 250) and Community Hall, Saidu (**Unconfirmed**, total capacity 120). Both are labeled **SAMPLE** in the seeded demo. They tap **Show on map**, then **Preview in Google Maps** or **Preview in Apple Maps**. FloodWatch supplies the destination and leaves the starting point to the map app. Google Maps can request turn-by-turn navigation for open entries without the sample flag. Apple Maps directions depend on regional coverage. FloodWatch has no live road closure feed.
-2. They switch the site to **اردو**. The whole page turns right-to-left, and **Safety Info** shows the flood safety steps in Urdu.
+2. They switch the site to **اردو**. The page turns right-to-left, and **Safety Info** shows what to do during, before, and after a flood, plus direct links to Rescue 1122, shelters, official PMD bulletins, and NDMA guidance.
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 
 ### Scene 10 – Safe by design (optional, 1 minute)
