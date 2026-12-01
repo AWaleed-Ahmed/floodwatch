@@ -41,7 +41,7 @@ export function reloadAreas() {
       update({ areas: list, areaId: kept, error: null })
     })
     .catch((e: Error) => {
-      loading = null
+      // Keep the failed attempt so pages mounting later don't retry in a loop; reloadAreas() tries again.
       update({ error: e.message })
     })
   return loading

@@ -22,7 +22,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 
 | # | Feature | What a person can do | Status |
 |---|---|---|---|
-| 1 | Flood monitoring dashboard | Pick an area, see rain (mm, with % chance) and river flow (m³/s), each with its source, update time and LIVE/CACHED/SAMPLE label | ✅ Page |
+| 1 | Flood monitoring dashboard | Opens on your sector with one plain answer (today's level and what to do), the next 7 days as coloured chips, daily rain bars, the nearest shelter, and raw values in Technical details | ✅ Page |
 | 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | ✅ Page |
 | 3 | Area alerts | Follow an area and its risk threshold, review unread alerts in the inbox, and optionally receive browser notifications. Admins can send a labelled DEMO alert | ✅ Page |
 | 4 | Shelter map | Finds the user, shows the 3 nearest government model schools on a map coloured by status, all 93 across Islamabad, and opens the route in Google Maps or Apple Maps | ✅ Page |
@@ -91,13 +91,15 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Who:** Bilal, at home in E-11. **Goal:** see whether the river is rising.
 
 1. Bilal opens FloodWatch on his phone. The landing page shows the FloodWatch wordmark, the menu, "Call 1122" and "Need immediate help? Contact us".
-2. He opens **Dashboard** and picks sector **E-11**.
-3. He sees:
-   - a rainfall bar chart for the next 7 days (daily mm, with chance of rain);
-   - a modeled discharge line for the local stream (Soan River tributaries, m³/s);
-   - under each chart: source (Open-Meteo / GloFAS), unit, update time and a **LIVE** label.
+2. He opens **Dashboard** and picks sector **E-11** (on the presenter's laptop it opens on H-11, the demo location).
+3. He sees, in plain words:
+   - a location bar ("H-11, Islamabad · Using your location") with the sector picker;
+   - a current-conditions panel: the level badge, one sentence such as "**Low risk** today, **high risk** on Sunday", what to do ("Get ready now…"), when the forecast was updated, and three readings: rain today, chance of rain, stream level in words (Below normal / Normal / Above normal);
+   - the next 7 days as coloured day cards with each day's rain; tapping a day (try Sunday) switches the panel to that day, and **Back to today** returns;
+   - the nearest shelter with **Directions**, and a short list: Find a shelter, Safety steps, Request help, Get alerts.
+4. He opens **Technical details** to show the raw numbers: stream flow and typical monsoon flow in m³/s, the ratio, rain in mm, the Open-Meteo and GloFAS sources, the update time and the rule that sets the level.
 
-**Behind it:** `GET /api/dashboard?areaId=e-11`
+**Behind it:** `GET /api/risk/week?areaId=e-11` and `GET /api/dashboard?areaId=e-11`
 
 **Say:** "Every number shows where it came from and how fresh it is. If the weather service is down, FloodWatch shows a saved copy or clearly marked sample data. It never pretends."
 
