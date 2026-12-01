@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
@@ -55,60 +55,76 @@ function useDateFormats() {
   }
 }
 
-/** How full each day's gauge is drawn, by level. Unknown days stay empty with a dashed outline. */
-const GAUGE: Record<string, number> = { LOW: 0.24, MEDIUM: 0.56, HIGH: 0.9, unknown: 0 }
+/** The stream compared with its usual monsoon flow, in words people use. */
+function streamWord(ratio: number | null | undefined) {
+  if (ratio == null) return 'unknown'
+  if (ratio < 0.8) return 'below'
+  if (ratio <= 1.3) return 'normal'
+  if (ratio <= 2) return 'above'
+  return 'farAbove'
+}
 
 /**
- * The answer people come for, set as one sentence: the risk words carry their level's colour, so the
- * sentence itself is the indicator. The action sentence and freshness line sit underneath.
+ * Current conditions, laid out the way weather and flood-warning services do: the status badge and one
+ * line of advice on the left, three readings people understand on the right.
  */
-function RiskAnswer({ days, area, freshness }: { days: RiskAssessment[]; area: Area; freshness: ReactNode }) {
+function Conditions({ days, area, now, peakChance, fetchedAt, status }: {
+  days: RiskAssessment[]; area: Area; now: RiskAssessment | undefined; peakChance: number | null; fetchedAt: string | null; status: DataStatus | null
+}) {
   const { t } = useTranslation()
   const formats = useDateFormats()
   const today = dayKey(new Date())
   const summary = summariseWeek(days, today)
   const params = { day: summary.peakDay ? formats.weekday(summary.peakDay.date) : '', sector: areaLabel(area, t) }
-  const peak = summary.peakDay?.level ?? summary.today ?? 'unknown'
+  const level = summary.today ?? 'unknown'
+  const number = new Intl.NumberFormat(formats.locale, { maximumFractionDigits: 1 })
+  const stream = streamWord(now?.ratio)
+  const asOf = fetchedAt ? t(status === 'CACHED' ? 'home.asOfSaved' : 'home.asOf', { time: formats.time(fetchedAt) }) : null
 
   return (
-    <section className="atlas-home-answer" aria-labelledby="home-answer-title">
-      <p className="atlas-home-kicker">
-        <span>{t('home.todayIn', params)}</span>
-        <time dateTime={today}>{formats.long(today)}</time>
-      </p>
-      <h2 id="home-answer-title" className="atlas-home-statement">
-        <Trans
-          i18nKey={'home.summary.' + summary.key + '.title'}
-          values={params}
-          components={{
-            now: <span className="atlas-home-word" data-level={summary.today ?? 'unknown'} />,
-            peak: <span className="atlas-home-word" data-level={summary.peakDay?.level ?? 'unknown'} />,
-          }}
-        />
-      </h2>
-      <p className="atlas-home-action">{t('home.summary.' + summary.key + '.action', params)}</p>
-      {freshness}
-      <Waterline level={peak} />
+    <section className="atlas-home-now" aria-labelledby="home-now-title">
+      <div className="atlas-home-now-main">
+        <p className="atlas-home-now-meta">
+          <span>{t('home.today')} · {formats.long(today)}</span>
+          {asOf && <span>{asOf}</span>}
+        </p>
+        <span className="atlas-home-badge" data-level={level}>
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2.5S4.5 8.6 4.5 12.2a5.5 5.5 0 0 0 11 0C15.5 8.6 10 2.5 10 2.5Z" fill="currentColor" /></svg>
+          {t('risk.level.' + level)}
+        </span>
+        <h2 id="home-now-title">
+          <Trans
+            i18nKey={'home.summary.' + summary.key + '.title'}
+            values={params}
+            components={{
+              now: <span className="atlas-home-word" data-level={level} />,
+              peak: <span className="atlas-home-word" data-level={summary.peakDay?.level ?? 'unknown'} />,
+            }}
+          />
+        </h2>
+        <p className="atlas-home-now-action">{t('home.summary.' + summary.key + '.action', params)}</p>
+        {(status === 'SAMPLE' || status === 'UNAVAILABLE') && <p className="atlas-home-now-warn">{t('home.fresh.sample')}</p>}
+      </div>
+      <dl className="atlas-home-readings">
+        <div>
+          <dt>{t('home.reading.rain')}</dt>
+          <dd>{now?.rainMm == null ? '–' : number.format(now.rainMm)}<small> mm</small></dd>
+        </div>
+        <div>
+          <dt>{t('home.reading.chance')}</dt>
+          <dd>{peakChance == null ? '–' : number.format(peakChance)}<small>%</small></dd>
+        </div>
+        <div>
+          <dt>{t('home.reading.stream')}</dt>
+          <dd className="atlas-home-reading-word" data-stream={stream}>{t('home.stream.' + stream)}</dd>
+        </div>
+      </dl>
     </section>
   )
 }
 
-/** A slow wave under the answer, drawn at the week's worst level. Still when the user prefers less motion. */
-function Waterline({ level }: { level: string }) {
-  const wave = 'M0 14 C 40 4, 80 24, 120 14 S 200 4, 240 14 S 320 24, 360 14 S 440 4, 480 14'
-  return (
-    <svg className="atlas-home-waterline" data-level={level} viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d={wave} />
-      <path d={wave} />
-    </svg>
-  )
-}
-
-/**
- * The week as a row of staff gauges, like the depth boards on a nullah wall: water rises with the risk
- * level, and the day's rain sits under each gauge. Each day opens its detail on the Risk page.
- */
-function WeekGauge({ days, areaId }: { days: RiskAssessment[]; areaId: string }) {
+/** Seven coloured day cards, each opening that day on the Risk page, with the day's rain underneath. */
+function WeekStrip({ days, areaId }: { days: RiskAssessment[]; areaId: string }) {
   const { t } = useTranslation()
   const formats = useDateFormats()
   const today = dayKey(new Date())
@@ -118,33 +134,24 @@ function WeekGauge({ days, areaId }: { days: RiskAssessment[]; areaId: string })
   const rainLine = !known.length ? t('home.rain.unknown')
     : !wettest || wettest.rainMm! < 0.5 ? t('home.rain.dry')
     : t('home.rain.wettest', { day: formats.weekday(wettest.date), mm: number.format(wettest.rainMm!) })
-
   return (
-    <section className="atlas-home-week" aria-labelledby="home-week-title">
-      <header className="atlas-home-section-head">
+    <section aria-labelledby="home-week-title" className="atlas-home-week">
+      <div className="atlas-home-section-head">
         <h2 id="home-week-title">{t('home.week')}</h2>
         <Link to={'/risk?' + new URLSearchParams({ area: areaId })} className="atlas-home-quiet-link">{t('home.why')} <AtlasArrow /></Link>
-      </header>
-      <ol className="atlas-home-gauges">
-        {days.map((day, index) => {
-          const level = day.level ?? 'unknown'
-          return (
-            <li key={day.date}>
-              <Link to={'/risk?' + new URLSearchParams({ area: areaId, date: day.date })} data-level={level}
-                aria-current={day.date === today ? 'date' : undefined}
-                aria-label={`${formats.weekday(day.date)}: ${t('risk.level.' + level)}, ${day.rainMm === null ? t('risk.unavailable') : number.format(day.rainMm) + ' mm'}`}>
-                <span className="atlas-home-gauge-day">{day.date === today ? t('home.today') : formats.short(day.date)}</span>
-                <span className="atlas-home-gauge" style={{ '--fill': GAUGE[level], '--delay': index * 70 + 'ms' } as CSSProperties}>
-                  <span className="atlas-home-gauge-water" />
-                </span>
-                <span className="atlas-home-gauge-level">{t('risk.level.' + level)}</span>
-                <span className="atlas-home-gauge-rain">{day.rainMm === null ? '–' : number.format(day.rainMm)}<small> mm</small></span>
-              </Link>
-            </li>
-          )
-        })}
+      </div>
+      <ol>
+        {days.map((day) => (
+          <li key={day.date}>
+            <Link to={'/risk?' + new URLSearchParams({ area: areaId, date: day.date })} data-level={day.level ?? 'unknown'} aria-current={day.date === today ? 'date' : undefined}>
+              <span className="atlas-home-week-day">{day.date === today ? t('home.today') : formats.short(day.date)}</span>
+              <span className="atlas-home-week-level">{t('risk.level.' + (day.level ?? 'unknown'))}</span>
+              <span className="atlas-home-week-rain">{day.rainMm === null ? '–' : number.format(day.rainMm)} mm</span>
+            </Link>
+          </li>
+        ))}
       </ol>
-      <p className="atlas-home-caption">{rainLine} {t('home.rain.unit')}</p>
+      <p className="atlas-home-caption">{rainLine}</p>
     </section>
   )
 }
@@ -201,15 +208,6 @@ function Actions({ areaId }: { areaId: string }) {
   )
 }
 
-/** One short line on how fresh the data is; sample data gets a warning instead. */
-function Freshness({ status, fetchedAt }: { status: DataStatus | null; fetchedAt: string | null }) {
-  const { t } = useTranslation()
-  const formats = useDateFormats()
-  if (status === 'SAMPLE' || status === 'UNAVAILABLE') return <p className="atlas-home-fresh" data-warn="true">{t('home.fresh.sample')}</p>
-  if (!fetchedAt) return null
-  return <p className="atlas-home-fresh">{t(status === 'CACHED' ? 'home.fresh.cached' : 'home.fresh.live', { time: formats.time(fetchedAt) })}</p>
-}
-
 function Outlook({ area, origin, fromYou }: { area: Area; origin: Point; fromYou: Point | null }) {
   const { t } = useTranslation()
   const [week, retryWeek] = useResult(() => api.riskWeek(area.id), area.id)
@@ -236,8 +234,8 @@ function Outlook({ area, origin, fromYou }: { area: Area; origin: Point; fromYou
 
   return (
     <>
-      <RiskAnswer days={days} area={area} freshness={<Freshness status={status} fetchedAt={data?.rain.fetchedAt ?? null} />} />
-      <WeekGauge days={days} areaId={area.id} />
+      <Conditions days={days} area={area} now={now} peakChance={peakChance} fetchedAt={data?.rain.fetchedAt ?? null} status={status} />
+      <WeekStrip days={days} areaId={area.id} />
       <div className="atlas-home-ledger">
         <NearestShelter origin={origin} fromYou={fromYou} />
         <Actions areaId={area.id} />
@@ -287,14 +285,16 @@ export function DashboardPage() {
 
   return (
     <div className="atlas-enter atlas-dashboard atlas-home">
-      <div className="atlas-dashboard-heading">
-        <div>
-          <p className="atlas-eyebrow">{t('home.eyebrow')}</p>
-          <h1 className="atlas-dashboard-title">{area ? areaLabel(area, t) : t('dashboard.title')}</h1>
-          <LocationLine area={area} homeArea={homeArea} here={Boolean(fromYou)} context="outlook" onBack={() => homeArea && select(homeArea.id)} />
+      <header className="atlas-home-bar">
+        <div className="atlas-home-place">
+          <svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="8" r="2.2" fill="currentColor" /></svg>
+          <div>
+            <h1>{area ? t('home.place', { sector: areaLabel(area, t) }) : t('dashboard.title')}</h1>
+            <LocationLine area={area} homeArea={homeArea} here={Boolean(fromYou)} context="outlook" onBack={() => homeArea && select(homeArea.id)} />
+          </div>
         </div>
         <AreaPicker areas={areas} areaId={area?.id ?? null} onChange={select} />
-      </div>
+      </header>
       {area ? <Outlook key={area.id} area={area} origin={fromYou ?? { lat: area.latitude, lon: area.longitude }} fromYou={fromYou} />
         : loading ? <div className="atlas-home-loading" role="status">{t('common.loading')}</div>
         : <Banner tone="warn">{t(error ? 'risk.areasFailed' : 'risk.noAreas')}</Banner>}

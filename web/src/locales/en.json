@@ -551,8 +551,8 @@
       }
     },
     "outlook": {
-      "near": "You're near {{sector}}.",
-      "browsing": "Showing {{sector}}.",
+      "near": "Using your location",
+      "browsing": "You picked {{sector}}.",
       "failed": {
         "denied": "Location permission is off, so this shows {{sector}}.",
         "unavailable": "Your location isn't available right now, so this shows {{sector}}.",
@@ -604,7 +604,6 @@
   },
   "home": {
     "eyebrow": "Flood outlook",
-    "todayIn": "Flood risk in {{sector}}",
     "today": "Today",
     "week": "Next 7 days",
     "why": "Why? See the details",
@@ -667,15 +666,27 @@
     "rain": {
       "title": "Rain expected",
       "label": "Rain",
-      "unit": "Figures under each day are millimetres of rain.",
       "dry": "No rain expected this week.",
       "unknown": "Rain readings aren't available right now.",
       "wettest": "Most rain on {{day}}: about {{mm}} mm."
     },
     "fresh": {
-      "live": "Forecast updated at {{time}}.",
-      "cached": "Using a saved forecast from {{time}}; the live service didn't answer.",
       "sample": "The live forecast isn't available, so this shows sample data. Don't use it for decisions."
+    },
+    "place": "{{sector}}, Islamabad",
+    "asOf": "Updated {{time}}",
+    "asOfSaved": "Saved forecast from {{time}}",
+    "reading": {
+      "rain": "Rain today",
+      "chance": "Chance of rain",
+      "stream": "Stream level"
+    },
+    "stream": {
+      "below": "Below normal",
+      "normal": "Normal",
+      "above": "Above normal",
+      "farAbove": "Far above normal",
+      "unknown": "Not known"
     }
   }
 }

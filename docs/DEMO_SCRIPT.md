@@ -93,8 +93,9 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 1. Bilal opens FloodWatch on his phone. The landing page shows the FloodWatch wordmark, the menu, "Call 1122" and "Need immediate help? Contact us".
 2. He opens **Dashboard** and picks sector **E-11** (on the presenter's laptop it opens on H-11, the demo location).
 3. He sees, in plain words:
-   - one sentence at the top with the risk words in their level's colour, for example "**Low risk** today, **high risk** on Sunday", then what to do ("Get ready now…") and one line on freshness;
-   - the next 7 days as staff gauges: the water in each gauge rises with that day's level, and the day's rain in mm sits underneath; each day opens on the Risk page;
+   - a location bar ("H-11, Islamabad · Using your location") with the sector picker;
+   - a current-conditions panel: the level badge, one sentence such as "**Low risk** today, **high risk** on Sunday", what to do ("Get ready now…"), when the forecast was updated, and three readings: rain today, chance of rain, stream level in words (Below normal / Normal / Above normal);
+   - the next 7 days as coloured day cards with each day's rain, each opening that day on the Risk page;
    - the nearest shelter with **Directions**, and a short list: Find a shelter, Safety steps, Request help, Get alerts.
 4. He opens **Technical details** to show the raw numbers: stream flow and typical monsoon flow in m³/s, the ratio, rain in mm, the Open-Meteo and GloFAS sources, the update time and the rule that sets the level.
 
