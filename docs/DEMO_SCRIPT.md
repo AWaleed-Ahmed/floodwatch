@@ -49,21 +49,36 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 ## 3. Before the demo (checklist, 15 minutes before)
 
-1. **Fresh demo data:** copy `data/` to a scratch folder, so the demo never changes the real seed files.
+1. **Fresh demo data:** run these commands from the repository root with a new scratch directory for each rehearsal.
+   ```bash
+   demo_data=$(mktemp -d)
+   cp data/*.json "$demo_data/"
+   ```
 2. **Start the backend** on local data, with the scheduler off so no real alert appears mid-demo:
    ```bash
-   cd api && SUPABASE_URL= LOCAL_DATA_DIR=/tmp/fw-demo-data ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
+   cd api && SUPABASE_URL= LOCAL_DATA_DIR="$demo_data" ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
    ```
-   Check http://localhost:8090/api/health, which should show `"status":"UP"`.
+   On Windows, run this PowerShell equivalent from the repository root:
+   ```powershell
+   $demoData = Join-Path $env:TEMP ("floodwatch-demo-" + [guid]::NewGuid())
+   New-Item -ItemType Directory -Path $demoData | Out-Null
+   Copy-Item data/*.json -Destination $demoData
+   $env:LOCAL_DATA_DIR = $demoData
+   $env:SUPABASE_URL = ''
+   $env:ALERT_SCHEDULER_ENABLED = 'false'
+   Set-Location api
+   .\mvnw.cmd spring-boot:run
+   ```
+   Check http://localhost:8090/api/health for `"status":"UP"` and the scratch path in `storage`.
 3. **Start the frontend:**
    ```bash
    cd frontend && npm run dev
    ```
    Then open http://localhost:5173.
-4. **Windows:**
-   - Window A: Bilal (`resident1`), with browser notifications **allowed** for localhost.
+4. **Browser profiles:** use a separate browser profile for each signed-in role.
+   - Window A: Bilal (`resident1`). Enable notifications from **Alerts** in a supported desktop browser on localhost or on a supported HTTPS deployment. For a phone opening the dev server over plain Wi-Fi HTTP, show the inbox instead. [Secure contexts for service workers](https://www.w3.org/TR/service-workers/#secure-context)
    - Window B: control room (`admin1`).
-   - Window C: Usman (`responder1`), ideally on a phone on the same Wi-Fi.
+   - Window C: Usman (`responder1`), on the presenter’s computer or on a phone that can already reach the demo site.
    - Window D: Hina (`coordinator1`).
 5. **Internet:** live Open-Meteo data needs internet. Check the data badges before presenting. Saved forecasts are labeled **CACHED**. Sources without a usable saved forecast fall back to **SAMPLE**.
 6. **Check the risk before presenting:** open Mingora's forecast and note the level and explanation shown on the day. The alert scene uses a DEMO alert so it can run whatever the forecast says.
@@ -186,7 +201,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 
 ### Scene 10 – Safe by design (optional, 1 minute)
-- **Wrong role:** Bilal tries to open the incident list and gets *"Your role is not allowed to use this."* (403).
+- **Wrong role:** Bilal opens `/incidents` directly and sees *"Your account does not have access to this page."* A resident calling the incidents API receives HTTP 403.
 - **Outage:** point both `OPEN_METEO_FORECAST_URL` and `OPEN_METEO_FLOOD_URL` at an unavailable local address and restart with a fresh scratch data directory. With no saved forecasts, the dashboard shows **SAMPLE** and risk shows **Unknown**.
 
 ---
@@ -227,7 +242,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 |---|---|
 | No internet | The dashboard uses saved forecasts if available and shows SAMPLE for sources that have no usable saved data. Risk shows Unknown when reliable river flow is unavailable. |
 | A browser step fails during the demo | Use the matching calls in Appendix A to show the API result. |
-| The notification doesn't pop up | Check that the site has notification permission; otherwise show the alert in the inbox (`GET /api/alerts/mine`). |
+| The notification doesn't pop up | Check that the browser supports notifications on this origin, the resident enabled them before the alert was sent, and FloodWatch is still open. Use **Refresh inbox** to show delivery. |
 | The second demo alert is refused | That's the 1-per-minute limit working. Wait 60 s or use another area. |
 | Login suddenly fails | The backend restarted and tokens were cleared. Log in again. |
 
