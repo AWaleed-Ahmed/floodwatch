@@ -12,13 +12,14 @@ Sources: this repository (`main` as of 2026-11-23, after PRs #1–#11) and the P
 
 **Who it is for.** Residents and families in flood-prone towns (the primary users), plus a small team of staff who practise logging incidents and managing relief: responders, relief coordinators and an administrator.
 
-**Setting.** The Swat–Kabul river corridor in Khyber Pakhtunkhwa, during and around the July–September monsoon. The seeded areas are in `data/areas.json`:
+**Setting.** Islamabad Capital Territory, during and around the July–September monsoon. The selectable areas are the 42 Islamabad sectors in `data/areas.json` (D-12 to I-16). Sector centres come from OpenStreetMap; E-10 and F-9 are estimated from their neighbours. Each sector is linked to its local stream:
 
-| `id` | `name` | `riverName` |
-|---|---|---|
-| `mingora` | Mingora (Swat) | Swat River |
-| `charsadda` | Charsadda | Swat River |
-| `nowshera` | Nowshera | Kabul River |
+| Sectors | `riverName` |
+|---|---|
+| East of about 73.0° E (E-7–E-9, F-5–F-10, G-5–G-10, H-8–H-11, I-8–I-12) | Nullah Lai |
+| West of it (D, E-10–E-16, F-11, F-17, G-11–G-16, H-12, H-13, I-14–I-16) | Soan River tributaries |
+
+Each sector has two SAMPLE shelters, listed nearest first.
 
 **Status.** FloodWatch is an educational prototype for the Software Construction PBL (MCS, NUST), built by Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari and Faheem Ahmad Khan. It is **not an official warning service**. Every forecast and risk view must carry a disclaimer pointing to the PMD Flood Forecasting Division (FFD, https://ffd.pmd.gov.pk/) and Rescue 1122.
 

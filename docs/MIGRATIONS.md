@@ -3,7 +3,7 @@
 FloodWatch stores its data as JSON files in the private Supabase Storage bucket `floodwatch-data`. There are no Postgres tables, so `supabase db push` and `supabase migration` don't apply. Data changes go through `scripts/migrate.py`, which plays the same role for the bucket.
 
 ## How it works
-- Each migration is a file in `migrations/` named `NNNN_short_name.py`, for example `0002_add_peshawar_area.py`. Each file defines `up(store)`.
+- Each migration is a file in `migrations/` named `NNNN_short_name.py`, for example `0003_add_new_sector.py`. Each file defines `up(store)`.
 - Migrations run in number order. Each one runs **once**: the bucket's `_migrations.json` records which have been applied and when.
 - Before a migration replaces a file, the old version is copied to `backups/<UTC timestamp>/<file>` in the bucket.
 - Settings come from the shared `.env` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET`). The key is never printed. Never commit `.env`.
@@ -21,7 +21,7 @@ python3 scripts/migrate.py
 Restart the backend after a migration. It reads some files (users, for example) once and keeps them in memory.
 
 ## Writing a new migration
-1. Copy the next free number: `migrations/0002_<what_it_does>.py`.
+1. Copy the next free number: `migrations/0003_<what_it_does>.py`.
 2. Write `up(store)` using the store helpers:
 
    | Helper | Does |
@@ -47,6 +47,7 @@ def up(store):
 | Migration | What it did |
 |---|---|
 | `0001_seed_missing_files` | Uploaded the seed files the bucket was missing: `users`, `teams`, `supplies`, `volunteers`, `alert-rules`. Existing files were left alone. |
+| `0002_islamabad_sectors` | Replaced areas, shelters, alert rules and teams with the 42 Islamabad sectors, and removed baselines, subscriptions and alerts for the old Swat–Kabul areas. |
 
 ## Undoing a migration
 There is no automatic `down`. Copy the file back from `backups/<timestamp>/` with a new migration, or in the Supabase dashboard (Storage → floodwatch-data).

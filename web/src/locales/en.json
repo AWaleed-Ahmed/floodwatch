@@ -7,12 +7,12 @@
     "primaryNav": "Main navigation",
     "moreNav": "More pages",
     "safetyNav": "Shelter and safety",
-    "region": "Swat–Kabul river corridor",
+    "region": "Islamabad Capital Territory",
     "headline": "Flood outlook for your area",
     "intro": "Check the rain forecast, modeled river flow, and flood risk where you live.",
     "viewForecast": "View forecast",
     "north": "N",
-    "corridor": "Swat and Kabul rivers",
+    "corridor": "Islamabad sectors",
     "schematic": "Regional schematic · Not to scale",
     "findShelters": "Find shelters",
     "sheltersNote": "View shelter locations and details.",
@@ -37,14 +37,17 @@
     "viewValues": "View daily values",
     "date": "Date",
     "noRain": "Rainfall readings are not available for this forecast.",
-    "areas": {
-      "mingora": "Mingora",
-      "charsadda": "Charsadda",
-      "nowshera": "Nowshera"
-    },
     "rivers": {
-      "Swat River": "Swat River",
-      "Kabul River": "Kabul River"
+      "Nullah Lai": "Nullah Lai",
+      "Soan River tributaries": "Soan River tributaries"
+    },
+    "sectorLetter": {
+      "D": "D",
+      "E": "E",
+      "F": "F",
+      "G": "G",
+      "H": "H",
+      "I": "I"
     }
   },
   "nav": {
@@ -59,7 +62,7 @@
     "safety": "Safety Info"
   },
   "common": {
-    "area": "Area",
+    "area": "Sector",
     "source": "Source",
     "unit": "Unit",
     "updated": "Updated",
@@ -437,7 +440,14 @@
     "status": "Status",
     "capacity": "Total capacity",
     "contact": "Contact",
-    "directions": "Directions"
+    "directions": "Directions",
+    "distance": "About {{km}} km away (straight line)",
+    "sortedFromCentre": "Nearest to the sector centre first.",
+    "sortedFromYou": "Nearest to you first.",
+    "sortFromMe": "Sort by my location",
+    "sortFromCentre": "Sort from sector centre",
+    "locating": "Finding your location…",
+    "locationFailed": "Your location is unavailable or outside Pakistan, so shelters stay sorted from the sector centre."
   },
   "shelterStatus": {
     "OPEN": "Open",
