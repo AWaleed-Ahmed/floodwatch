@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { directionLinks } from './ShelterMapPage'
+import { directionLinks } from './Directions'
 
 const school = { latitude: 33.6635, longitude: 72.9939 }
 

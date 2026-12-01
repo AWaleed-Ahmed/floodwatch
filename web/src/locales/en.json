@@ -535,19 +535,30 @@
   },
   "location": {
     "finding": "Finding your location…",
-    "near": "You're near {{sector}}. Shelters are sorted by distance from you.",
-    "browsing": "Showing shelters around the centre of {{sector}}.",
     "backTo": "Back to {{sector}} (my location)",
     "tryAgain": "Try again",
-    "failed": {
-      "denied": "Location permission is off, so distances are from the centre of {{sector}}.",
-      "unavailable": "Your location isn't available right now, so distances are from the centre of {{sector}}.",
-      "outside": "Your location is outside Pakistan, so distances are from the centre of {{sector}}."
-    },
     "chip": "Near {{sector}}",
     "chipLocating": "Locating…",
     "chipOff": "Location off",
-    "chipTitle": "Check my location again"
+    "chipTitle": "Check my location again",
+    "shelters": {
+      "near": "You're near {{sector}}. Shelters are sorted by distance from you.",
+      "browsing": "Showing shelters around the centre of {{sector}}.",
+      "failed": {
+        "denied": "Location permission is off, so distances are from the centre of {{sector}}.",
+        "unavailable": "Your location isn't available right now, so distances are from the centre of {{sector}}.",
+        "outside": "Your location is outside Pakistan, so distances are from the centre of {{sector}}."
+      }
+    },
+    "outlook": {
+      "near": "You're near {{sector}}.",
+      "browsing": "Showing {{sector}}.",
+      "failed": {
+        "denied": "Location permission is off, so this shows {{sector}}.",
+        "unavailable": "Your location isn't available right now, so this shows {{sector}}.",
+        "outside": "Your location is outside Pakistan, so this shows {{sector}}."
+      }
+    }
   },
   "tech": {
     "title": "Technical details",
@@ -579,6 +590,92 @@
     "fromYou": "Your position",
     "fromCentre": "Centre of {{sector}}",
     "sheltersListed": "Shelters listed",
-    "locationMethod": "Your sector is the one whose centre is closest to you. Your position is sent to the FloodWatch server only to sort shelters, and to Google or Apple only when you open Directions."
+    "locationMethod": "Your sector is the one whose centre is closest to you. Your position is sent to the FloodWatch server only to sort shelters, and to Google or Apple only when you open Directions.",
+    "riskToday": "Risk level today",
+    "rainToday": "Rain today",
+    "peakChance": "Highest hourly rain chance today",
+    "riverFlow": "Modelled stream flow today",
+    "typicalFlow": "Typical monsoon flow",
+    "flowRatio": "Flow compared with typical",
+    "stream": "Stream",
+    "sectorCentre": "Sector centre",
+    "modelReason": "Model reason",
+    "riskMethod": "HIGH when the modelled flow is more than 2× the typical monsoon flow. MEDIUM when it is more than 1.3×, or when more than 50 mm of rain is forecast for the day. Otherwise LOW. Sample data never sets a level."
+  },
+  "home": {
+    "eyebrow": "Flood outlook",
+    "todayIn": "Flood risk today in {{sector}}",
+    "today": "Today",
+    "week": "Next 7 days",
+    "why": "Why? See the details",
+    "summary": {
+      "calm": {
+        "title": "No flood risk expected this week",
+        "action": "No action needed. If that changes, a warning will show here."
+      },
+      "mediumToday": {
+        "title": "Some flood risk today",
+        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter."
+      },
+      "highToday": {
+        "title": "High flood risk today",
+        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you."
+      },
+      "mediumTodayHighLater": {
+        "title": "Some risk today, high risk on {{day}}",
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+      },
+      "highLater": {
+        "title": "Low risk today, high risk on {{day}}",
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+      },
+      "mediumLater": {
+        "title": "Low risk today, some risk on {{day}}",
+        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day."
+      },
+      "unknownToday": {
+        "title": "Today's risk isn't known yet",
+        "action": "Check again later, or look at the PMD flood bulletins."
+      },
+      "unknown": {
+        "title": "We can't work out the flood risk right now",
+        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency."
+      }
+    },
+    "actionsLabel": "What you can do",
+    "actions": {
+      "shelter": {
+        "title": "Find a shelter",
+        "note": "Nearest schools and directions"
+      },
+      "safety": {
+        "title": "Safety steps",
+        "note": "Before, during and after a flood"
+      },
+      "help": {
+        "title": "Request help",
+        "note": "Tell responders where you are"
+      },
+      "alerts": {
+        "title": "Get alerts",
+        "note": "Be told when risk goes up"
+      }
+    },
+    "nearestOpen": "Nearest open shelter",
+    "nearestShelter": "Nearest shelter",
+    "allShelters": "All shelters",
+    "rain": {
+      "title": "Rain expected",
+      "label": "Rain",
+      "unit": "Bars show millimetres of rain per day.",
+      "dry": "No rain expected this week.",
+      "unknown": "Rain readings aren't available right now.",
+      "wettest": "Most rain on {{day}}: about {{mm}} mm."
+    },
+    "fresh": {
+      "live": "Forecast updated at {{time}}.",
+      "cached": "Using a saved forecast from {{time}}; the live service didn't answer.",
+      "sample": "The live forecast isn't available, so this shows sample data. Don't use it for decisions."
+    }
   }
 }
