@@ -1,5 +1,5 @@
 /*
- * File:    AllocationController.java
+ * File:    ReliefController.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  * Purpose: REST endpoints that reserve supplies for incidents and record their delivery.
  */
@@ -12,7 +12,7 @@ import com.floodwatch.model.Role;
 import com.floodwatch.model.User;
 import com.floodwatch.security.CurrentUser;
 import com.floodwatch.security.RequiresRole;
-import com.floodwatch.service.relief.AllocationService;
+import com.floodwatch.service.relief.ReliefService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -38,10 +38,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/allocations")
-public class AllocationController {
+public class ReliefController {
 
 
-    private final AllocationService allocations;
+    private final ReliefService allocations;
 
     /**
      * Creates the controller.
@@ -50,9 +50,9 @@ public class AllocationController {
      */
 
 
-    public AllocationController
+    public ReliefController
     (
-        AllocationService allocations
+        ReliefService allocations
     ) {
         this.allocations = allocations;
     }

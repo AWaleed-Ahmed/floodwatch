@@ -14,7 +14,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 
 | Mark | Meaning |
 |---|---|
-| ✅ Page | Works today in the browser (`frontend/`) |
+| ✅ Page | Works today in the browser (`web/`) |
 
 ---
 
@@ -72,7 +72,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
    Check http://localhost:8090/api/health for `"status":"UP"` and the scratch path in `storage`.
 3. **Start the frontend:**
    ```bash
-   cd frontend && npm run dev
+   cd web && npm run dev
    ```
    Then open http://localhost:5173.
 4. **Browser profiles:** use a separate browser profile for each signed-in role.

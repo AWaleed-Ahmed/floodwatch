@@ -262,7 +262,7 @@ class AlertSchedulerTest {
         int cooldownHours, int retentionDays
     ) {
         AppProperties props = TestProperties.alerts(enabled, cooldownHours, retentionDays, 10);
-        AlertService service = new AlertService(List.of(new AlertInboxListener(alerts)));
+        AlertService service = new AlertService(List.of(new SubscriberInboxListener(alerts)));
         return new AlertScheduler(props, rules, alerts, areas, risk, service, clock);
     }
 

@@ -65,7 +65,7 @@ class ReliefServiceTest {
     private SupplyService supplies;
 
     @Autowired
-    private AllocationService allocations;
+    private ReliefService allocations;
 
     @Autowired
     private IncidentService incidents;

@@ -1,5 +1,5 @@
 /*
- * File:    AllocationService.java
+ * File:    ReliefService.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  * Purpose: Reserves supplies for assigned incidents, marks them delivered, and releases them when an incident resolves.
  */
@@ -45,10 +45,10 @@ import org.springframework.stereotype.Service;
 
 
 @Service
-public class AllocationService {
+public class ReliefService {
 
 
-    private static final Logger LOG = LoggerFactory.getLogger(AllocationService.class);
+    private static final Logger LOG = LoggerFactory.getLogger(ReliefService.class);
     private static final String ALLOCATION_ID_PREFIX = "alc-";
     private static final String SUPPLY_NOT_FOUND = "Supply not found.";
     private static final String ALLOCATION_NOT_FOUND = "Allocation not found.";
@@ -73,7 +73,7 @@ public class AllocationService {
      */
 
 
-    public AllocationService
+    public ReliefService
     (
         AllocationRepository allocations,
         SupplyRepository supplies,

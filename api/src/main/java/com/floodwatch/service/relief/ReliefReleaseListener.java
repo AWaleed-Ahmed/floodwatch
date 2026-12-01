@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 public class ReliefReleaseListener implements IncidentListener {
 
 
-    private final AllocationService allocations;
+    private final ReliefService allocations;
 
     /**
      * Creates the listener.
@@ -36,7 +36,7 @@ public class ReliefReleaseListener implements IncidentListener {
 
     public ReliefReleaseListener
     (
-        AllocationService allocations
+        ReliefService allocations
     ) {
         this.allocations = allocations;
     }

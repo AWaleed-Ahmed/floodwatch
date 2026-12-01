@@ -1,5 +1,5 @@
 /*
- * File:    AlertInboxListener.java
+ * File:    SubscriberInboxListener.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  * Purpose: Saves every raised alert to the alert inbox so residents can read it later.
  */
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Order(1)
-public class AlertInboxListener implements AlertListener {
+public class SubscriberInboxListener implements AlertListener {
 
 
     private final AlertRepository alerts;
@@ -34,7 +34,7 @@ public class AlertInboxListener implements AlertListener {
      */
 
 
-    public AlertInboxListener
+    public SubscriberInboxListener
     (
         AlertRepository alerts
     ) {
