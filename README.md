@@ -18,6 +18,7 @@ floodwatch/
 - [`CODING_RULE.md`](CODING_RULE.md) – Java style, engineering and testing rules
 - [`AGENT.md`](AGENT.md) – rules for AI agents and automation (no agent credit, no agent branch prefixes)
 - [`docs/CONTEXT_AND_PLAN.md`](docs/CONTEXT_AND_PLAN.md) – product context and theming plan for the UI
+- [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md) – how to change the Supabase data with `scripts/migrate.py`
 
 ## Run it (two terminals)
 
