@@ -322,7 +322,7 @@ class RiskAssessmentServiceTest {
     }
 
     /**
-     * A baseline of zero is treated as missing, so there is no divide by zero.
+     * A baseline of zero is treated as missing. Without rainfall there is no risk level.
      */
 
 
@@ -330,9 +330,11 @@ class RiskAssessmentServiceTest {
     void zeroBaselineIsTreatedAsMissing() {
         RiskAssessmentService service = service(flowOf(dailySeries(DataStatus.LIVE, TODAY, 50.0)), rainOf(hourlySeries(DataStatus.LIVE, List.of())), historyOf(0.0));
         RiskAssessment risk = service.assessmentFor(AREA_ID, TODAY);
-        assertEquals(RiskLevel.LOW, risk.level());
+        assertNull(risk.level());
+        assertNull(risk.baseline());
         assertNull(risk.ratio());
-        assertTrue(risk.reason().startsWith("No river baseline yet; judged on rainfall only."));
+        assertNull(risk.rainMm());
+        assertEquals(RiskAssessmentService.BASELINE_AND_RAIN_UNAVAILABLE, risk.reason());
     }
 
     /**

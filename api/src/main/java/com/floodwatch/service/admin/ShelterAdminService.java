@@ -16,13 +16,16 @@ import com.floodwatch.repository.ShelterRepository;
 import com.floodwatch.service.BadRequestException;
 import com.floodwatch.service.ConflictException;
 import com.floodwatch.service.NotFoundException;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 
 /**
  * Admin shelter management. Checks run in this order: fields (400), unknown area (404), duplicate name in
- * the area (409). Writes are synchronized so two requests cannot both pass the duplicate check.
+ * the area (409). Writes are synchronized so two requests cannot both pass the duplicate check. The status time is
+ * set when a shelter is created or its status changes, and kept when other fields change.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -36,22 +39,26 @@ public class ShelterAdminService {
 
     private final ShelterRepository shelters;
     private final AreaRepository areas;
+    private final Clock clock;
 
     /**
      * Creates the service.
      *
      * @param shelters shelter storage
      * @param areas    area storage, used to reject unknown areas
+     * @param clock    source of the status time
      */
 
 
     public ShelterAdminService
     (
         ShelterRepository shelters,
-        AreaRepository areas
+        AreaRepository areas,
+        Clock clock
     ) {
         this.shelters = shelters;
         this.areas = areas;
+        this.clock = clock;
     }
 
     /**
@@ -144,7 +151,11 @@ public class ShelterAdminService {
         {
             throw new ConflictException("A shelter with this name already exists in this area.");
         }
-        return new Shelter(id, areaId, name, latitude, longitude, request.status(), contact, capacity, sample);
+        Instant statusUpdatedAt = shelters.findById(id)
+                .filter(old -> old.status() == request.status())
+                .map(Shelter::statusUpdatedAt)
+                .orElseGet(() -> Instant.now(clock));
+        return new Shelter(id, areaId, name, latitude, longitude, request.status(), contact, capacity, sample, statusUpdatedAt);
     }
 
     /**

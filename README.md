@@ -9,7 +9,7 @@ floodwatch/
 ├── .env.example    same file without secrets – safe to commit
 ├── data/           JSON storage used until Supabase is configured
 ├── api/            Spring Boot 4.2, Java 17  (controller → service → integration / repository)
-└── frontend/       React 19 + TypeScript + Vite + Tailwind CSS 4
+└── web/            React 19 + TypeScript + Vite + Tailwind CSS 4
 ```
 
 ## Project docs
@@ -18,6 +18,7 @@ floodwatch/
 - [`CODING_RULE.md`](CODING_RULE.md) – Java style, engineering and testing rules
 - [`AGENT.md`](AGENT.md) – rules for AI agents and automation (no agent credit, no agent branch prefixes)
 - [`docs/CONTEXT_AND_PLAN.md`](docs/CONTEXT_AND_PLAN.md) – product context and theming plan for the UI
+- [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md) – how to change the Supabase data with `scripts/migrate.py`
 
 ## Run it (two terminals)
 
@@ -28,7 +29,7 @@ cd api && ./mvnw spring-boot:run
 
 Frontend – http://localhost:5173
 ```bash
-cd frontend && npm install && npm run dev
+cd web && npm install && npm run dev
 ```
 
 Tests: `cd api && ./mvnw test`
@@ -47,7 +48,7 @@ Every Java file follows the team rules, enforced by `scripts/check-style.py` and
 | Feature | Status | Owner |
 |---|---|---|
 | 1. Dashboard (live Open-Meteo rain + GloFAS discharge, cache, sample fallback) | Working | Rehan / Faheem |
-| 4. Shelter map (Leaflet + OSM, seeded sample shelters) | Working | Faheem |
+| 4. Shelter map (Leaflet + OSM, 93 Islamabad model schools, nearest first, Google/Apple Maps directions) | Working | Faheem |
 | 7. Urdu / English safety info (RTL) | Working – Urdu needs a fluent review | Faheem |
 | 2. Risk levels (RiskRule chain) | To build | Abdullah |
 | 3. Alerts + browser notifications | To build | Abdullah / Faheem |
@@ -72,4 +73,5 @@ Log in with `POST /api/auth/login`. Usernames are not case-sensitive. Passwords 
 
 ## Notes
 - Port 8090 is used because 8080 is often taken; change `SERVER_PORT` and `VITE_API_BASE_URL` in `.env` together.
+- `VITE_DEMO_LOCATION` ("latitude,longitude", a house in H-11/4 by default) stands in for the phone's GPS during the demo. Leave it empty to use the browser's real location. Restart the web server after changing it.
 - All weather/river/map APIs are free and keyless. Forecasts are educational only, not official warnings.

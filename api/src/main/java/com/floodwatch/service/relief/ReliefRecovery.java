@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 
 /**
- * Runs AllocationService.releaseStuckReservations when the application starts and every 10 minutes after that.
+ * Runs ReliefService.releaseStuckReservations when the application starts and every 10 minutes after that.
  * The work is idempotent, so running it often is harmless.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
@@ -28,7 +28,7 @@ public class ReliefRecovery {
 
     private static final long RECOVERY_INTERVAL_MINUTES = 10;
 
-    private final AllocationService allocations;
+    private final ReliefService allocations;
 
     /**
      * Creates the recovery job.
@@ -39,7 +39,7 @@ public class ReliefRecovery {
 
     public ReliefRecovery
     (
-        AllocationService allocations
+        ReliefService allocations
     ) {
         this.allocations = allocations;
     }

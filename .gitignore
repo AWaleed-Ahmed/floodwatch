@@ -7,8 +7,8 @@ api/target/
 *.class
 
 # node
-frontend/node_modules/
-frontend/dist/
+web/node_modules/
+web/dist/
 
 # editors
 .vscode/*

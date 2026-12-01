@@ -14,9 +14,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 
 | Mark | Meaning |
 |---|---|
-| ✅ Page | Works today in the browser (`frontend/`) |
-| 🟡 API | The backend works today; the page is still a placeholder, so the step is shown through the API (Appendix A) until the page is built |
-| 🔵 Planned | Not built yet; described here as it will work in the MVP |
+| ✅ Page | Works today in the browser (`web/`) |
 
 ---
 
@@ -25,15 +23,15 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | # | Feature | What a person can do | Status |
 |---|---|---|---|
 | 1 | Flood monitoring dashboard | Pick an area, see rain (mm, with % chance) and river flow (m³/s), each with its source, update time and LIVE/CACHED/SAMPLE label | ✅ Page |
-| 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | 🟡 API |
-| 3 | Area alerts | Subscribe to an area; get a phone or desktop pop-up when risk passes the area's level; admins can send a labelled DEMO alert | 🟡 API |
-| 4 | Shelter map | See shelters on a map, coloured by status, with capacity, contact and directions | ✅ Page |
-| 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | 🟡 API |
-| 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators only | 🟡 API |
+| 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | ✅ Page |
+| 3 | Area alerts | Follow an area and its risk threshold, review unread alerts in the inbox, and optionally receive browser notifications. Admins can send a labelled DEMO alert | ✅ Page |
+| 4 | Shelter map | Finds the user, shows the 3 nearest government model schools on a map coloured by status, all 93 across Islamabad, and opens the route in Google Maps or Apple Maps | ✅ Page |
+| 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
+| 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
-| – | Login and roles | Five demo roles; each page and action checks the role | 🟡 API (login page is a placeholder) |
+| – | Login and roles | Five demo accounts; each signed-in page and action checks the role | ✅ Page |
 | – | Call 1122 and Contact us | "Call 1122" buttons in the menu and on Safety; "Need immediate help? Contact us" on the landing page, which emails mrfaheem010@gmail.com | ✅ Page |
-| – | **Request help** | A resident sends a help request from the app with their location; it becomes a new incident for the control room | 🔵 Planned (section 5) |
+| – | **Request help** | A resident sends a practice help request with their location; it becomes a new incident for staff | ✅ Page (section 5) |
 
 ## 2. The cast
 
@@ -41,70 +39,85 @@ Each person in the story is a fictional character played with a seeded demo acco
 
 | Character | Who they are | Account | Role |
 |---|---|---|---|
-| **Bilal** | Lives on the bank of the Swat River in Mingora with his family | `resident1` | RESIDENT |
-| **Nadia** | Lives in Charsadda; has no FloodWatch account and phones 1122 instead | (none, she is a Visitor) | – |
+| **Bilal** | Lives beside a nullah in sector E-11, Islamabad, with his family | `resident1` | RESIDENT |
+| **Nadia** | Lives in sector I-10; has no FloodWatch account and phones 1122 instead | (none, she is a Visitor) | – |
 | **Control room (Sana)** | Rescue 1122 control room operator: logs calls, checks incidents, sends teams, sends DEMO alerts | `admin1` | ADMIN |
-| **Usman** | Member of **Rescue Team Swat** (`team-01`), out in the field with a phone | `responder1` | RESPONDER |
+| **Usman** | Member of **Rescue Team Margalla** (`team-01`, D, E and F sectors), out in the field with a phone | `responder1` | RESPONDER |
 | **Hina** | Relief coordinator who manages stock (water, food, blankets, tents, first-aid kits) | `coordinator1` | COORDINATOR |
 
 Suggested presenters (one team member each): Faheem plays Bilal (resident screens), Ehtisham plays the control room and Usman (incidents), Abdullah plays Hina and narrates the risk and alert logic, and Rehan runs the backend and Appendix A calls.
 
 ## 3. Before the demo (checklist, 15 minutes before)
 
-1. **Fresh demo data:** copy `data/` to a scratch folder, so the demo never changes the real seed files.
+1. **Fresh demo data:** run these commands from the repository root with a new scratch directory for each rehearsal.
+   ```bash
+   demo_data=$(mktemp -d)
+   cp data/*.json "$demo_data/"
+   ```
 2. **Start the backend** on local data, with the scheduler off so no real alert appears mid-demo:
    ```bash
-   cd api && SUPABASE_URL= LOCAL_DATA_DIR=/tmp/fw-demo-data ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
+   cd api && SUPABASE_URL= LOCAL_DATA_DIR="$demo_data" ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
    ```
-   Check http://localhost:8090/api/health, which should show `"status":"UP"`.
+   On Windows, run this PowerShell equivalent from the repository root:
+   ```powershell
+   $demoData = Join-Path $env:TEMP ("floodwatch-demo-" + [guid]::NewGuid())
+   New-Item -ItemType Directory -Path $demoData | Out-Null
+   Copy-Item data/*.json -Destination $demoData
+   $env:LOCAL_DATA_DIR = $demoData
+   $env:SUPABASE_URL = ''
+   $env:ALERT_SCHEDULER_ENABLED = 'false'
+   Set-Location api
+   .\mvnw.cmd spring-boot:run
+   ```
+   Check http://localhost:8090/api/health for `"status":"UP"` and the scratch path in `storage`.
 3. **Start the frontend:**
    ```bash
-   cd frontend && npm run dev
+   cd web && npm run dev
    ```
    Then open http://localhost:5173.
-4. **Windows:**
-   - Window A: Bilal (`resident1`), with browser notifications **allowed** for localhost.
+4. **Browser profiles:** use a separate browser profile for each signed-in role.
+   - Window A: Bilal (`resident1`). Enable notifications from **Alerts** in a supported desktop browser on localhost or on a supported HTTPS deployment. For a phone opening the dev server over plain Wi-Fi HTTP, show the inbox instead. [Secure contexts for service workers](https://www.w3.org/TR/service-workers/#secure-context)
    - Window B: control room (`admin1`).
-   - Window C: Usman (`responder1`), ideally on a phone on the same Wi-Fi.
+   - Window C: Usman (`responder1`), on the presenter’s computer or on a phone that can already reach the demo site.
    - Window D: Hina (`coordinator1`).
-5. **Internet:** live Open-Meteo data needs internet. If the venue has none, the dashboard shows **SAMPLE** data with a warning banner, which is the fallback behaviour working as designed. Say so, don't hide it.
-6. **Set expectations about risk:** in December the rivers are low, so risk will read **LOW** (roughly 0.2× the monsoon level). That's why the alert scene uses a DEMO alert.
+5. **Internet:** live Open-Meteo data needs internet. Check the data badges before presenting. Saved forecasts are labeled **CACHED**. Sources without a usable saved forecast fall back to **SAMPLE**.
+6. **Check the risk before presenting:** open E-11's forecast and note the level and explanation shown on the day. The alert scene uses a DEMO alert so it can run whatever the forecast says.
 
 ---
 
 ## 4. The story, scene by scene (about 12 minutes)
 
 ### Scene 1 – Bilal checks his area (Feature 1) ✅ Page
-**Who:** Bilal, at home in Mingora. **Goal:** see whether the river is rising.
+**Who:** Bilal, at home in E-11. **Goal:** see whether the river is rising.
 
 1. Bilal opens FloodWatch on his phone. The landing page shows the FloodWatch wordmark, the menu, "Call 1122" and "Need immediate help? Contact us".
-2. He opens **Dashboard** and picks **Mingora (Swat River)**.
+2. He opens **Dashboard** and picks sector **E-11**.
 3. He sees:
    - a rainfall bar chart for the next 7 days (daily mm, with chance of rain);
-   - a Swat River discharge line (m³/s);
+   - a modeled discharge line for the local stream (Soan River tributaries, m³/s);
    - under each chart: source (Open-Meteo / GloFAS), unit, update time and a **LIVE** label.
 
-**Behind it:** `GET /api/dashboard?areaId=mingora`
+**Behind it:** `GET /api/dashboard?areaId=e-11`
 
 **Say:** "Every number shows where it came from and how fresh it is. If the weather service is down, FloodWatch shows a saved copy or clearly marked sample data. It never pretends."
 
-### Scene 2 – Bilal looks at the risk (Feature 2) 🟡 API
+### Scene 2 – Bilal looks at the risk (Feature 2) ✅ Page
 **Goal:** understand whether to worry.
 
-1. Bilal opens **Risk** for Mingora and today's date.
-2. He sees a **LOW** badge and the reason: *"River flow is 0.2× the normal monsoon level, below the warning levels."* Under it: the educational-only notice and a link to PMD FFD bulletins.
-3. He scrolls the 7-day strip. Every day is LOW.
+1. Bilal opens **Risk** for E-11 and today's date.
+2. He reads the risk, reason, and data badge, then finds the link to official PMD FFD bulletins. With low modeled flow, the explanation may read *"River flow is 0.2× the normal monsoon level, below the warning levels."*
+3. He selects another day in the 7-day forecast and checks its assessment. The levels depend on the available forecast. Saved forecasts are labeled **CACHED**.
 
-**Behind it:** `GET /api/risk?areaId=mingora` and `GET /api/risk/week?areaId=mingora`
+**Behind it:** `GET /api/risk?areaId=e-11` and `GET /api/risk/week?areaId=e-11`
 
-**Say:** "Normal is the median river flow of the last five monsoon seasons. HIGH means more than twice that; MEDIUM means more than 1.3 times, or over 50 mm of rain in a day. If live river data is missing, the answer is 'Unknown'. We never guess."
+**Say:** "Normal is the median river flow of the last five monsoon seasons. HIGH means more than twice that. MEDIUM means more than 1.3 times, or over 50 mm of rain in a day. Risk is Unknown when reliable river flow is missing, or when flow is available but both the monsoon baseline and reliable rainfall are missing."
 
-### Scene 3 – Bilal subscribes, and the control room sends a DEMO alert (Feature 3) 🟡 API
+### Scene 3 – Bilal subscribes, and the control room sends a DEMO alert (Feature 3) ✅ Page
 **Goal:** show that Bilal is warned without watching the app.
 
-1. Bilal logs in (Window A), opens **Alerts** and taps **Subscribe to Mingora**. The browser asks for notification permission, and he allows it.
-2. Sana (control room, Window B) opens **Admin → Alerts** and sends a **DEMO alert** for Mingora.
-3. Within **60 seconds**, Bilal's phone shows a pop-up: *"DEMO – not a real warning. Mingora (Swat) is shown as HIGH for testing."* It also appears in his alert inbox.
+1. Bilal logs in (Window A), opens **Alerts**, selects E-11, and taps **Follow area**. To show a pop-up on a supported device, he also taps **Enable browser notifications** and grants permission.
+2. Sana (control room, Window B) opens **Admin → Demo alerts** and sends a **HIGH** demo alert for E-11.
+3. Bilal can tap **Refresh inbox** to see the demo alert immediately, or wait for the next automatic refresh. If browser notifications are enabled, a pop-up can also appear while FloodWatch is open and he is signed in. He taps **Mark as read** to clear the unread indicator on that browser.
 4. **Edge case:** Sana presses "Send demo" again straight away and gets *"A demo alert was already sent for this area in the last minute."* (HTTP 429).
 
 **Behind it:** `POST /api/subscriptions`, `POST /api/admin/alerts/demo` and `GET /api/alerts/mine` (polled every 60 s)
@@ -112,24 +125,24 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "In real use, a check runs every 15 minutes. It alerts when risk reaches the area's level, waits 6 hours before repeating, but alerts at once if risk jumps from MEDIUM to HIGH. Sample data can never trigger an alert."
 
 ### Scene 4 – Two ways to ask for help
-#### 4a. Bilal requests help in the app 🔵 Planned
+#### 4a. Bilal requests help in the app ✅ Page
 **Goal:** the water has reached Bilal's door, and his family of 5 needs to get out.
 
 1. Bilal taps **Request help** (the menu and the dashboard both have it).
-2. The form fills in his location from the phone's GPS. Without GPS, he drops a pin on the map.
+2. He taps **Use my location** to fill in his coordinates. Without GPS, he drops a pin on the map or enters coordinates.
 3. He enters: **People: 5**, **Need: Rescue**, **Note:** *"Water at the door, two children and an elderly father."* He can optionally add a phone number for the team.
-4. He taps **Send**. The app confirms *"Request received. If your life is in danger, also call 1122."* and shows his request status as **Received**.
+4. He taps **Send help request**. The app confirms it received the practice request and shows **Received**. The page includes a direct **Call 1122** action for a real emergency.
 
-**Behind it (planned):** the request becomes a new incident: `RESCUE_NEEDED`, status OPEN, title *"Help request – 5 people"*, his coordinates, marked as a citizen request. Until it's built, the control room logs it as in 4b.
+**Behind it:** `POST /api/help-requests` creates an OPEN incident marked as a resident request. `GET /api/help-requests/mine` returns the signed-in resident's tracking summary.
 
-#### 4b. Nadia phones 1122 ✅ Page (Call button) + 🟡 API (logging)
-**Goal:** Nadia, in Charsadda, has no app and the road outside her house is flooded.
+#### 4b. Nadia phones 1122 ✅ Page
+**Goal:** Nadia, in sector I-10, has no app and the road outside her house is flooded.
 
-1. Nadia taps **Call 1122** on the FloodWatch Safety page, or simply dials 1122.
+1. Nadia finds **Call 1122** at the top of **Safety Info**. During the demo, point out the link without placing a call.
 2. Sana (control room) takes the call, opens **Incidents → New incident** and enters:
-   - **Title:** *Flooded road outside house, Charsadda*
+   - **Title:** *Flooded road outside house, I-10*
    - **Type:** Flooded road
-   - **Location:** a pin on the landmark Nadia describes (34.1500, 71.7400)
+   - **Location:** enter the coordinates of the landmark Nadia describes (33.6480, 73.0370)
    - **Description:** *"Caller Nadia, water knee-deep, road to main bazaar cut off."*
 3. She saves. The incident appears as **OPEN**, version 1, with its history *"Opened by Admin One"*.
 
@@ -137,19 +150,19 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "Both ways end in the same place: one incident list the control room works from."
 
-### Scene 5 – The control room sends the closest team (Feature 5) 🟡 API
+### Scene 5 – The control room sends the closest team (Feature 5) ✅ Page
 **Who:** Sana. **Goal:** get the nearest team to each person.
 
-1. Sana opens **Incidents** with the filter set to **Open**. She sees two cases: Bilal's (Mingora) and Nadia's (Charsadda).
-2. She opens **Bilal's incident** and looks at its map pin: the bank of the Swat River, Mingora.
-3. She **chooses the closest team by judgement**: Rescue Team Swat (`team-01`), based in Mingora. The app does not calculate distance (see section 6). She taps **Assign → Rescue Team Swat**. The status becomes **ASSIGNED**, version 2.
-4. For **Nadia's incident** she assigns **Rescue Team Charsadda** (`team-02`).
-5. **Edge case (two dispatchers):** a second operator still has Bilal's incident open at version 1 and tries to assign Team Nowshera. They get *"This incident was changed by someone else. Reload and try again."* (HTTP 409). Nothing is overwritten.
+1. Sana opens **Incidents** with the filter set to **Open**. She sees two cases: Bilal's (E-11) and Nadia's (I-10).
+2. She finds **Bilal's incident** and opens **Directions** to check the destination beside the nullah in E-11.
+3. She **chooses the closest team by judgement**: Rescue Team Margalla (`team-01`), which covers the D, E and F sectors. The app does not calculate distance (see section 6). She taps **Assign → Rescue Team Margalla**. The status becomes **ASSIGNED**, version 2.
+4. For **Nadia's incident** she assigns **Rescue Team South** (`team-03`, I sectors).
+5. **Edge case (two dispatchers):** a second operator still has Bilal's incident open at version 1 and tries to assign Rescue Team Central. They get *"This incident was changed by someone else. Reload and try again."* (HTTP 409). Nothing is overwritten.
 6. **Edge case (false alarm):** only an admin can close an OPEN incident straight away as a false alarm. A responder trying this gets 403.
 
 **Behind it:** `GET /api/incidents?status=OPEN`, `GET /api/teams` and `PATCH /api/incidents/{id}/status` with `{status, teamId, version}`
 
-### Scene 6 – Hina sends supplies (Feature 6) 🟡 API
+### Scene 6 – Hina sends supplies (Feature 6) ✅ Page
 **Who:** Hina, relief coordinator. **Goal:** make sure the team carries what the family needs.
 
 1. Hina opens **Relief**, sees the stock (water 5000 L, food 800 packs, blankets 600, tents 120, first-aid kits 90), and picks Bilal's incident (ASSIGNED).
@@ -161,21 +174,21 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "The stock check and the reservation happen in one locked step, so two coordinators can't both take the last blankets."
 
-### Scene 7 – Usman checks the app and takes the route to Bilal 🟡 API
-**Who:** Usman, Rescue Team Swat, on his phone. **Goal:** know where to go and what to carry.
+### Scene 7 – Usman checks the app and takes the route to Bilal ✅ Page
+**Who:** Usman, Rescue Team Margalla, on his phone. **Goal:** know where to go and what to carry.
 
-1. Usman logs in (Window C) and opens **Incidents**. Bilal's case shows **ASSIGNED → Rescue Team Swat**.
+1. Usman logs in (Window C) and opens **Incidents**. Bilal's case shows **ASSIGNED → Rescue Team Margalla**.
 2. He opens it and reads the note, *"5 people, two children and an elderly father"*, the time it was reported and its history.
-3. He taps the location to open the route. It opens **OpenStreetMap directions** from where he is to the incident's coordinates: `https://www.openstreetmap.org/directions?route=%3B34.7760%2C72.3520`. Routing is done by the map, and FloodWatch only supplies the destination (see section 6).
+3. He taps **Directions** to open **OpenStreetMap directions** with the incident's coordinates filled in: `https://www.openstreetmap.org/directions?route=%3B33.6960%2C72.9730`. He sets the starting point in the map (see section 6).
 4. He checks **Supplies for this incident**: 20 blankets, 200 L of water and 2 first-aid kits, all RESERVED. That tells him what to load.
-5. He opens **Volunteers** and sees who is available on his team. As a responder he **does not see volunteers' phone numbers**; only coordinators do.
+5. He taps **View volunteers for this team** and checks who is available. Volunteer phone numbers are visible to coordinators and admins.
 
-**Behind it:** `GET /api/incidents/{id}`, `GET /api/allocations?incidentId=` and `GET /api/volunteers`
+**Behind it:** `GET /api/incidents`, `GET /api/allocations?incidentId=`, `GET /api/supplies` and `GET /api/volunteers`
 
-### Scene 8 – Arrival, delivery and closing the case 🟡 API
-1. The team reaches Bilal's family and moves them to the **Govt. School, Mingora** shelter.
+### Scene 8 – Arrival, delivery and closing the case ✅ Page
+1. The team reaches Bilal's family and moves them to the nearest shelter, **Islamabad Model College for Girls F-11/3**.
 2. Hina marks the **blankets** and **water** as **DELIVERED**. The first-aid kits weren't needed.
-3. Usman taps **Resolve**. The status becomes **RESOLVED**, version 3, and the history now reads Opened → Assigned (Team Swat) → Resolved.
+3. Usman taps **Resolve**. The status becomes **RESOLVED**, version 3, and the history now reads Opened → Assigned (Team Margalla) → Resolved.
 4. **Automatic:** the **2 first-aid kits** that were never delivered go **back into stock** (88 → 90) without anyone doing it. A resolved incident is final, and any further change gets 409.
 
 **Behind it:** `PATCH /api/allocations/{id}/deliver` and `PATCH /api/incidents/{id}/status` with `{status: "RESOLVED", version}`
@@ -183,24 +196,25 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "Nothing reserved is ever lost. If saving fails halfway, the change is undone, and a background check every 10 minutes returns any supplies left reserved on closed incidents."
 
 ### Scene 9 – After the flood: shelters, safety and Urdu ✅ Page
-1. Bilal's neighbour opens **Shelters** for Mingora. Pins are coloured by status: Govt. School (**Open**, 250 places) and Community Hall, Saidu (**Unconfirmed**, tagged *SAMPLE – not verified*). They tap **Directions**.
-2. They switch the site to **اردو**. The whole page turns right-to-left, and **Safety Info** shows the flood safety steps in Urdu.
+1. Before the scene, the admin sets **Federal Government Model School I-10/2** to **Open** on the Admin page (Shelters, sector I-10, **Set status**).
+   The presenter opens **Shelters**. The header shows **Near H-11**: the demo location (`VITE_DEMO_LOCATION`, a house in H-11/4) stands in for the phone's GPS, and the page switches to H-11 by itself. The map shows **You** and the three nearest schools as numbered pins, coloured by status, with their distance from you. The I-10/2 school shows **Open · updated a few minutes ago**; the others show **Not confirmed**. Tick **Open only** to keep just the open one. Tap **Directions**, then **Google Maps** or **Apple Maps**: the route opens from your location to the school. Switch to **All Islamabad (93)** to see every school, grouped into numbered bubbles that split as you zoom in, and a searchable list by sector (try "G-9"). Open **Technical details** on a card to show the coordinates, the OpenStreetMap source and how the distance is worked out. FloodWatch has no live road closure feed.
+2. They switch the site to **اردو**. The page turns right-to-left, and **Safety Info** shows what to do during, before, and after a flood, plus direct links to Rescue 1122, shelters, official PMD bulletins, and NDMA guidance.
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 
 ### Scene 10 – Safe by design (optional, 1 minute)
-- **Wrong role:** Bilal tries to open the incident list and gets *"Your role is not allowed to use this."* (403).
-- **Outage:** set `OPEN_METEO_FORECAST_URL` to a broken address and restart. The dashboard shows the **SAMPLE** banner, and risk becomes **Unknown**, never a false HIGH.
+- **Wrong role:** Bilal opens `/incidents` directly and sees *"Your account does not have access to this page."* A resident calling the incidents API receives HTTP 403.
+- **Outage:** point both `OPEN_METEO_FORECAST_URL` and `OPEN_METEO_FLOOD_URL` at an unavailable local address and restart with a fresh scratch data directory. With no saved forecasts, the dashboard shows **SAMPLE** and risk shows **Unknown**.
 
 ---
 
-## 5. Planned feature: Request help (what the MVP will add)
+## 5. Request help
 
 | Item | Behaviour |
 |---|---|
 | Who | A logged-in RESIDENT |
 | Input | Location (GPS, or a pin inside Pakistan), people count (1–50), need (Rescue, Medical, Food and water, Shelter), note (up to 500 characters), optional contact phone |
 | Result | A new OPEN incident, type `RESCUE_NEEDED` (or the matching type), title "Help request – N people", marked as a citizen request, so it appears on the control room's Incidents list |
-| Resident sees | "Request received. If your life is in danger, also call 1122." and a status that follows the incident: Received (OPEN), Team on the way (ASSIGNED), Closed (RESOLVED) |
+| Resident sees | A practice confirmation and a status that follows the incident: Received (OPEN), Team assigned (ASSIGNED), Closed (RESOLVED). Assignment records a staff decision and does not report team movement. |
 | Limits | One open request per resident at a time (a second one gets 409 and shows the open one); at most 3 requests per hour (429) |
 | Privacy | The contact phone is visible only to staff roles, never on public screens |
 
@@ -227,9 +241,9 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 | If this happens | Do this |
 |---|---|
-| No internet | Continue. The dashboard shows SAMPLE data and the banner, and risk shows Unknown. Explain the fallback. |
-| A page is still a placeholder | Run that scene's calls from Appendix A in a terminal and show the JSON. |
-| The notification doesn't pop up | Check that the site has notification permission; otherwise show the alert in the inbox (`GET /api/alerts/mine`). |
+| No internet | The dashboard uses saved forecasts if available and shows SAMPLE for sources that have no usable saved data. Risk shows Unknown when reliable river flow is unavailable. |
+| A browser step fails during the demo | Use the matching calls in Appendix A to show the API result. |
+| The notification doesn't pop up | Check that the browser supports notifications on this origin, the resident enabled them before the alert was sent, and FloodWatch is still open. Use **Refresh inbox** to show delivery. |
 | The second demo alert is refused | That's the 1-per-minute limit working. Wait 60 s or use another area. |
 | Login suddenly fails | The backend restarted and tokens were cleared. Log in again. |
 
@@ -248,29 +262,29 @@ USMAN=$(login responder1 '<password>'); HINA=$(login coordinator1 '<password>')
 J='Content-Type: application/json'
 
 # Scene 1–2: dashboard and risk (public)
-curl -s "$API/dashboard?areaId=mingora"
-curl -s "$API/risk?areaId=mingora"
-curl -s "$API/risk/week?areaId=mingora"
+curl -s "$API/dashboard?areaId=e-11"
+curl -s "$API/risk?areaId=e-11"
+curl -s "$API/risk/week?areaId=e-11"
 
 # Scene 3: subscribe, DEMO alert, inbox
-curl -s -X POST $API/subscriptions -H "Authorization: Bearer $BILAL" -H "$J" -d '{"areaId":"mingora"}'
-curl -s -X POST $API/admin/alerts/demo -H "Authorization: Bearer $SANA" -H "$J" -d '{"areaId":"mingora"}'
+curl -s -X POST $API/subscriptions -H "Authorization: Bearer $BILAL" -H "$J" -d '{"areaId":"e-11"}'
+curl -s -X POST $API/admin/alerts/demo -H "Authorization: Bearer $SANA" -H "$J" -d '{"areaId":"e-11"}'
 curl -s "$API/alerts/mine" -H "Authorization: Bearer $BILAL"
 
-# Scene 4: the control room logs both cases (Bilal's request until 4a is built, then Nadia's call)
-BILAL_CASE=$(curl -s -X POST $API/incidents -H "Authorization: Bearer $SANA" -H "$J" \
-  -d '{"title":"Help request - 5 people","type":"RESCUE_NEEDED","latitude":34.7760,"longitude":72.3520,"description":"Water at the door, two children and an elderly father."}' \
+# Scene 4: Bilal requests help and the control room logs Nadia's call
+BILAL_CASE=$(curl -s -X POST $API/help-requests -H "Authorization: Bearer $BILAL" -H "$J" \
+  -d '{"people":5,"need":"RESCUE","latitude":33.6960,"longitude":72.9730,"note":"Water at the door, two children and an elderly father."}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 NADIA_CASE=$(curl -s -X POST $API/incidents -H "Authorization: Bearer $SANA" -H "$J" \
-  -d '{"title":"Flooded road outside house, Charsadda","type":"FLOODED_ROAD","latitude":34.1500,"longitude":71.7400,"description":"Caller Nadia, water knee-deep, road to main bazaar cut off."}' \
+  -d '{"title":"Flooded road outside house, I-10","type":"FLOODED_ROAD","latitude":33.6480,"longitude":73.0370,"description":"Caller Nadia, water knee-deep, road to main bazaar cut off."}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 
 # Scene 5: open list, teams, assign the closest team, the stale-version conflict
 curl -s "$API/incidents?status=OPEN" -H "Authorization: Bearer $SANA"
 curl -s "$API/teams" -H "Authorization: Bearer $SANA"
 curl -s -X PATCH $API/incidents/$BILAL_CASE/status -H "Authorization: Bearer $SANA" -H "$J" -d '{"status":"ASSIGNED","teamId":"team-01","version":1}'
-curl -s -X PATCH $API/incidents/$NADIA_CASE/status -H "Authorization: Bearer $SANA" -H "$J" -d '{"status":"ASSIGNED","teamId":"team-02","version":1}'
-curl -s -X PATCH $API/incidents/$BILAL_CASE/status -H "Authorization: Bearer $SANA" -H "$J" -d '{"status":"ASSIGNED","teamId":"team-03","version":1}'   # 409
+curl -s -X PATCH $API/incidents/$NADIA_CASE/status -H "Authorization: Bearer $SANA" -H "$J" -d '{"status":"ASSIGNED","teamId":"team-03","version":1}'
+curl -s -X PATCH $API/incidents/$BILAL_CASE/status -H "Authorization: Bearer $SANA" -H "$J" -d '{"status":"ASSIGNED","teamId":"team-02","version":1}'   # 409
 
 # Scene 6: reserve supplies, and the over-stock refusal
 curl -s -X POST $API/allocations -H "Authorization: Bearer $HINA" -H "$J" -d "{\"supplyId\":\"sup-blanket\",\"incidentId\":\"$BILAL_CASE\",\"quantity\":20}"
@@ -289,9 +303,10 @@ for A in $(curl -s "$API/allocations?incidentId=$BILAL_CASE" -H "Authorization: 
   curl -s -X PATCH $API/allocations/$A/deliver -H "Authorization: Bearer $HINA"; done
 curl -s -X PATCH $API/incidents/$BILAL_CASE/status -H "Authorization: Bearer $USMAN" -H "$J" -d '{"status":"RESOLVED","version":2}'
 curl -s "$API/supplies" -H "Authorization: Bearer $HINA"
+curl -s "$API/help-requests/mine" -H "Authorization: Bearer $BILAL"
 
 # Scene 9–10: shelters, support, wrong role
-curl -s "$API/shelters?areaId=mingora"
+curl -s "$API/shelters?lat=33.6522&lon=73.0131"   # all shelters, nearest to the H-11 demo location first
 curl -s "$API/support"
 curl -s "$API/incidents" -H "Authorization: Bearer $BILAL"   # 403
 ```

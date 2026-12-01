@@ -45,6 +45,7 @@ public class RiskAssessmentService {
     static final ZoneId PAKISTAN_ZONE = ZoneId.of("Asia/Karachi");
     static final String DISCLAIMER = "Educational only, not an official warning. Check PMD Flood Forecasting Division bulletins.";
     static final String DISCHARGE_UNAVAILABLE = "Live river data is unavailable.";
+    static final String BASELINE_AND_RAIN_UNAVAILABLE = "A monsoon baseline and reliable rainfall are both unavailable. River flow alone cannot determine risk.";
     static final String RAIN_UNKNOWN = "Rainfall for this day is unknown, so it was not used.";
     static final int MIN_RAIN_HOURS = 18;
     static final int DAYS_IN_WEEK = 7;
@@ -171,15 +172,20 @@ public class RiskAssessmentService {
         Double flow = isTrusted(discharge) ? valueOn(discharge, day) : null;
         Double rainMm = isTrusted(rain) ? rainTotal(rain, day) : null;
         Double ratio = flow != null && baseline != null ? flow / baseline : null;
+        boolean noComparison = flow != null && ratio == null && rainMm == null;
         RiskLevel level = null;
         String reason = DISCHARGE_UNAVAILABLE;
-        if (flow != null)
+        if (noComparison)
+        {
+            reason = BASELINE_AND_RAIN_UNAVAILABLE;
+        }
+        else if (flow != null)
         {
             RiskDecision decision = chain.evaluate(new RiskContext(flow, baseline, rainMm));
             level = decision.level();
             reason = decision.reason();
         }
-        if (rainMm == null)
+        if (rainMm == null && !noComparison)
         {
             reason = reason + " " + RAIN_UNKNOWN;
         }

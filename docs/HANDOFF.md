@@ -2,14 +2,14 @@
 
 Status as of **2026-11-23** (`main` after PR #11). Read this first if you are picking the project up. Then read `AGENT.md` and `CODING_RULE.md` before you change anything, and `docs/CONTEXT_AND_PLAN.md` before any UI work.
 
-FloodWatch is the Software Construction PBL project (MCS, NUST) of Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari and Faheem Ahmad Khan. It is a flood monitoring and response web app for the Swat–Kabul river corridor (Mingora, Charsadda, Nowshera). It is an **educational prototype**, never an official warning service. Phase 2 and Phase 3 are both due **3 December 2026**.
+FloodWatch is the Software Construction PBL project (MCS, NUST) of Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari and Faheem Ahmad Khan. It is a flood monitoring and response web app for Islamabad: the selectable areas are its 42 sectors (D-12 to I-16), each with live rain and modeled stream flow. It is an **educational prototype**, never an official warning service. Phase 2 and Phase 3 are both due **3 December 2026**.
 
 ## 1. Where things stand
 
 | Area | State |
 |---|---|
 | Backend (`api/`) | **All 7 PBL features built**, plus login, roles, admin, support and storage hardening. 231 tests pass and the style check reports 0 violations. |
-| Frontend (`frontend/`) | React 19, Vite and Tailwind CSS 4, with the new monochrome theme (white-to-graphite gradient, Clash Display and Manrope, teal accent). Landing page (WebGL contour terrain, morphing Menu pill with EN/Urdu switch), Dashboard, Shelter map and Safety Info are built. Risk, Alerts, Incidents, Relief and Login are placeholders. There is no Support button or admin screens yet. The old `web/` app was retired once its pages moved here. |
+| Frontend (`web/`) | React 19, Vite and Tailwind CSS 4, with the new monochrome theme (white-to-graphite gradient, Clash Display and Manrope, teal accent). Landing page (WebGL contour terrain, morphing Menu pill with EN/Urdu switch), Dashboard, Shelter map and Safety Info are built. Risk, Alerts, Incidents, Relief and Login are placeholders. There is no Support button or admin screens yet. The old `web/` app was retired once its pages moved here. |
 | Storage | Supabase Storage bucket `floodwatch-data` (private) when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set; otherwise the local `data/` folder. |
 | CI | GitHub Actions on every PR and on `main`: Java style check, `./mvnw test`, frontend type check and build. |
 | Deployment | Not done yet (see section 6). |
@@ -18,7 +18,7 @@ FloodWatch is the Software Construction PBL project (MCS, NUST) of Abdullah Wale
 
 ```bash
 cd api && ./mvnw spring-boot:run        # http://localhost:8090/api/health
-cd frontend && npm install && npm run dev    # http://localhost:5173
+cd web && npm install && npm run dev    # http://localhost:5173
 cd api && ./mvnw test                   # all backend tests
 python3 scripts/check-style.py          # must print "0 violations"
 ```
@@ -92,7 +92,7 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 | #10 | Admin for shelters and areas (refusing to delete an area that is in use), `GET /api/support` with `SUPPORT_EMAIL` |
 | #11 | Storage hardening: damaged files are reported and never overwritten, a startup data check, a 5 MB file cap, and retry after an outage |
 
-Live checks were run against the real Open-Meteo APIs before each merge. For example, Nowshera's monsoon baseline is 1,022 m³/s from 460 days of 2022–2026 data.
+Live checks were run against the real Open-Meteo APIs before each merge. (The areas moved from the Swat–Kabul corridor to the Islamabad sectors on 1 December 2026; see migration `0002_islamabad_sectors`.)
 
 ## 6. What is left
 

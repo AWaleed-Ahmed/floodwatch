@@ -57,7 +57,7 @@ class DemoAlertServiceTest {
         areas.save(new Area("charsadda", "Charsadda", 34.1482, 71.7406, "Swat River"));
         alerts = new AlertRepository(storage, json);
         clock = new MutableClock(Instant.parse("2026-11-23T06:00:00Z"));
-        AlertService service = new AlertService(List.of(new AlertInboxListener(alerts)));
+        AlertService service = new AlertService(List.of(new SubscriberInboxListener(alerts)));
         demo = new DemoAlertService(areas, alerts, service, clock);
     }
 
