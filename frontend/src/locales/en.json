@@ -202,6 +202,7 @@
     "resolve": "Resolve incident",
     "falseAlarm": "Resolve as false alarm",
     "resolveConfirm": "Once resolved, this incident cannot be reopened.",
+    "releaseSupplies": "Any supplies still reserved for this incident will return to stock.",
     "confirmResolve": "Confirm resolution",
     "changed": "Incident updated.",
     "changeFailed": "Could not update the incident. Try again.",

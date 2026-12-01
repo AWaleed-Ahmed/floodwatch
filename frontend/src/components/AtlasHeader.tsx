@@ -5,7 +5,7 @@ import { useAuth } from '../api/session'
 import { AtlasArrow } from './AtlasUtility'
 
 const publicLinks = ['dashboard', 'risk', 'shelters', 'safety']
-const workLinks = ['alerts', 'incidents', 'relief']
+const staffLinks = ['incidents', 'relief']
 
 export function AtlasHeader() {
   const { t, i18n } = useTranslation()
@@ -45,6 +45,11 @@ export function AtlasHeader() {
   ))
   const account = t(session ? 'auth.account' : 'menu.login')
   const nextLang = i18n.language === 'ur' ? 'en' : 'ur'
+  const role = session?.role
+  const communityLinks = role === 'RESIDENT' ? [...publicLinks, 'request-help', 'alerts']
+    : role ? publicLinks : [...publicLinks, 'request-help']
+  const visibleStaffLinks = role === 'ADMIN' ? ['alerts', ...staffLinks, 'admin']
+    : role === 'RESPONDER' || role === 'COORDINATOR' ? staffLinks : []
 
   return (
     <header className="atlas-header" data-menu-open={open} onBlur={(event) => {
@@ -76,10 +81,12 @@ export function AtlasHeader() {
         </div>
         <div className="atlas-menu" inert={!open}>
           <nav id="atlas-menu" ref={menu} className="atlas-menu-inner" aria-label={t('atlas.moreNav')}>
-            <ul className="atlas-menu-public">{panelLinks(!session || session.role === 'RESIDENT' ? [...publicLinks, 'request-help'] : publicLinks)}</ul>
+            <ul className="atlas-menu-public">{panelLinks(communityLinks)}</ul>
             <div className="atlas-menu-secondary">
-              <p className="atlas-eyebrow">{t('menu.staff')}</p>
-              <ul>{panelLinks(session?.role === 'ADMIN' ? [...workLinks, 'admin'] : workLinks)}</ul>
+              {visibleStaffLinks.length > 0 && <>
+                <p className="atlas-eyebrow">{t('menu.staff')}</p>
+                <ul>{panelLinks(visibleStaffLinks)}</ul>
+              </>}
               <div className="atlas-menu-actions">
                 <NavLink to="/login" onClick={dismiss}>{account}<AtlasArrow /></NavLink>
                 <a href="tel:1122" onClick={dismiss}>{t('menu.call')}<AtlasArrow diagonal /></a>

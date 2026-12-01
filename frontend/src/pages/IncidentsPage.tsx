@@ -140,6 +140,7 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
               <details className="atlas-incident-resolution">
                 <summary>{t(incident.status === 'OPEN' ? 'incidents.falseAlarm' : 'incidents.resolve')}</summary>
                 <p>{t('incidents.resolveConfirm')}</p>
+                {incident.status === 'ASSIGNED' && <p>{t('incidents.releaseSupplies')}</p>}
                 <button type="button" disabled={busy} className="atlas-incident-secondary" onClick={() => onChange('RESOLVED')}>{t('incidents.confirmResolve')}</button>
               </details>
             )}

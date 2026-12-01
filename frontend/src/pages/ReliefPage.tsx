@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
 import type { Allocation, Incident, ResponseTeam, Supply, Volunteer } from '../api/types'
@@ -33,6 +33,7 @@ function Action({ children }: { children: ReactNode }) {
 export function ReliefPage() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
+  const { hash } = useLocation()
   const [query] = useSearchParams()
   const isAdmin = session?.role === 'ADMIN'
   const canWrite = isAdmin || session?.role === 'COORDINATOR'
@@ -57,6 +58,13 @@ export function ReliefPage() {
   const teamId = query.get('team')
   const teamScope = board.teams.find((team) => team.id === teamId)
   const displayedVolunteers = teamId ? board.volunteers.filter((person) => person.teamId === teamId) : board.volunteers
+  const initialLoad = loading && attempt === 0
+
+  useLayoutEffect(() => {
+    if (initialLoad || !fields.slice(0, 3).some((section) => hash === '#relief-' + section)) return
+    // Rows added by the first data load can move the linked section below the viewport.
+    document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, initialLoad])
 
   useEffect(() => {
     let current = true
