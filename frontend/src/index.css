@@ -396,6 +396,12 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-shelter-grid > section { min-width: 0; }
 .atlas-shelter-grid h2 { margin-block-end: 10px; font-size: 1.2rem; font-weight: 600; }
 .atlas-shelter-grid h3 { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+.atlas-shelter-map-heading { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: baseline; }
+.atlas-shelter-map-heading h2 { scroll-margin-block-start: 90px; }
+.atlas-shelter-map-heading button:disabled { opacity: .55; cursor: default; }
+.atlas-shelter-note { color: var(--atlas-muted); margin-block-end: 10px; }
+.atlas-shelter-actions { display: flex; flex-wrap: wrap; column-gap: 14px; }
+.atlas-shelter-actions > :is(button, a) { min-height: 44px; }
 .atlas-shelter-list { border-block-start: 1px solid var(--atlas-rule); }
 .atlas-shelter-list > li { padding-block: 12px; border-block-end: 1px solid var(--atlas-rule); }
 .atlas-shelter-grid .atlas-alert-demo { display: inline-block; margin-block: 5px 0; }

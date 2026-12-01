@@ -181,7 +181,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "Nothing reserved is ever lost. If saving fails halfway, the change is undone, and a background check every 10 minutes returns any supplies left reserved on closed incidents."
 
 ### Scene 9 – After the flood: shelters, safety and Urdu ✅ Page
-1. Bilal's neighbour opens **Shelters** for Mingora. The list and map show Govt. School (**Open**, total capacity 250) and Community Hall, Saidu (**Unconfirmed**, total capacity 120). Both are labeled **SAMPLE** in the seeded demo. They find **Directions** in the list and see where to confirm real shelter locations.
+1. Bilal's neighbour opens **Shelters** for Mingora. The list and map show Govt. School (**Open**, total capacity 250) and Community Hall, Saidu (**Unconfirmed**, total capacity 120). Both are labeled **SAMPLE** in the seeded demo. They tap **Show on map**, then **Preview in Google Maps** to see the external directions handoff. Open entries without the sample flag offer navigation. FloodWatch has no live road closure feed.
 2. They switch the site to **اردو**. The whole page turns right-to-left, and **Safety Info** shows the flood safety steps in Urdu.
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 

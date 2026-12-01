@@ -1,5 +1,5 @@
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet'
 import { api } from '../api/client'
@@ -15,19 +15,29 @@ const COLOURS: Record<ShelterStatus, string> = { OPEN: '#2e7d32', FULL: '#c62828
 
 type Result = { areaId: string } & ({ shelters: Shelter[] } | { failed: true })
 
-function Recenter({ lat, lon }: { lat: number; lon: number }) {
+function ShelterMapView({ shelters, selected }: { shelters: Shelter[]; selected: Shelter | undefined }) {
   const map = useMap()
   useEffect(() => {
-    map.setView([lat, lon], 12)
-  }, [map, lat, lon])
+    if (selected) {
+      map.setView([selected.latitude, selected.longitude], 15, { animate: false })
+    } else {
+      map.fitBounds(shelters.map((shelter) => [shelter.latitude, shelter.longitude]), {
+        padding: [32, 32], maxZoom: 14, animate: false,
+      })
+    }
+  }, [map, shelters, selected])
   return null
 }
 
-const directions = (s: Shelter) => `https://www.openstreetmap.org/directions?route=%3B${s.latitude}%2C${s.longitude}`
-
-function ShelterDetails({ shelter }: { shelter: Shelter }) {
+function ShelterDetails({ shelter, showOnMap }: { shelter: Shelter; showOnMap?: () => void }) {
   const { t, i18n } = useTranslation()
   const number = new Intl.NumberFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK')
+  const destination = `${shelter.latitude},${shelter.longitude}`
+  const navigate = shelter.status === 'OPEN' && !shelter.sample
+  const google = new URLSearchParams({ api: '1', destination })
+  if (navigate) google.set('dir_action', 'navigate')
+  const osm = new URLSearchParams({ route: ';' + destination })
+
   return (
     <>
       <h3 dir="auto">{shelter.name}</h3>
@@ -40,9 +50,15 @@ function ShelterDetails({ shelter }: { shelter: Shelter }) {
         <div><dt>{t('shelters.capacity')}</dt><dd>{number.format(shelter.capacity)}</dd></div>
         {shelter.contact && <div><dt>{t('shelters.contact')}</dt><dd><bdi>{shelter.contact}</bdi></dd></div>}
       </dl>
-      <a className="atlas-auth-text-link" href={directions(shelter)} target="_blank" rel="noreferrer">
-        {t('shelters.directions')} <AtlasArrow diagonal />
-      </a>
+      <div className="atlas-shelter-actions">
+        <a className="atlas-auth-text-link" href={'https://www.google.com/maps/dir/?' + google} target="_blank" rel="noreferrer">
+          {t(navigate ? 'shelters.navigateGoogle' : 'shelters.previewGoogle')} <AtlasArrow diagonal />
+        </a>
+        <a className="atlas-auth-text-link" href={'https://www.openstreetmap.org/directions?' + osm} target="_blank" rel="noreferrer">
+          {t('shelters.openStreetMap')} <AtlasArrow diagonal />
+        </a>
+        {showOnMap && <button type="button" className="atlas-alert-link-button" onClick={showOnMap}>{t('shelters.showOnMap')}</button>}
+      </div>
     </>
   )
 }
@@ -52,6 +68,8 @@ export function ShelterMapPage() {
   const { areas, areaId, setAreaId, error, loading } = useSelectedArea()
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [focusedShelterId, setFocusedShelterId] = useState<string | null>(null)
+  const mapHeading = useRef<HTMLHeadingElement>(null)
   const area = areas.find((a) => a.id === areaId)
   const selectedId = area?.id
 
@@ -69,6 +87,13 @@ export function ShelterMapPage() {
 
   const fresh = result?.areaId === selectedId ? result : null
   const shelters = fresh && 'shelters' in fresh ? fresh.shelters : []
+  const focusedShelter = shelters.find((shelter) => shelter.id === focusedShelterId)
+
+  function showOnMap(shelter: Shelter) {
+    setFocusedShelterId(shelter.id)
+    mapHeading.current?.focus({ preventScroll: true })
+    mapHeading.current?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <div className="atlas-shelters">
@@ -77,7 +102,10 @@ export function ShelterMapPage() {
           <h1 className="atlas-dashboard-title">{t('shelters.title')}</h1>
           <p className="atlas-alerts-intro">{t('shelters.beforeTravel')}</p>
         </div>
-        <AreaPicker areas={areas} areaId={areaId} onChange={setAreaId} />
+        <AreaPicker areas={areas} areaId={areaId} onChange={(id) => {
+          setFocusedShelterId(null)
+          setAreaId(id)
+        }} />
       </header>
       {(loading || (area && !fresh)) && <p role="status" className="atlas-risk-loading">{t('common.loading')}</p>}
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
@@ -98,20 +126,30 @@ export function ShelterMapPage() {
         <div className="atlas-shelter-grid">
           <section aria-labelledby="shelter-list-title">
             <h2 id="shelter-list-title">{t('shelters.list')}</h2>
+            <p className="atlas-shelter-note">{t('shelters.routeHelp')}</p>
             <ul className="atlas-shelter-list">
-              {shelters.map((shelter) => <li key={shelter.id}><ShelterDetails shelter={shelter} /></li>)}
+              {shelters.map((shelter) => (
+                <li key={shelter.id}><ShelterDetails shelter={shelter} showOnMap={() => showOnMap(shelter)} /></li>
+              ))}
             </ul>
           </section>
           <section aria-labelledby="shelter-map-title">
-            <h2 id="shelter-map-title">{t('shelters.map')}</h2>
-            <MapContainer center={[area.latitude, area.longitude]} zoom={12} className="atlas-shelter-map" scrollWheelZoom={false}>
+            <div className="atlas-shelter-map-heading">
+              <h2 id="shelter-map-title" ref={mapHeading} tabIndex={-1}>{t('shelters.map')}</h2>
+              <button type="button" className="atlas-alert-link-button" disabled={!focusedShelter}
+                onClick={() => setFocusedShelterId(null)}>{t('shelters.showAllOnMap')}</button>
+            </div>
+            <p className="atlas-shelter-note" role="status">
+              {focusedShelter ? <>{t('shelters.selectedShelter')} <bdi>{focusedShelter.name}</bdi></> : t('shelters.allOnMap')}
+            </p>
+            <MapContainer key={area.id} center={[area.latitude, area.longitude]} zoom={12} className="atlas-shelter-map" scrollWheelZoom={false}>
               <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
-              <Recenter lat={area.latitude} lon={area.longitude} />
+              <ShelterMapView shelters={shelters} selected={focusedShelter} />
               {shelters.map((shelter) => (
                 <CircleMarker
                   key={shelter.id}
                   center={[shelter.latitude, shelter.longitude]}
-                  radius={10}
+                  radius={shelter.id === focusedShelterId ? 14 : 10}
                   pathOptions={{ color: COLOURS[shelter.status], fillColor: COLOURS[shelter.status], fillOpacity: 0.8 }}
                 >
                   <Popup><ShelterDetails shelter={shelter} /></Popup>
