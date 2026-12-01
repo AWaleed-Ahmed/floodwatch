@@ -159,6 +159,12 @@
     "inboxFailed": "Could not load alerts. Refresh the inbox to try again.",
     "refreshFailed": "Could not refresh. The inbox shows the last alerts we loaded.",
     "noAlerts": "No alerts match your subscriptions for the past seven days.",
+    "unread": "Unread",
+    "unreadCount_zero": "You’re caught up.",
+    "unreadCount_one": "{{count, number}} unread alert",
+    "unreadCount_other": "{{count, number}} unread alerts",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
     "demo": "Demo alert · for testing only",
     "why": "Why this alert was issued"
   },

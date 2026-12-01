@@ -337,6 +337,9 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-alert-feed > li { padding-block: 14px; }
 .atlas-alert-item-meta { display: flex; align-items: center; gap: 5px 9px; flex-wrap: wrap; margin-block-end: 6px; }
 .atlas-alert-item-meta time { color: var(--atlas-muted); font-size: .83rem; }
+.atlas-alert-unread-count { margin-block-start: 6px; color: var(--atlas-muted); }
+.atlas-alert-unread { color: var(--atlas-blue); font-size: .85rem; font-weight: 600; }
+.atlas-alert-read-action { min-height: 44px; }
 .atlas-alert-demo { width: fit-content; color: var(--atlas-sediment); border: 1px solid currentColor; padding-inline: 5px; margin-block-end: 6px; font-size: .85rem; font-weight: 600; }
 .atlas-alert-feed summary { min-height: 44px; padding-block: 9px; color: var(--atlas-blue); cursor: pointer; }
 .atlas-alert-feed details p { color: var(--atlas-muted); }

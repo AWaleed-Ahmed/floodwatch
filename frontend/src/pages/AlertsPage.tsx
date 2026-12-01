@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { areaLabel } from '../api/areaLabel'
+import { useAuth } from '../api/session'
 import type { FloodAlert, RiskLevel, Subscription } from '../api/types'
 import { AreaPicker, SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
@@ -12,18 +13,31 @@ import type { AlertNotificationSettings } from '../hooks/useAlertNotifications'
 
 const levels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const pollInterval = 60_000
+const maxReadAlerts = 350
 
 type Collection<T> = { items: T[] | null; failed: boolean }
 const initial = { items: null, failed: false }
 
+function loadReadAlerts(key: string): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === 'string').slice(-maxReadAlerts) : []
+  } catch {
+    return []
+  }
+}
+
 export function AlertsPage({ notifications }: { notifications: AlertNotificationSettings }) {
   const { t, i18n } = useTranslation()
+  const { session } = useAuth()
+  const readKey = 'floodwatch.alerts.read.' + session?.username
   const [query] = useSearchParams()
   const { areas, areaId: savedArea, error: areasError, loading: areasLoading } = useSelectedArea()
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [threshold, setThreshold] = useState<RiskLevel | null>(null)
   const [subscriptions, setSubscriptions] = useState<Collection<Subscription>>(initial)
   const [inbox, setInbox] = useState<Collection<FloodAlert>>(initial)
+  const [readAlerts, setReadAlerts] = useState(() => loadReadAlerts(readKey))
   const [subscriptionAttempt, setSubscriptionAttempt] = useState(0)
   const [inboxAttempt, setInboxAttempt] = useState(0)
   const [pending, setPending] = useState<string | null>(null)
@@ -41,6 +55,22 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
   }
   const validArea = areaId !== null && areas.some((area) => area.id === areaId)
   const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea
+  const readIds = new Set(readAlerts)
+  const unreadCount = inbox.items?.filter((alert) => !readIds.has(alert.id)).length ?? 0
+
+  useEffect(() => {
+    function syncReadAlerts(event: StorageEvent) {
+      if (event.key === readKey || event.key === null) setReadAlerts(loadReadAlerts(readKey))
+    }
+    window.addEventListener('storage', syncReadAlerts)
+    return () => window.removeEventListener('storage', syncReadAlerts)
+  }, [readKey])
+
+  function toggleRead(id: string) {
+    const next = readIds.has(id) ? readAlerts.filter((item) => item !== id) : [...readAlerts, id].slice(-maxReadAlerts)
+    setReadAlerts(next)
+    try { localStorage.setItem(readKey, JSON.stringify(next)) } catch { /* Keep the current page state. */ }
+  }
 
   useEffect(() => {
     let current = true
@@ -180,6 +210,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
             <button type="button" className="atlas-alert-link-button" onClick={() => setInboxAttempt((value) => value + 1)}>{t('alerts.refresh')}</button>
           </div>
           <p>{t('alerts.inboxHelp')}</p>
+          {!!inbox.items?.length && <p role="status" className="atlas-alert-unread-count">{t('alerts.unreadCount', { count: unreadCount })}</p>}
           <div className="atlas-alert-notifications">
             <p>{t('alerts.notificationHelp')}</p>
             {!notifications.supported ? <p>{t('alerts.notificationUnavailable')}</p>
@@ -202,12 +233,16 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
                     <strong><bdi>{areaName(alert.areaId)}</bdi></strong>
                     <span className="atlas-risk-mark" data-level={alert.level}>{t('risk.level.' + alert.level)}</span>
                     <time dateTime={alert.createdAt}>{dateFormat.format(new Date(alert.createdAt))} · <bdi>PKT</bdi></time>
+                    {!readIds.has(alert.id) && <span className="atlas-alert-unread">{t('alerts.unread')}</span>}
                   </div>
                   {alert.demo && <p className="atlas-alert-demo">{t('alerts.demo')}</p>}
                   <p lang="en" dir="ltr">{alert.message}</p>
                   {alert.reason && alert.reason !== alert.message && (
                     <details><summary>{t('alerts.why')}</summary><p lang="en" dir="ltr">{alert.reason}</p></details>
                   )}
+                  <button type="button" className="atlas-alert-link-button atlas-alert-read-action" onClick={() => toggleRead(alert.id)}>
+                    {t(readIds.has(alert.id) ? 'alerts.markUnread' : 'alerts.markRead')}
+                  </button>
                 </li>
               ))}
             </ol>

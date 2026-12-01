@@ -26,7 +26,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 |---|---|---|---|
 | 1 | Flood monitoring dashboard | Pick an area, see rain (mm, with % chance) and river flow (m³/s), each with its source, update time and LIVE/CACHED/SAMPLE label | ✅ Page |
 | 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | 🟡 API |
-| 3 | Area alerts | Subscribe to an area; get a phone or desktop pop-up when risk passes the area's level; admins can send a labelled DEMO alert | 🟡 API |
+| 3 | Area alerts | Follow an area and its risk threshold, review unread alerts in the inbox, and optionally receive browser notifications. Admins can send a labelled DEMO alert | ✅ Page |
 | 4 | Shelter map | See shelters on a map, coloured by status, with capacity, contact and directions | ✅ Page |
 | 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
 | 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
@@ -99,12 +99,12 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 **Say:** "Normal is the median river flow of the last five monsoon seasons. HIGH means more than twice that; MEDIUM means more than 1.3 times, or over 50 mm of rain in a day. If live river data is missing, the answer is 'Unknown'. We never guess."
 
-### Scene 3 – Bilal subscribes, and the control room sends a DEMO alert (Feature 3) 🟡 API
+### Scene 3 – Bilal subscribes, and the control room sends a DEMO alert (Feature 3) ✅ Page
 **Goal:** show that Bilal is warned without watching the app.
 
-1. Bilal logs in (Window A), opens **Alerts** and taps **Subscribe to Mingora**. The browser asks for notification permission, and he allows it.
-2. Sana (control room, Window B) opens **Admin → Alerts** and sends a **DEMO alert** for Mingora.
-3. Within **60 seconds**, Bilal's phone shows a pop-up: *"DEMO – not a real warning. Mingora (Swat) is shown as HIGH for testing."* It also appears in his alert inbox.
+1. Bilal logs in (Window A), opens **Alerts**, selects Mingora, and taps **Follow area**. To show a pop-up on a supported device, he also taps **Enable browser notifications** and grants permission.
+2. Sana (control room, Window B) opens **Admin → Demo alerts** and sends a **HIGH** demo alert for Mingora.
+3. Bilal can tap **Refresh inbox** to see the demo alert immediately, or wait for the next automatic refresh. If browser notifications are enabled, a pop-up can also appear while FloodWatch is open and he is signed in. He taps **Mark as read** to clear the unread indicator on that browser.
 4. **Edge case:** Sana presses "Send demo" again straight away and gets *"A demo alert was already sent for this area in the last minute."* (HTTP 429).
 
 **Behind it:** `POST /api/subscriptions`, `POST /api/admin/alerts/demo` and `GET /api/alerts/mine` (polled every 60 s)
