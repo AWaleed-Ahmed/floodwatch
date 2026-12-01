@@ -8,12 +8,17 @@ import { AreaPicker } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import { distanceKm } from '../lib/distance'
 
 const TILE_URL = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = import.meta.env.VITE_OSM_ATTRIBUTION ?? '© OpenStreetMap contributors'
 const COLOURS: Record<ShelterStatus, string> = { OPEN: '#2e7d32', FULL: '#c62828', CLOSED: '#616161', UNCONFIRMED: '#f9a825' }
 
-type Result = { areaId: string } & ({ shelters: Shelter[] } | { failed: true })
+type Point = { lat: number; lon: number }
+
+/** Same bounding box the backend checks (IncidentLimits). */
+const insidePakistan = ({ lat, lon }: Point) => lat >= 23.5 && lat <= 37.1 && lon >= 60.8 && lon <= 77.9
+type Result = { areaId: string; from: Point | null } & ({ shelters: Shelter[] } | { failed: true })
 
 function ShelterMapView({ shelters, selected }: { shelters: Shelter[]; selected: Shelter | undefined }) {
   const map = useMap()
@@ -29,7 +34,7 @@ function ShelterMapView({ shelters, selected }: { shelters: Shelter[]; selected:
   return null
 }
 
-function ShelterDetails({ shelter, showOnMap }: { shelter: Shelter; showOnMap?: () => void }) {
+function ShelterDetails({ shelter, showOnMap, distanceKm }: { shelter: Shelter; showOnMap?: () => void; distanceKm?: number }) {
   const { t, i18n } = useTranslation()
   const number = new Intl.NumberFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK')
   const destination = `${shelter.latitude},${shelter.longitude}`
@@ -42,6 +47,7 @@ function ShelterDetails({ shelter, showOnMap }: { shelter: Shelter; showOnMap?: 
   return (
     <>
       <h3 dir="auto">{shelter.name}</h3>
+      {distanceKm !== undefined && <p className="atlas-shelter-note">{t('shelters.distance', { km: number.format(Math.round(distanceKm * 10) / 10) })}</p>}
       {shelter.sample && <span className="atlas-alert-demo">{t('shelters.sampleTag')}</span>}
       <dl className="atlas-shelter-details">
         <div>
@@ -73,6 +79,9 @@ export function ShelterMapPage() {
   const [result, setResult] = useState<Result | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [focusedShelterId, setFocusedShelterId] = useState<string | null>(null)
+  const [from, setFrom] = useState<Point | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [locationFailed, setLocationFailed] = useState(false)
   const mapHeading = useRef<HTMLHeadingElement>(null)
   const area = areas.find((a) => a.id === areaId)
   const selectedId = area?.id
@@ -81,15 +90,39 @@ export function ShelterMapPage() {
     if (!selectedId) return
     let current = true
     api
-      .shelters(selectedId)
-      .then((shelters) => current && setResult({ areaId: selectedId, shelters }))
-      .catch(() => current && setResult({ areaId: selectedId, failed: true }))
+      .shelters(selectedId, from ?? undefined)
+      .then((shelters) => current && setResult({ areaId: selectedId, from, shelters }))
+      .catch(() => current && setResult({ areaId: selectedId, from, failed: true }))
     return () => {
       current = false
     }
-  }, [selectedId, attempt])
+  }, [selectedId, attempt, from])
 
-  const fresh = result?.areaId === selectedId ? result : null
+  /** Sorts by distance from the device's position; without permission the list stays sorted from the sector centre. */
+  function sortFromMyLocation() {
+    if (!navigator.geolocation) {
+      setLocationFailed(true)
+      return
+    }
+    setLocating(true)
+    setLocationFailed(false)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocating(false)
+        const point = { lat: Math.round(position.coords.latitude * 1e4) / 1e4, lon: Math.round(position.coords.longitude * 1e4) / 1e4 }
+        if (insidePakistan(point)) setFrom(point)
+        else setLocationFailed(true)
+      },
+      () => {
+        setLocating(false)
+        setLocationFailed(true)
+      },
+      { timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  const fresh = result && result.areaId === selectedId && result.from === from ? result : null
+  const origin = from ?? (area ? { lat: area.latitude, lon: area.longitude } : null)
   const shelters = fresh && 'shelters' in fresh ? fresh.shelters : []
   const focusedShelter = shelters.find((shelter) => shelter.id === focusedShelterId)
 
@@ -130,10 +163,16 @@ export function ShelterMapPage() {
         <div className="atlas-shelter-grid">
           <section aria-labelledby="shelter-list-title">
             <h2 id="shelter-list-title">{t('shelters.list')}</h2>
+            <p className="atlas-shelter-note">{t(from ? 'shelters.sortedFromYou' : 'shelters.sortedFromCentre')}{' '}
+              {from
+                ? <button type="button" className="atlas-alert-link-button" onClick={() => setFrom(null)}>{t('shelters.sortFromCentre')}</button>
+                : <button type="button" className="atlas-alert-link-button" disabled={locating} onClick={sortFromMyLocation}>{t(locating ? 'shelters.locating' : 'shelters.sortFromMe')}</button>}
+            </p>
+            {locationFailed && <p className="atlas-shelter-note" role="status">{t('shelters.locationFailed')}</p>}
             <p className="atlas-shelter-note">{t('shelters.routeHelp')}</p>
             <ul className="atlas-shelter-list">
               {shelters.map((shelter) => (
-                <li key={shelter.id}><ShelterDetails shelter={shelter} showOnMap={() => showOnMap(shelter)} /></li>
+                <li key={shelter.id}><ShelterDetails shelter={shelter} showOnMap={() => showOnMap(shelter)} distanceKm={origin ? distanceKm(origin, { lat: shelter.latitude, lon: shelter.longitude }) : undefined} /></li>
               ))}
             </ul>
           </section>
@@ -146,7 +185,7 @@ export function ShelterMapPage() {
             <p className="atlas-shelter-note" role="status">
               {focusedShelter ? <>{t('shelters.selectedShelter')} <bdi>{focusedShelter.name}</bdi></> : t('shelters.allOnMap')}
             </p>
-            <MapContainer key={area.id} center={[area.latitude, area.longitude]} zoom={12} className="atlas-shelter-map" scrollWheelZoom={false}>
+            <MapContainer key={area.id} center={[area.latitude, area.longitude]} zoom={14} className="atlas-shelter-map" scrollWheelZoom={false}>
               <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
               <ShelterMapView shelters={shelters} selected={focusedShelter} />
               {shelters.map((shelter) => (

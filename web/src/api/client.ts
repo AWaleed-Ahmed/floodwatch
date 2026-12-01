@@ -55,7 +55,17 @@ export const api = {
     request<Incident>(`/incidents/${encodeURIComponent(id)}/status`, {
       authenticated: true, method: 'PATCH', body: { version, status, teamId },
     }),
-  shelters: (areaId?: string) => get<Shelter[]>(`/shelters${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`),
+  /** Shelters nearest first: from the given point when sent, otherwise from the area centre. */
+  shelters: (areaId?: string, from?: { lat: number; lon: number }) => {
+    const query = new URLSearchParams()
+    if (areaId) query.set('areaId', areaId)
+    if (from) {
+      query.set('lat', String(from.lat))
+      query.set('lon', String(from.lon))
+    }
+    const text = query.toString()
+    return get<Shelter[]>('/shelters' + (text ? '?' + text : ''))
+  },
   support: () => get<SupportContact>('/support'),
   myHelpRequest: () => get<HelpRequestSummary | undefined>('/help-requests/mine', { authenticated: true }),
   requestHelp: (body: HelpRequestSubmission) =>
