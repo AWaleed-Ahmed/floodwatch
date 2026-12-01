@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.floodwatch.model.Incident;
+import com.floodwatch.model.HelpRequestDetails;
 import com.floodwatch.model.IncidentStatus;
 import com.floodwatch.model.IncidentType;
 import com.floodwatch.model.Role;
@@ -21,6 +22,7 @@ import com.floodwatch.service.BadRequestException;
 import com.floodwatch.service.ConflictException;
 import com.floodwatch.service.ForbiddenException;
 import com.floodwatch.service.NotFoundException;
+import com.floodwatch.service.TooManyRequestsException;
 import com.floodwatch.support.IncidentTestConfig;
 import com.floodwatch.support.MutableClock;
 import com.floodwatch.support.RecordingIncidentListener;
@@ -66,6 +68,30 @@ class IncidentServiceTest {
 
     @Autowired
     private MutableClock clock;
+
+    /**
+     * Enforces active and hourly limits per resident and keeps request details through status changes.
+     */
+
+
+    @Test
+    void residentRequestsShareTheIncidentLifecycle() {
+        String resident = "test-help-resident";
+        HelpRequestDetails details = new HelpRequestDetails(5, HelpRequestDetails.Need.RESCUE, "03001230000");
+        for (int i = 0; i < 3; i++)
+        {
+            Incident opened = incidents.requestHelp(details, 34.77, 72.36, "Water at the door", resident);
+            assertEquals(IncidentType.RESCUE_NEEDED, opened.type());
+            assertEquals(opened.id(), incidents.myHelpRequest(resident).id());
+            assertNull(incidents.myHelpRequest("different-resident"));
+            assertThrows(ConflictException.class, () -> incidents.requestHelp(details, 34.77, 72.36, "", resident));
+            Incident assigned = incidents.changeStatus(opened.id(), ADMIN, IncidentStatus.ASSIGNED, TEAM_ONE, opened.version());
+            Incident closed = incidents.changeStatus(assigned.id(), ADMIN, IncidentStatus.RESOLVED, null, assigned.version());
+            assertEquals(IncidentStatus.RESOLVED, incidents.myHelpRequest(resident).status());
+            assertEquals(details, closed.helpRequest());
+        }
+        assertThrows(TooManyRequestsException.class, () -> incidents.requestHelp(details, 34.77, 72.36, "", resident));
+    }
 
     /**
      * Opens a new incident as the responder.

@@ -6,6 +6,24 @@ export type ShelterStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'UNCONFIRMED'
 
 export type IncidentStatus = 'OPEN' | 'ASSIGNED' | 'RESOLVED'
 export type IncidentType = 'FLOODED_ROAD' | 'RESCUE_NEEDED' | 'SHELTER_FULL' | 'OTHER'
+export type HelpNeed = 'RESCUE' | 'MEDICAL' | 'SUPPLIES' | 'SHELTER'
+
+export interface HelpRequestSummary {
+  id: string
+  status: IncidentStatus
+  people: number
+  need: HelpNeed
+  updatedAt: string
+}
+
+export interface HelpRequestSubmission {
+  latitude: number
+  longitude: number
+  people: number
+  need: HelpNeed
+  note: string
+  phone: string
+}
 
 export interface IncidentReport {
   title: string
@@ -16,6 +34,7 @@ export interface IncidentReport {
 }
 
 export interface Incident extends IncidentReport {
+  helpRequest?: { people: number; need: HelpNeed; phone: string | null } | null
   id: string
   status: IncidentStatus
   assignedTeamId: string | null

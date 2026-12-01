@@ -33,7 +33,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
 | – | Login and roles | Five demo roles; each page and action checks the role | 🟡 API (login page is a placeholder) |
 | – | Call 1122 and Contact us | "Call 1122" buttons in the menu and on Safety; "Need immediate help? Contact us" on the landing page, which emails mrfaheem010@gmail.com | ✅ Page |
-| – | **Request help** | A resident sends a help request from the app with their location; it becomes a new incident for the control room | 🔵 Planned (section 5) |
+| – | **Request help** | A resident sends a practice help request with their location; it becomes a new incident for staff | ✅ Page (section 5) |
 
 ## 2. The cast
 
@@ -112,15 +112,15 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "In real use, a check runs every 15 minutes. It alerts when risk reaches the area's level, waits 6 hours before repeating, but alerts at once if risk jumps from MEDIUM to HIGH. Sample data can never trigger an alert."
 
 ### Scene 4 – Two ways to ask for help
-#### 4a. Bilal requests help in the app 🔵 Planned
+#### 4a. Bilal requests help in the app ✅ Page
 **Goal:** the water has reached Bilal's door, and his family of 5 needs to get out.
 
 1. Bilal taps **Request help** (the menu and the dashboard both have it).
-2. The form fills in his location from the phone's GPS. Without GPS, he drops a pin on the map.
+2. He taps **Use my location** to fill in his coordinates. Without GPS, he drops a pin on the map or enters coordinates.
 3. He enters: **People: 5**, **Need: Rescue**, **Note:** *"Water at the door, two children and an elderly father."* He can optionally add a phone number for the team.
-4. He taps **Send**. The app confirms *"Request received. If your life is in danger, also call 1122."* and shows his request status as **Received**.
+4. He taps **Send help request**. The app confirms it received the practice request and shows **Received**. The page includes a direct **Call 1122** action for a real emergency.
 
-**Behind it (planned):** the request becomes a new incident: `RESCUE_NEEDED`, status OPEN, title *"Help request – 5 people"*, his coordinates, marked as a citizen request. Until it's built, the control room logs it as in 4b.
+**Behind it:** `POST /api/help-requests` creates an OPEN incident marked as a resident request. `GET /api/help-requests/mine` returns the signed-in resident's tracking summary.
 
 #### 4b. Nadia phones 1122 ✅ Page (Call button) + 🟡 API (logging)
 **Goal:** Nadia, in Charsadda, has no app and the road outside her house is flooded.
@@ -193,14 +193,14 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 
 ---
 
-## 5. Planned feature: Request help (what the MVP will add)
+## 5. Request help
 
 | Item | Behaviour |
 |---|---|
 | Who | A logged-in RESIDENT |
 | Input | Location (GPS, or a pin inside Pakistan), people count (1–50), need (Rescue, Medical, Food and water, Shelter), note (up to 500 characters), optional contact phone |
 | Result | A new OPEN incident, type `RESCUE_NEEDED` (or the matching type), title "Help request – N people", marked as a citizen request, so it appears on the control room's Incidents list |
-| Resident sees | "Request received. If your life is in danger, also call 1122." and a status that follows the incident: Received (OPEN), Team on the way (ASSIGNED), Closed (RESOLVED) |
+| Resident sees | A practice confirmation and a status that follows the incident: Received (OPEN), Team assigned (ASSIGNED), Closed (RESOLVED). Assignment records a staff decision and does not report team movement. |
 | Limits | One open request per resident at a time (a second one gets 409 and shows the open one); at most 3 requests per hour (429) |
 | Privacy | The contact phone is visible only to staff roles, never on public screens |
 

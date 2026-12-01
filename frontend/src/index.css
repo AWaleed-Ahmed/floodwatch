@@ -386,6 +386,10 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 }
 
 .atlas-relief-nav { justify-content: flex-start; padding-block: 3px; }
+.atlas-help-map { height: clamp(240px, 45vw, 420px); isolation: isolate; border: 1px solid var(--atlas-rule); margin-block: 12px; }
+.atlas-help-request .atlas-risk-actions { margin-block: 9px; gap: 8px; }
+.atlas-help-request textarea { width: 100%; border: 1px solid var(--atlas-strong); border-radius: 3px; background: var(--atlas-white); padding: 8px 12px; font-weight: 400; }
+.atlas-help-request textarea:focus-visible { outline: 2px solid var(--atlas-blue); outline-offset: 3px; }
 .atlas-relief-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--atlas-blue); text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
 .atlas-relief-section { padding-block: 22px; border-block-end: 1px solid var(--atlas-strong); scroll-margin-block-start: 90px; }
 .atlas-relief-section > p { margin-block-start: 6px; color: var(--atlas-muted); }

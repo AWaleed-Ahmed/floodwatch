@@ -9,11 +9,12 @@ import { AtlasHeader } from './components/AtlasHeader'
 import { AtlasFooter } from './components/AtlasUtility'
 import { RiverAtlas } from './Landing/RiverAtlas'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
-import { loadAdmin, loadAlerts, loadDashboard, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters } from './pageLoaders'
+import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters } from './pageLoaders'
 
 /** Each page loads in its own chunk, so the landing page never downloads the chart or map libraries. */
 const DashboardPage = lazy(() => loadDashboard().then((m) => ({ default: m.DashboardPage })))
 const AlertsPage = lazy(() => loadAlerts().then((m) => ({ default: m.AlertsPage })))
+const HelpRequestPage = lazy(() => loadHelpRequest().then((m) => ({ default: m.HelpRequestPage })))
 const IncidentsPage = lazy(() => loadIncidents().then((m) => ({ default: m.IncidentsPage })))
 const RiskPage = lazy(() => loadRisk().then((m) => ({ default: m.RiskPage })))
 const LoginPage = lazy(() => loadLogin().then((m) => ({ default: m.LoginPage })))
@@ -75,6 +76,7 @@ export default function App() {
               <Route path="/safety" element={<SafetyInfoPage />} />
               <Route path="/risk" element={<RiskPage />} />
               <Route path="/alerts" element={<RequireRole roles={['RESIDENT', 'ADMIN']}><AlertsPage key={session?.token} notifications={notifications} /></RequireRole>} />
+              <Route path="/request-help" element={<RequireRole roles={['RESIDENT']}><HelpRequestPage key={session?.token} /></RequireRole>} />
               <Route path="/incidents" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><IncidentsPage key={session?.token} /></RequireRole>} />
               <Route path="/relief" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><ReliefPage key={session?.token} /></RequireRole>} />
               <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminPage key={session?.token} /></RequireRole>} />

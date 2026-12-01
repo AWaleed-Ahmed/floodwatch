@@ -48,6 +48,7 @@
     }
   },
   "nav": {
+    "request-help": "Request help",
     "admin": "Admin",
     "dashboard": "Dashboard",
     "risk": "Risk",
@@ -319,6 +320,46 @@
     "sendDemo": "Send demo alert",
     "demoSent": "Demo alert sent. Check the inbox of an account subscribed to the selected area.",
     "demoLimit": "A demo alert was already sent for this area. Wait one minute before trying again."
+  },
+  "helpRequest": {
+    "intro": "Send a practice help request and track its status.",
+    "demo": "This is a practice request. FloodWatch does not contact Rescue 1122 or dispatch a real rescue team. In an emergency, call 1122 directly.",
+    "received": "Request received for the practice workflow.",
+    "alreadyOpen": "You already have an active request. Check its status below.",
+    "limit": "You can send up to three requests per hour. Try again later.",
+    "checkForm": "Check the number of people, request type, and location.",
+    "sendFailed": "The request could not be confirmed. Check the latest status before sending it again.",
+    "loadFailed": "Could not load the current request status.",
+    "outside": "Choose a location within Pakistan.",
+    "locationFailed": "Could not get your location. Drop a map pin or enter coordinates.",
+    "tracking": "Request status",
+    "refresh": "Refresh status",
+    "reference": "Reference",
+    "formTitle": "Help request details",
+    "locationHelp": "Use your current location, select a point on the map, or enter coordinates.",
+    "gps": "Use my location",
+    "map": "Choose on map",
+    "closeMap": "Close map",
+    "people": "Number of people",
+    "peopleCount_one": "{{count}} person",
+    "peopleCount_other": "{{count}} people",
+    "needLabel": "What help is needed?",
+    "chooseNeed": "Choose a type of help",
+    "note": "Note (optional)",
+    "phone": "Contact number (optional, visible to staff)",
+    "send": "Send help request",
+    "citizen": "Resident request",
+    "need": {
+      "RESCUE": "Rescue",
+      "MEDICAL": "Medical help",
+      "SUPPLIES": "Food and water",
+      "SHELTER": "Shelter"
+    },
+    "status": {
+      "OPEN": "Received",
+      "ASSIGNED": "Team assigned",
+      "RESOLVED": "Closed"
+    }
   },
   "dashboard": {
     "title": "Flood Monitoring Dashboard",

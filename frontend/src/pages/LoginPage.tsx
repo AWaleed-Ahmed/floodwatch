@@ -55,7 +55,7 @@ export function LoginPage() {
       setPassword('')
       startSession(next)
       const from = location.state?.from
-      if (from === '/alerts' || from === '/incidents' || from === '/relief' || from === '/admin') {
+      if (from === '/alerts' || from === '/incidents' || from === '/relief' || from === '/admin' || from === '/request-help') {
         const search = location.state?.search
         navigate({ pathname: from, search: typeof search === 'string' && search.startsWith('?') ? search : '' }, { replace: true })
       }

@@ -76,7 +76,7 @@ export function AtlasHeader() {
         </div>
         <div className="atlas-menu" inert={!open}>
           <nav id="atlas-menu" ref={menu} className="atlas-menu-inner" aria-label={t('atlas.moreNav')}>
-            <ul className="atlas-menu-public">{panelLinks(publicLinks)}</ul>
+            <ul className="atlas-menu-public">{panelLinks(!session || session.role === 'RESIDENT' ? [...publicLinks, 'request-help'] : publicLinks)}</ul>
             <div className="atlas-menu-secondary">
               <p className="atlas-eyebrow">{t('menu.staff')}</p>
               <ul>{panelLinks(session?.role === 'ADMIN' ? [...workLinks, 'admin'] : workLinks)}</ul>

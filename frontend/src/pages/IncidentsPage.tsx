@@ -37,8 +37,18 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
           <span className="atlas-incident-status" data-status={incident.status}>{statusName(incident.status)}</span>
         </div>
         {incident.description && <p className="atlas-incident-description" dir="auto">{incident.description}</p>}
+        {incident.helpRequest && (
+          <p className="atlas-incident-note">
+            {t('helpRequest.citizen')} · {t('helpRequest.need.' + incident.helpRequest.need)} · {t('helpRequest.peopleCount', { count: incident.helpRequest.people })}
+            {incident.helpRequest.phone && <> · {t('relief.phone')}: <bdi>{incident.helpRequest.phone}</bdi></>}
+          </p>
+        )}
         <dl className="atlas-incident-meta">
-          <div><dt>{t('incidents.coordinates')}</dt><dd><bdi>{incident.latitude}, {incident.longitude}</bdi></dd></div>
+          <div><dt>{t('incidents.coordinates')}</dt><dd><bdi>{incident.latitude}, {incident.longitude}</bdi>{' '}
+            <a className="atlas-auth-text-link" href={'https://www.openstreetmap.org/directions?route=' + encodeURIComponent(';' + incident.latitude + ',' + incident.longitude)} target="_blank" rel="noreferrer">
+              {t('shelters.directions')} <AtlasArrow diagonal />
+            </a>
+          </dd></div>
           <div><dt>{t('incidents.team')}</dt><dd>{incident.assignedTeamId ? <bdi>{teamName(incident.assignedTeamId)}</bdi> : t('incidents.unassigned')}</dd></div>
           <div><dt>{t('common.updated')}</dt><dd><time dateTime={incident.updatedAt}>{formatDate(incident.updatedAt)} · <bdi>PKT</bdi></time></dd></div>
         </dl>

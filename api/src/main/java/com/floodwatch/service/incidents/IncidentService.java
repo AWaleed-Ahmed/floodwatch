@@ -8,6 +8,7 @@
 package com.floodwatch.service.incidents;
 
 import com.floodwatch.model.Incident;
+import com.floodwatch.model.HelpRequestDetails;
 import com.floodwatch.model.IncidentLimits;
 import com.floodwatch.model.IncidentStatus;
 import com.floodwatch.model.IncidentType;
@@ -20,7 +21,9 @@ import com.floodwatch.service.BadRequestException;
 import com.floodwatch.service.ConflictException;
 import com.floodwatch.service.ForbiddenException;
 import com.floodwatch.service.NotFoundException;
+import com.floodwatch.service.TooManyRequestsException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,6 +60,8 @@ public class IncidentService {
     private static final String FALSE_ALARM_ADMIN_ONLY = "Only an admin can resolve an open incident as a false alarm.";
     private static final String TITLE_RULE = "Title must be between " + IncidentLimits.TITLE_MIN
             + " and " + IncidentLimits.TITLE_MAX + " characters.";
+    private static final int REQUESTS_PER_HOUR = 3;
+    private static final Duration REQUEST_WINDOW = Duration.ofHours(1);
 
     private final IncidentRepository incidents;
     private final TeamRepository teams;
@@ -112,7 +117,110 @@ public class IncidentService {
         {
             throw new BadRequestException(TITLE_RULE);
         }
-        Instant now = clock.instant();
+        return saveNew(title, type, latitude, longitude, description, createdBy, clock.instant(), null);
+    }
+
+    /**
+     * Saves a resident request in the incident queue, checking both limits under the status lock.
+     *
+     * @param details resident request details
+     * @param latitude latitude inside Pakistan
+     * @param longitude longitude inside Pakistan
+     * @param note resident note
+     * @param createdBy resident id
+     * @return the opened incident
+     */
+
+
+    public Incident requestHelp
+    (
+        HelpRequestDetails details,
+        double latitude, double longitude,
+        String note, String createdBy
+    ) {
+        lock.lock();
+        try
+        {
+            List<Incident> requests = residentRequests(createdBy);
+            if (requests.stream().anyMatch(incident -> incident.status() != IncidentStatus.RESOLVED))
+            {
+                throw new ConflictException("You already have an active help request.");
+            }
+            Instant now = clock.instant();
+            Instant cutoff = now.minus(REQUEST_WINDOW);
+            if (requests.stream().filter(incident -> incident.createdAt().isAfter(cutoff)).count() >= REQUESTS_PER_HOUR)
+            {
+                throw new TooManyRequestsException("You can send up to three help requests per hour.");
+            }
+            IncidentType type = details.need() == HelpRequestDetails.Need.RESCUE ? IncidentType.RESCUE_NEEDED : IncidentType.OTHER;
+            String people = details.people() == 1 ? " person" : " people";
+            return saveNew("Help request – " + details.people() + people, type, latitude, longitude,
+                    note, createdBy, now, details);
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Finds a resident's most recent request, preferring an active one.
+     *
+     * @param residentId resident id
+     * @return the resident's incident, or null when they have never requested help
+     */
+
+
+    public Incident myHelpRequest
+    (
+        String residentId
+    ) {
+        List<Incident> requests = residentRequests(residentId);
+        return requests.stream().filter(incident -> incident.status() != IncidentStatus.RESOLVED)
+                .findFirst().orElse(requests.isEmpty() ? null : requests.get(0));
+    }
+
+    /**
+     * Lists only citizen requests submitted by this resident.
+     *
+     * @param residentId resident id
+     * @return matching incidents, newest first
+     */
+
+
+    private List<Incident> residentRequests
+    (
+        String residentId
+    ) {
+        return list(null).stream()
+                .filter(incident -> incident.helpRequest() != null && incident.createdBy().equals(residentId))
+                .toList();
+    }
+
+    /**
+     * Stores a new open incident with the first history entry.
+     *
+     * @param title report title
+     * @param type incident category
+     * @param latitude report latitude
+     * @param longitude report longitude
+     * @param description report details
+     * @param createdBy reporter id
+     * @param now creation time
+     * @param details optional resident request details
+     * @return the saved incident
+     */
+
+
+    private Incident saveNew
+    (
+        String title,
+        IncidentType type,
+        double latitude, double longitude,
+        String description, String createdBy,
+        Instant now,
+        HelpRequestDetails details
+    ) {
         StatusChange opened = new StatusChange(null, IncidentStatus.OPEN, null, createdBy, now);
         Incident incident = new Incident.Builder()
                 .id(ID_PREFIX + UUID.randomUUID())
@@ -127,6 +235,7 @@ public class IncidentService {
                 .updatedAt(now)
                 .version(1L)
                 .history(List.of(opened))
+                .helpRequest(details)
                 .build();
         return incidents.save(incident);
     }

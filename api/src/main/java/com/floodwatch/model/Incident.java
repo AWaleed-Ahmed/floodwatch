@@ -28,6 +28,7 @@ import java.util.List;
  * @param updatedAt      when the incident last changed
  * @param version        number of changes so far, starting at 1; used for optimistic locking
  * @param history        every status change, in time order
+ * @param helpRequest    resident request details, null for staff reports
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
@@ -42,7 +43,8 @@ public record Incident
     String assignedTeamId, String createdBy,
     Instant createdAt, Instant updatedAt,
     long version,
-    List<StatusChange> history
+    List<StatusChange> history,
+    HelpRequestDetails helpRequest
 ) {
 
 
@@ -67,7 +69,8 @@ public record Incident
                 .createdAt(createdAt)
                 .updatedAt(updatedAt)
                 .version(version)
-                .history(history);
+                .history(history)
+                .helpRequest(helpRequest);
     }
 
 
@@ -95,6 +98,7 @@ public record Incident
         private Instant updatedAt;
         private long version = 1L;
         private List<StatusChange> history = List.of();
+        private HelpRequestDetails helpRequest;
 
         /**
          * Sets the incident id.
@@ -305,6 +309,22 @@ public record Incident
         }
 
         /**
+         * Sets the details supplied by a resident.
+         *
+         * @param value resident details, or null for a staff report
+         * @return this builder
+         */
+
+
+        public Builder helpRequest
+        (
+            HelpRequestDetails value
+        ) {
+            this.helpRequest = value;
+            return this;
+        }
+
+        /**
          * Checks the required fields and creates the incident.
          *
          * @return the new incident
@@ -324,7 +344,7 @@ public record Incident
             Instant stamp = updatedAt == null ? createdAt : updatedAt;
             String text = description == null ? "" : description;
             return new Incident(id, title, type, latitude, longitude, text, status,
-                    assignedTeamId, createdBy, createdAt, stamp, version, List.copyOf(history));
+                    assignedTeamId, createdBy, createdAt, stamp, version, List.copyOf(history), helpRequest);
         }
 
         /**

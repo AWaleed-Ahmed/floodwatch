@@ -238,7 +238,10 @@ export function DashboardPage() {
           <h1 className="atlas-dashboard-title">{area ? areaLabel(area, t) : t('dashboard.title')}</h1>
           {area && <p>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</p>}
         </div>
-        <AreaPicker areas={areas} areaId={area?.id ?? null} onChange={select} />
+        <div className="atlas-risk-actions">
+          <AreaPicker areas={areas} areaId={area?.id ?? null} onChange={select} />
+          <Link to="/request-help" className="atlas-auth-text-link">{t('nav.request-help')} <AtlasArrow /></Link>
+        </div>
       </div>
       {area ? <Outlook key={area.id} areaId={area.id} />
         : loading ? <ForecastSkeleton />

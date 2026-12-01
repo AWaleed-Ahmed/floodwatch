@@ -2,6 +2,7 @@
 export const loadDashboard = () => import('./pages/DashboardPage')
 export const loadAlerts = () => import('./pages/AlertsPage')
 export const loadIncidents = () => import('./pages/IncidentsPage')
+export const loadHelpRequest = () => import('./pages/HelpRequestPage')
 export const loadRelief = () => import('./pages/ReliefPage')
 export const loadAdmin = () => import('./pages/AdminPage')
 export const loadRisk = () => import('./pages/RiskPage')

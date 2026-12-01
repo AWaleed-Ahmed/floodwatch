@@ -46,6 +46,7 @@ class IncidentControllerTest {
     private static final String LOGIN = "/api/auth/login";
     private static final String INCIDENTS = "/api/incidents";
     private static final String TEAMS = "/api/teams";
+    private static final String HELP_REQUESTS = "/api/help-requests";
     private static final String VALID_BODY = "{\"title\":\"Road under water\",\"type\":\"FLOODED_ROAD\","
             + "\"latitude\":34.77,\"longitude\":72.36,\"description\":\"Knee deep\"}";
     private static final String UNKNOWN_ID = "inc-does-not-exist";
@@ -101,6 +102,50 @@ class IncidentControllerTest {
     }
 
     /**
+     * Logs in as the demo resident.
+     *
+     * @return the resident token
+     * @throws Exception when login fails
+     */
+
+
+    private String resident() throws Exception {
+        return tokenFor("resident1", "resident1-demo");
+    }
+
+    /**
+     * An accepted request enters the staff queue while its own tracking view omits private details.
+     *
+     * @throws Exception when a request cannot be performed
+     */
+
+
+    @Test
+    void residentCanTrackARequestWithoutSeeingStaffIncidentDetails() throws Exception {
+        String residentAuth = "Bearer " + resident();
+        String staffAuth = "Bearer " + admin();
+        String body = "{\"latitude\":34.77,\"longitude\":72.36,\"people\":5,\"need\":\"RESCUE\",\"phone\":\"03001230000\"}";
+        mvc.perform(get(HELP_REQUESTS + "/mine").header(HttpHeaders.AUTHORIZATION, residentAuth))
+                .andExpect(status().isNoContent());
+        mvc.perform(post(HELP_REQUESTS).header(HttpHeaders.AUTHORIZATION, staffAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(HELP_REQUESTS).header(HttpHeaders.AUTHORIZATION, residentAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("\"people\":5", "\"people\":51")))
+                .andExpect(status().isBadRequest());
+        MvcResult created = mvc.perform(post(HELP_REQUESTS).header(HttpHeaders.AUTHORIZATION, residentAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.phone").doesNotExist()).andExpect(jsonPath("$.latitude").doesNotExist()).andReturn();
+        String id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        mvc.perform(get(INCIDENTS + "/" + id).header(HttpHeaders.AUTHORIZATION, staffAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.helpRequest.phone").value("03001230000"));
+        mvc.perform(get(HELP_REQUESTS + "/mine").header(HttpHeaders.AUTHORIZATION, residentAuth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.helpRequest").doesNotExist());
+    }
+
+    /**
      * Creates an incident as a responder and returns its id.
      *
      * @return the new incident id
@@ -125,7 +170,7 @@ class IncidentControllerTest {
 
     @Test
     void residentIsForbiddenOnEveryIncidentEndpoint() throws Exception {
-        String resident = tokenFor("resident1", "resident1-demo");
+        String resident = resident();
         String header = "Bearer " + resident;
         mvc.perform(post(INCIDENTS).header(HttpHeaders.AUTHORIZATION, header)
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))

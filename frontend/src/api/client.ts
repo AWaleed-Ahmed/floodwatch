@@ -1,5 +1,6 @@
 import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer } from './types'
 import { endSession, getSession } from './session'
+import type { HelpRequestSubmission, HelpRequestSummary } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
 
@@ -56,6 +57,9 @@ export const api = {
     }),
   shelters: (areaId?: string) => get<Shelter[]>(`/shelters${areaId ? `?areaId=${encodeURIComponent(areaId)}` : ''}`),
   support: () => get<SupportContact>('/support'),
+  myHelpRequest: () => get<HelpRequestSummary | undefined>('/help-requests/mine', { authenticated: true }),
+  requestHelp: (body: HelpRequestSubmission) =>
+    request<HelpRequestSummary>('/help-requests', { authenticated: true, method: 'POST', body }),
   supplies: () => get<Supply[]>('/supplies', { authenticated: true }),
   addSupply: (body: Pick<Supply, 'item' | 'unit' | 'available'>) =>
     request<Supply>('/supplies', { authenticated: true, method: 'POST', body }),
