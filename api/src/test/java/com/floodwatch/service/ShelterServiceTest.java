@@ -72,7 +72,7 @@ class ShelterServiceTest {
         String id, String areaId, String name,
         double latitude, double longitude
     ) {
-        return new Shelter(id, areaId, name, latitude, longitude, ShelterStatus.OPEN, "Rescue 1122", 100, true);
+        return new Shelter(id, areaId, name, latitude, longitude, ShelterStatus.OPEN, "Rescue 1122", 100, true, null);
     }
 
     /**

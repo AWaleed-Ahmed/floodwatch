@@ -19,7 +19,7 @@ Sources: this repository (`main` as of 2026-11-23, after PRs #1–#11) and the P
 | East of about 73.0° E (E-7–E-9, F-5–F-10, G-5–G-10, H-8–H-11, I-8–I-12) | Nullah Lai |
 | West of it (D, E-10–E-16, F-11, F-17, G-11–G-16, H-12, H-13, I-14–I-16) | Soan River tributaries |
 
-Each sector has two SAMPLE shelters, listed nearest first.
+Shelters are the 93 government model schools and colleges that OpenStreetMap lists in 18 of the sectors (built by `scripts/build_shelters.py`). Each starts as Not confirmed until staff set its status.
 
 **Status.** FloodWatch is an educational prototype for the Software Construction PBL (MCS, NUST), built by Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari and Faheem Ahmad Khan. It is **not an official warning service**. Every forecast and risk view must carry a disclaimer pointing to the PMD Flood Forecasting Division (FFD, https://ffd.pmd.gov.pk/) and Rescue 1122.
 

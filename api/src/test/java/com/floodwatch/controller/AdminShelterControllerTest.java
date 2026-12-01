@@ -191,6 +191,35 @@ class AdminShelterControllerTest {
     }
 
     /**
+     * The status time is set on create, kept when only the capacity changes, and set again when the status changes.
+     *
+     * @throws Exception when the request cannot be performed
+     */
+
+
+    @Test
+    void statusTimeChangesOnlyWithTheStatus() throws Exception {
+        String token = bearer("admin1");
+        String created = mvc.perform(post(SHELTERS).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.statusUpdatedAt").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+        String firstTime = JsonPath.read(created, "$.statusUpdatedAt");
+        mvc.perform(put(SHELTERS + "/" + id).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID.replace("200", "350")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusUpdatedAt").value(firstTime));
+        Thread.sleep(5);
+        mvc.perform(put(SHELTERS + "/" + id).header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID.replace("OPEN", "FULL")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FULL"))
+                .andExpect(jsonPath("$.statusUpdatedAt").value(org.hamcrest.Matchers.not(firstTime)));
+    }
+
+    /**
      * A PUT or DELETE on an unknown id gives 404.
      *
      * @throws Exception when the request cannot be performed
