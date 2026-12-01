@@ -604,33 +604,33 @@
   },
   "home": {
     "eyebrow": "Flood outlook",
-    "todayIn": "Flood risk today in {{sector}}",
+    "todayIn": "Flood risk in {{sector}}",
     "today": "Today",
     "week": "Next 7 days",
     "why": "Why? See the details",
     "summary": {
       "calm": {
-        "title": "No flood risk expected this week",
+        "title": "<now>No flood risk</now> expected this week",
         "action": "No action needed. If that changes, a warning will show here."
       },
       "mediumToday": {
-        "title": "Some flood risk today",
+        "title": "<now>Some flood risk</now> today",
         "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter."
       },
       "highToday": {
-        "title": "High flood risk today",
+        "title": "<now>High flood risk</now> today",
         "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you."
       },
       "mediumTodayHighLater": {
-        "title": "Some risk today, high risk on {{day}}",
+        "title": "<now>Some risk</now> today, <peak>high risk</peak> on {{day}}",
         "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
       },
       "highLater": {
-        "title": "Low risk today, high risk on {{day}}",
+        "title": "<now>Low risk</now> today, <peak>high risk</peak> on {{day}}",
         "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
       },
       "mediumLater": {
-        "title": "Low risk today, some risk on {{day}}",
+        "title": "<now>Low risk</now> today, <peak>some risk</peak> on {{day}}",
         "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day."
       },
       "unknownToday": {
@@ -667,7 +667,7 @@
     "rain": {
       "title": "Rain expected",
       "label": "Rain",
-      "unit": "Bars show millimetres of rain per day.",
+      "unit": "Figures under each day are millimetres of rain.",
       "dry": "No rain expected this week.",
       "unknown": "Rain readings aren't available right now.",
       "wettest": "Most rain on {{day}}: about {{mm}} mm."

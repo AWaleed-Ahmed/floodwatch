@@ -36,6 +36,11 @@ describe('translation files', () => {
     expect(empty.map(([key]) => key)).toEqual([])
   })
 
+  it('keeps the same <tags> in both languages', () => {
+    const tags = (text: unknown) => [...String(text).matchAll(/<(\w+)>/g)].map((m) => m[1]).sort().join()
+    expect([...english.keys()].filter((key) => tags(english.get(key)) !== tags(urdu.get(key)))).toEqual([])
+  })
+
   it('keeps the same {{placeholders}} in both languages', () => {
     const mismatched = [...english.keys()].filter((key) => placeholders(english.get(key)).join() !== placeholders(urdu.get(key)).join())
     expect(mismatched).toEqual([])
