@@ -6,4 +6,5 @@ interface ImportMetaEnv {
   readonly VITE_OSM_ATTRIBUTION: string
   readonly VITE_PMD_FFD_URL: string
   readonly VITE_ALERT_POLL_SECONDS: string
+  readonly VITE_DEMO_LOCATION?: string
 }

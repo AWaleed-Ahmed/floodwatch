@@ -1,4 +1,4 @@
-import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer } from './types'
+import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer, ShelterFields } from './types'
 import { endSession, getSession } from './session'
 import type { HelpRequestSubmission, HelpRequestSummary } from './types'
 
@@ -93,9 +93,9 @@ export const api = {
     request<Area>(`/admin/areas/${encodeURIComponent(id)}`, { authenticated: true, method: 'PUT', body }),
   deleteArea: (id: string) =>
     request<void>(`/admin/areas/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
-  createShelter: (body: Omit<Shelter, 'id'>) =>
+  createShelter: (body: ShelterFields) =>
     request<Shelter>('/admin/shelters', { authenticated: true, method: 'POST', body }),
-  updateShelter: (id: string, body: Omit<Shelter, 'id'>) =>
+  updateShelter: (id: string, body: ShelterFields) =>
     request<Shelter>(`/admin/shelters/${encodeURIComponent(id)}`, { authenticated: true, method: 'PUT', body }),
   deleteShelter: (id: string) =>
     request<void>(`/admin/shelters/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),

@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
-import type { AlertRule, Area, RiskLevel, Shelter, ShelterStatus } from '../api/types'
+import type { AlertRule, Area, RiskLevel, Shelter, ShelterFields, ShelterStatus } from '../api/types'
 import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
+import { reloadAreas } from '../hooks/useSelectedArea'
 
 const sections = ['areas', 'shelters', 'rules', 'demo'] as const
 type Section = typeof sections[number]
@@ -51,12 +52,17 @@ function areaPayload(data: FormData): Omit<Area, 'id'> {
   return { name: text(data, 'name'), latitude: Number(data.get('latitude')), longitude: Number(data.get('longitude')), riverName: text(data, 'river') }
 }
 
-function shelterPayload(data: FormData): Omit<Shelter, 'id'> {
+function shelterPayload(data: FormData): ShelterFields {
   return {
     areaId: text(data, 'area'), name: text(data, 'name'), latitude: Number(data.get('latitude')),
     longitude: Number(data.get('longitude')), capacity: Number(data.get('capacity')),
     status: text(data, 'status') as ShelterStatus, contact: text(data, 'contact'), sample: data.has('sample'),
   }
+}
+
+/** The editable fields of a saved shelter, so one field can change without retyping the rest. */
+function shelterFieldsOf({ areaId, name, latitude, longitude, capacity, status, contact, sample }: Shelter): ShelterFields {
+  return { areaId, name, latitude, longitude, capacity, status, contact, sample }
 }
 
 export function AdminPage() {
@@ -65,6 +71,7 @@ export function AdminPage() {
   const [areas, setAreas] = useState<Area[] | null>(null)
   const [shelters, setShelters] = useState<Shelter[] | null>(null)
   const [rules, setRules] = useState<AlertRule[] | null>(null)
+  const [shelterArea, setShelterArea] = useState('')
   const [failed, setFailed] = useState<Section[]>([])
   const [loading, setLoading] = useState(true)
   const [attempt, setAttempt] = useState(0)
@@ -91,6 +98,7 @@ export function AdminPage() {
   }, [attempt])
 
   function refresh() {
+    void reloadAreas()
     setLoading(true)
     setAttempt((value) => value + 1)
   }
@@ -148,7 +156,7 @@ export function AdminPage() {
           {shelterStatuses.map((status) => <option key={status} value={status}>{t('shelterStatus.' + status)}</option>)}
         </Select>
         <label>{t('admin.contact')}<input name="contact" maxLength={60} defaultValue={shelter?.contact} /></label>
-        <label className="atlas-relief-check"><input type="checkbox" name="sample" defaultChecked={shelter?.sample ?? true} />{t('admin.sample')}</label>
+        <label className="atlas-relief-check"><input type="checkbox" name="sample" defaultChecked={shelter?.sample ?? false} />{t('admin.sample')}</label>
       </>
     )
   }
@@ -220,9 +228,27 @@ export function AdminPage() {
             </form>
           </details>
           {shelters && !shelters.length && <p>{t('admin.noShelters')}</p>}
-          {!!shelters?.length && <ul className="atlas-relief-list">{shelters.map((shelter) => (
+          {!!shelters?.length && (
+            <label className="atlas-area-control atlas-admin-filter"><span>{t('admin.filterSector')}</span><span className="atlas-select">
+              <select value={shelterArea} onChange={(event) => setShelterArea(event.target.value)}>
+                <option value="">{t('admin.allSectors', { count: shelters.length })}</option>
+                {areaList.filter((area) => shelters.some((shelter) => shelter.areaId === area.id)).map((area) => (
+                  <option key={area.id} value={area.id}>{area.name}</option>
+                ))}
+              </select><SelectChevron />
+            </span></label>
+          )}
+          {!!shelters?.length && <ul className="atlas-relief-list">{shelters.filter((shelter) => !shelterArea || shelter.areaId === shelterArea).map((shelter) => (
             <li key={shelter.id}>
               <div className="atlas-relief-row"><h3 dir="auto">{shelter.name}</h3><p><bdi>{areaName(shelter.areaId)}</bdi> · {t('shelterStatus.' + shelter.status)}{shelter.sample && ' · ' + t('admin.sampleShort')}</p></div>
+              <form key={'status-' + revision} className="atlas-admin-quick-status" onSubmit={(event) => submit(event, (data) => api.updateShelter(shelter.id, { ...shelterFieldsOf(shelter), status: text(data, 'status') as ShelterStatus }), 'saved')}>
+                <fieldset disabled={locked || sectionFailed}>
+                  <Select label={t('admin.quickStatus')} name="status" initial={shelter.status}>
+                    {shelterStatuses.map((status) => <option key={status} value={status}>{t('shelterStatus.' + status)}</option>)}
+                  </Select>
+                  <Action>{t('admin.setStatus')}</Action>
+                </fieldset>
+              </form>
               <details className="atlas-relief-tool atlas-relief-tool-inline">
                 <summary>{t('admin.edit')}</summary>
                 <form key={revision} onSubmit={(event) => submit(event, (data) => api.updateShelter(shelter.id, shelterPayload(data)), 'saved')}>

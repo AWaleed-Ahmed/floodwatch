@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { api } from '../api/client'
 import type { Area } from '../api/types'
+import { nearest, useUserLocation } from '../lib/location'
 
 const KEY = 'floodwatch.areaId'
 const NO_AREAS: Area[] = []
+
+type Store = { areas: Area[] | null; areaId: string | null; error: string | null; locatedAt: number | null }
 
 function readSaved(): string | null {
   try {
@@ -13,32 +16,83 @@ function readSaved(): string | null {
   }
 }
 
-/** Loads the seeded areas and remembers the user's last choice on this device. */
+function save(id: string) {
+  try {
+    localStorage.setItem(KEY, id)
+  } catch {
+    /* private mode: just don't remember */
+  }
+}
+
+let store: Store = { areas: null, areaId: readSaved(), error: null, locatedAt: null }
+let loading: Promise<void> | null = null
+const listeners = new Set<() => void>()
+
+function update(next: Partial<Store>) {
+  store = { ...store, ...next }
+  listeners.forEach((listener) => listener())
+}
+
+/** Loads the sectors once for the whole app; call again after an admin adds or removes one. */
+export function reloadAreas() {
+  loading = api.areas()
+    .then((list) => {
+      const kept = store.areaId && list.some((a) => a.id === store.areaId) ? store.areaId : list[0]?.id ?? null
+      update({ areas: list, areaId: kept, error: null })
+    })
+    .catch((e: Error) => {
+      loading = null
+      update({ error: e.message })
+    })
+  return loading
+}
+
+/**
+ * The sector the user is looking at, shared by the header and every page. After each location check the
+ * nearest sector is chosen once; the user can still pick another one, and that choice is remembered.
+ */
 export function useSelectedArea() {
-  const [areas, setAreas] = useState<Area[] | null>(null)
-  const [areaId, setAreaIdState] = useState<string | null>(readSaved)
-  const [error, setError] = useState<string | null>(null)
+  const current = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    () => store,
+    () => store,
+  )
+  const location = useUserLocation()
 
   useEffect(() => {
-    let current = true
-    api.areas()
-      .then((list) => {
-        if (!current) return
-        setAreas(list)
-        setAreaIdState((current) => (current && list.some((a) => a.id === current) ? current : list[0]?.id ?? null))
-      })
-      .catch((e: Error) => { if (current) setError(e.message) })
-    return () => { current = false }
+    if (!loading && !store.areas) void reloadAreas()
   }, [])
 
+  const checkedAt = location.status === 'ready' ? location.checkedAt : null
+  const point = location.status === 'ready' ? location.point : null
+  useEffect(() => {
+    if (checkedAt === null || !point || !current.areas || store.locatedAt === checkedAt) return
+    const closest = nearest(point, current.areas)
+    update({ locatedAt: checkedAt, ...(closest ? { areaId: closest.id } : {}) })
+    if (closest) save(closest.id)
+  }, [checkedAt, point, current.areas])
+
   const setAreaId = (id: string) => {
-    setAreaIdState(id)
-    try {
-      localStorage.setItem(KEY, id)
-    } catch {
-      /* private mode: just don't remember */
-    }
+    update({ areaId: id })
+    save(id)
   }
 
-  return { areas: areas ?? NO_AREAS, areaId, setAreaId, error, loading: areas === null && error === null }
+  return {
+    areas: current.areas ?? NO_AREAS,
+    areaId: current.areaId,
+    setAreaId,
+    error: current.error,
+    loading: current.areas === null && current.error === null,
+  }
+}
+
+/** Test helper: forget the loaded sectors. */
+export function resetSelectedArea() {
+  loading = null
+  store = { areas: null, areaId: readSaved(), error: null, locatedAt: null }
 }

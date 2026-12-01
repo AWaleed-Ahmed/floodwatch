@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../api/session'
+import { areaLabel } from '../api/areaLabel'
+import { useSelectedArea } from '../hooks/useSelectedArea'
+import { locate, nearest, useUserLocation } from '../lib/location'
 
 const publicLinks = ['dashboard', 'risk', 'shelters', 'safety']
 
@@ -10,6 +13,23 @@ function roleLinks(role: string | undefined): { community: string[]; staff: stri
   if (role === 'RESPONDER' || role === 'COORDINATOR') return { community: [], staff: ['incidents', 'relief'] }
   if (role === 'RESIDENT') return { community: ['request-help', 'alerts'], staff: [] }
   return { community: ['request-help'], staff: [] }
+}
+
+/** Shows the user's sector once found; tapping it checks the location again and moves the pages there. */
+function LocationChip() {
+  const { t } = useTranslation()
+  const location = useUserLocation()
+  const { areas } = useSelectedArea()
+  const home = location.status === 'ready' ? nearest(location.point, areas) : undefined
+  const label = location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating')
+    : home ? t('location.chip', { sector: areaLabel(home, t) })
+    : location.status === 'ready' ? t('location.chipLocating') : t('location.chipOff')
+  return (
+    <button type="button" className="atlas-location-chip" data-state={location.status} title={t('location.chipTitle')} onClick={locate}>
+      <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="none" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="8" r="2.2" fill="currentColor" /></svg>
+      <span>{label}</span>
+    </button>
+  )
 }
 
 /** Top bar of every inner page: brand, the page links for the current role, then language, Call 1122 and account. */
@@ -37,6 +57,7 @@ export function AtlasHeader() {
           </>}
         </nav>
         <div className="atlas-header-tools">
+          <LocationChip />
           <button type="button" className="atlas-language" lang={nextLang} onClick={() => void i18n.changeLanguage(nextLang)}>
             {nextLang === 'ur' ? 'اردو' : 'English'}
           </button>

@@ -164,7 +164,11 @@ export interface Shelter {
   contact: string
   capacity: number
   sample: boolean
+  /** When staff last changed the status (ISO time); null when nobody has set it. */
+  statusUpdatedAt: string | null
 }
+
+export type ShelterFields = Omit<Shelter, 'id' | 'statusUpdatedAt'>
 
 /** GET /api/support: where to send website help (set by SUPPORT_EMAIL on the server). */
 export interface SupportContact {

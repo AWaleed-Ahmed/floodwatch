@@ -25,7 +25,7 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | 1 | Flood monitoring dashboard | Pick an area, see rain (mm, with % chance) and river flow (m³/s), each with its source, update time and LIVE/CACHED/SAMPLE label | ✅ Page |
 | 2 | Forecast and risk | See today's and the next 6 days' risk (Low/Medium/High or Unknown) with a plain-language reason and a link to PMD FFD | ✅ Page |
 | 3 | Area alerts | Follow an area and its risk threshold, review unread alerts in the inbox, and optionally receive browser notifications. Admins can send a labelled DEMO alert | ✅ Page |
-| 4 | Shelter map | See shelters on a map, coloured by status, with capacity, contact and directions | ✅ Page |
+| 4 | Shelter map | Finds the user, shows the 3 nearest government model schools on a map coloured by status, all 93 across Islamabad, and opens the route in Google Maps or Apple Maps | ✅ Page |
 | 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
 | 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
@@ -186,7 +186,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Behind it:** `GET /api/incidents`, `GET /api/allocations?incidentId=`, `GET /api/supplies` and `GET /api/volunteers`
 
 ### Scene 8 – Arrival, delivery and closing the case ✅ Page
-1. The team reaches Bilal's family and moves them to the **Govt. Boys School, E-11/4** shelter.
+1. The team reaches Bilal's family and moves them to the nearest shelter, **Islamabad Model College for Girls F-11/3**.
 2. Hina marks the **blankets** and **water** as **DELIVERED**. The first-aid kits weren't needed.
 3. Usman taps **Resolve**. The status becomes **RESOLVED**, version 3, and the history now reads Opened → Assigned (Team Margalla) → Resolved.
 4. **Automatic:** the **2 first-aid kits** that were never delivered go **back into stock** (88 → 90) without anyone doing it. A resolved incident is final, and any further change gets 409.
@@ -196,7 +196,8 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 **Say:** "Nothing reserved is ever lost. If saving fails halfway, the change is undone, and a background check every 10 minutes returns any supplies left reserved on closed incidents."
 
 ### Scene 9 – After the flood: shelters, safety and Urdu ✅ Page
-1. Bilal's neighbour opens **Shelters** for E-11. The list shows the nearest shelters first, with their straight-line distance: Govt. Boys School, E-11/4 (**Open**, total capacity 250) and Community Centre, E-11/1 (**Full**, total capacity 150). **Sort by my location** re-orders them from the phone's own position. Both are labeled **SAMPLE** in the seeded demo. They tap **Show on map**, then **Preview in Google Maps** or **Preview in Apple Maps**. FloodWatch supplies the destination and leaves the starting point to the map app. Google Maps can request turn-by-turn navigation for open entries without the sample flag. Apple Maps directions depend on regional coverage. FloodWatch has no live road closure feed.
+1. Before the scene, the admin sets **Federal Government Model School I-10/2** to **Open** on the Admin page (Shelters, sector I-10, **Set status**).
+   The presenter opens **Shelters**. The header shows **Near H-11**: the demo location (`VITE_DEMO_LOCATION`, a house in H-11/4) stands in for the phone's GPS, and the page switches to H-11 by itself. The map shows **You** and the three nearest schools as numbered pins, coloured by status, with their distance from you. The I-10/2 school shows **Open · updated a few minutes ago**; the others show **Not confirmed**. Tick **Open only** to keep just the open one. Tap **Directions**, then **Google Maps** or **Apple Maps**: the route opens from your location to the school. Switch to **All Islamabad (93)** to see every school, grouped into numbered bubbles that split as you zoom in, and a searchable list by sector (try "G-9"). Open **Technical details** on a card to show the coordinates, the OpenStreetMap source and how the distance is worked out. FloodWatch has no live road closure feed.
 2. They switch the site to **اردو**. The page turns right-to-left, and **Safety Info** shows what to do during, before, and after a flood, plus direct links to Rescue 1122, shelters, official PMD bulletins, and NDMA guidance.
 3. At the bottom of the landing page, **"Need immediate help? Contact us"** opens an email to the support address.
 
@@ -305,7 +306,7 @@ curl -s "$API/supplies" -H "Authorization: Bearer $HINA"
 curl -s "$API/help-requests/mine" -H "Authorization: Bearer $BILAL"
 
 # Scene 9–10: shelters, support, wrong role
-curl -s "$API/shelters?areaId=e-11"
+curl -s "$API/shelters?lat=33.6522&lon=73.0131"   # all shelters, nearest to the H-11 demo location first
 curl -s "$API/support"
 curl -s "$API/incidents" -H "Authorization: Bearer $BILAL"   # 403
 ```
