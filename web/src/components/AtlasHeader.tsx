@@ -5,9 +5,11 @@ import { areaLabel } from '../api/areaLabel'
 import { useAuth } from '../api/session'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import { prepareLanguage, switchLanguage } from '../lib/language'
 import { locate, useUserLocation } from '../lib/location'
 import { SelectChevron } from './AreaPicker'
 import { WeatherIcon } from './WeatherIcon'
+import { Wordmark } from './Wordmark'
 
 const publicLinks = ['dashboard', 'risk', 'shelters', 'safety']
 
@@ -46,17 +48,6 @@ function NavIcon({ name }: { name: string }) {
     return <svg {...common}><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z" /><path d="M4 8.5 12 13l8-4.5M12 13v7" /></svg>
   }
   return <svg {...common}><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4" /></svg>
-}
-
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true" className="fw-brand-mark">
-      <circle cx="20" cy="20" r="19" fill="#123057" stroke="#2d66a8" strokeWidth="1.2" />
-      <path d="M7 18c3.2-2.6 6.8-2.6 10 0s6.8 2.6 10 0c2.1-1.7 4.2-2.2 6-1.6" fill="none" stroke="#67c3ff" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M6 24c3.4-2.8 7-2.8 10.4 0s7 2.8 10.4 0c2.2-1.8 4.4-2.3 6.2-1.6" fill="none" stroke="#bfe6ff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M9 29.5c2.8-1.9 5.8-1.9 8.6 0s5.8 1.9 8.6 0c1.8-1.2 3.5-1.6 4.8-1.2" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity=".85" />
-    </svg>
-  )
 }
 
 function TopLocationPill() {
@@ -105,8 +96,9 @@ function TopLocationPill() {
 }
 
 /**
- * Persistent app chrome for all inner pages: dark-navy left sidebar with primary navigation and
- * Stay Safe card, plus the sticky top utility bar with sector selector, live weather, Call 1122 and account.
+ * Persistent app chrome for all inner pages: one sticky top bar. The first row holds the
+ * FloodWatch wordmark, sector selector, live weather, language, Call 1122 and account; the
+ * second row holds the page links, which fold into a dropdown on small screens.
  */
 export function AtlasHeader() {
   const { t, i18n } = useTranslation()
@@ -118,7 +110,7 @@ export function AtlasHeader() {
   const { community, staff } = roleLinks(session?.role)
   const nextLang = i18n.language === 'ur' ? 'en' : 'ur'
   const link = (key: string) => (
-    <NavLink key={key} to={'/' + key} onClick={() => setMenuOpen(false)}>
+    <NavLink key={key} to={'/' + key} className="fw-nav-link" onClick={() => setMenuOpen(false)}>
       <NavIcon name={key} />
       <span>{t('nav.' + key)}</span>
     </NavLink>
@@ -129,81 +121,37 @@ export function AtlasHeader() {
       {menuOpen && (
         <button
           type="button"
-          className="fw-sidebar-backdrop"
+          className="fw-nav-backdrop"
           aria-label={t('menu.close')}
           onClick={() => setMenuOpen(false)}
         />
       )}
 
-      <aside className="fw-sidebar" data-open={menuOpen ? 'true' : undefined}>
-        <div className="fw-sidebar-top">
-          <Link to="/" className="fw-sidebar-brand" dir="ltr" onClick={() => setMenuOpen(false)}>
-            <BrandMark />
-            <span>FloodWatch</span>
-          </Link>
-          <button
-            type="button"
-            className="fw-sidebar-close"
-            aria-label={t('menu.close')}
-            onClick={() => setMenuOpen(false)}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </button>
-        </div>
-
-        <nav className="fw-sidebar-nav" aria-label={t('atlas.primaryNav')}>
-          {[...publicLinks, ...community].map(link)}
-          {staff.length > 0 && (
-            <>
-              <span className="fw-sidebar-divider" role="separator" aria-label={t('menu.staff')} />
-              {staff.map(link)}
-            </>
-          )}
-        </nav>
-
-        <div className="fw-sidebar-bottom">
-          <div className="fw-stay-safe">
-            <div className="fw-stay-safe-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20">
-                <path d="M12 2.5 4.5 5.8v5.7c0 4.9 3.2 9.1 7.5 10.5 4.3-1.4 7.5-5.6 7.5-10.5V5.8L12 2.5Z" fill="#22a559" />
-                <path d="m9 12.2 2 2 4.2-4.4" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </div>
-            <strong>{t('home.staySafeTitle')}</strong>
-            <p>{t('home.staySafeNote')}</p>
-          </div>
-          <svg className="fw-sidebar-skyline" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
-            <path
-              d="M0 44 Q40 32 80 40 T160 36 T240 42 L240 60 L0 60 Z"
-              fill="#122b4d"
-            />
-            <path
-              d="M0 50 Q55 38 110 47 T240 44 L240 60 L0 60 Z"
-              fill="#0b1f3a"
-            />
-          </svg>
-        </div>
-      </aside>
-
       <header className="fw-topbar">
         <a className="atlas-skip" href="#atlas-main">{t('atlas.skip')}</a>
+        <div className="fw-topbar-shell">
         <div className="fw-topbar-inner">
           <div className="fw-topbar-left">
             <button
               type="button"
               className="fw-menu-toggle"
-              aria-label={t('menu.open')}
+              aria-label={t(menuOpen ? 'menu.close' : 'menu.open')}
               aria-expanded={menuOpen}
+              aria-controls="fw-nav"
               onClick={() => setMenuOpen((open) => !open)}
             >
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                {menuOpen
+                  ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
               </svg>
             </button>
-            <TopLocationPill />
+            <Link to="/" className="fw-brand" dir="ltr" lang="en" onClick={() => setMenuOpen(false)}>
+              <Wordmark className="fw-brand-word" />
+            </Link>
           </div>
+          <TopLocationPill />
+        </div>
 
           <div className="fw-topbar-tools">
             {headerWeather && (
@@ -225,7 +173,9 @@ export function AtlasHeader() {
               type="button"
               className="fw-lang-btn"
               lang={nextLang}
-              onClick={() => void i18n.changeLanguage(nextLang)}
+              onPointerEnter={() => void prepareLanguage(nextLang).catch(() => undefined)}
+              onFocus={() => void prepareLanguage(nextLang).catch(() => undefined)}
+              onClick={() => void switchLanguage(nextLang)}
             >
               {nextLang === 'ur' ? 'اردو' : 'English'}
             </button>
@@ -237,7 +187,8 @@ export function AtlasHeader() {
                   fill="currentColor"
                 />
               </svg>
-              <span>{t('menu.call')}</span>
+              <span className="fw-call-label">{t('menu.call')}</span>
+              <span className="fw-call-short" aria-hidden="true">1122</span>
             </a>
 
             <NavLink to="/login" className="fw-account-link">
@@ -248,6 +199,18 @@ export function AtlasHeader() {
               <span>{t(session ? 'auth.account' : 'menu.login')}</span>
             </NavLink>
           </div>
+
+        <nav id="fw-nav" className="fw-nav" data-open={menuOpen ? 'true' : undefined} aria-label={t('atlas.primaryNav')}>
+          <div className="fw-nav-inner">
+            {[...publicLinks, ...community].map(link)}
+            {staff.length > 0 && (
+              <>
+                <span className="fw-nav-divider" role="separator" aria-label={t('menu.staff')} />
+                {staff.map(link)}
+              </>
+            )}
+          </div>
+        </nav>
         </div>
       </header>
     </>

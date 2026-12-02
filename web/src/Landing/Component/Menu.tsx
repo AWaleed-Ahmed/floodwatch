@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type TransitionEve
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../api/session'
+import { loadUrdu } from '../../i18n'
 import { transitionTo } from '../../components/PageTransition'
 import { whenIdle } from '../whenIdle.ts'
 
@@ -87,6 +88,7 @@ export default function Menu() {
   useEffect(() => {
     if (!open || warmedRef.current || i18n.language === 'ur') return
     warmedRef.current = true
+    void loadUrdu().then(() => {
     const ur = i18n.getFixedT('ur')
     const extra = secondaryLinks(role)
     const sample = [
@@ -109,6 +111,7 @@ export default function Menu() {
         setTimeout(() => probe.remove(), 3000)
       }))
       .catch(() => {})
+    }, () => { warmedRef.current = false })
   }, [open, i18n, role])
 
   /**
@@ -128,6 +131,7 @@ export default function Menu() {
         root.classList.add('lang-out')
         await Promise.all([wait(180), Promise.race([font, wait(700)])])
       }
+      if (lang === 'ur') await loadUrdu()
       await i18n.changeLanguage(lang)
     } finally {
       /* Fade back in on the next painted frame; the timer is a fallback for throttled background tabs. */
@@ -269,7 +273,7 @@ export default function Menu() {
                     type="button"
                     lang={option.lang}
                     aria-pressed={option.active}
-                    onClick={() => void switchLanguage(option.lang)}
+                    onClick={() => void switchLanguage(option.lang).catch(() => {})}
                     className={`relative rounded-full leading-none outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-teal-500 ${
                       option.active ? 'text-ink-950' : 'text-ink-200 hover:text-paper'
                     }`}

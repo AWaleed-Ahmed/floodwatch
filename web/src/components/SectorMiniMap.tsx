@@ -46,17 +46,17 @@ export function SectorMiniMap({ area }: { area: Area }) {
         </div>
       ) : (
         <svg className="fw-mini-map-fallback" viewBox="0 0 220 160" aria-hidden="true">
-          <rect width="220" height="160" fill="#e9f1e8" />
+          <rect width="220" height="160" fill="#f1f4f7" />
           <path d="M0 36h220M0 78h220M0 120h220M44 0v160M110 0v160M172 0v160" stroke="#ffffff" strokeWidth="5" />
-          <path d="M0 24 220 132" stroke="#f6cf7e" strokeWidth="6" />
-          <path d="M18 156 Q92 92 204 20" fill="none" stroke="#9fcdf4" strokeWidth="7" strokeLinecap="round" />
+          <path d="M0 24 220 132" stroke="#e2e8f0" strokeWidth="6" />
+          <path d="M18 156 Q92 92 204 20" fill="none" stroke="#a9d0cb" strokeWidth="7" strokeLinecap="round" />
         </svg>
       )}
       <div className="fw-mini-map-pin" aria-hidden="true">
         <svg viewBox="0 0 28 36" width="28" height="36">
           <path
             d="M14 2C7.4 2 2 7.4 2 14c0 8.8 12 20 12 20s12-11.2 12-20C26 7.4 20.6 2 14 2Z"
-            fill="#1b6ce8"
+            fill="#0f766e"
             stroke="#ffffff"
             strokeWidth="2"
           />

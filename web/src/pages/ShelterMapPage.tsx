@@ -283,7 +283,7 @@ export function ShelterMapPage() {
                 <MapFrame points={framePoints} focus={focused ? [focused.latitude, focused.longitude] : null} />
                 {origin && (
                   <CircleMarker center={[origin.lat, origin.lon]} radius={from ? 8 : 6}
-                    pathOptions={from ? { color: '#ffffff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 } : { color: '#155574', weight: 2, dashArray: '3 3', fillOpacity: 0.1 }}>
+                    pathOptions={from ? { color: '#ffffff', weight: 3, fillColor: '#0f766e', fillOpacity: 1 } : { color: '#0f766e', weight: 2, dashArray: '3 3', fillOpacity: 0.1 }}>
                     <Tooltip permanent direction="top" offset={[0, -8]} className="fw-you-label">{t(from ? 'shelters.you' : 'shelters.sectorCentre')}</Tooltip>
                   </CircleMarker>
                 )}
