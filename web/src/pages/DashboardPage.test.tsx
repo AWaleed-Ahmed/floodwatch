@@ -1,0 +1,246 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { api } from '../api/client'
+import type { Area, Dashboard, RiskAssessment } from '../api/types'
+import { setHeaderWeather } from '../hooks/useHeaderWeather'
+import { resetSelectedArea } from '../hooks/useSelectedArea'
+import { resetLocation } from '../lib/location'
+import { DashboardPage } from './DashboardPage'
+
+const AREAS: Area[] = [
+  { id: 'i-9', name: 'I-9', latitude: 33.6575, longitude: 73.0556, riverName: 'Nullah Lai' },
+  { id: 'f-10', name: 'F-10', latitude: 33.6941, longitude: 73.0123, riverName: 'Nullah Lai' },
+]
+
+function makeWeek(todayStr: string): RiskAssessment[] {
+  const base = new Date(todayStr + 'T00:00:00Z')
+  const iso = (offset: number) => {
+    const d = new Date(base)
+    d.setUTCDate(d.getUTCDate() + offset)
+    return d.toISOString().slice(0, 10)
+  }
+  return [
+    {
+      areaId: 'i-9',
+      date: iso(0),
+      level: 'LOW',
+      discharge: 1.06,
+      baseline: 3.79,
+      ratio: 0.28,
+      rainMm: 0,
+      reason: 'River flow is 0.3x the normal monsoon level, below the warning levels.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(1),
+      level: 'LOW',
+      discharge: 1.1,
+      baseline: 3.79,
+      ratio: 0.29,
+      rainMm: 0,
+      reason: 'Normal conditions.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(2),
+      level: 'LOW',
+      discharge: 1.2,
+      baseline: 3.79,
+      ratio: 0.32,
+      rainMm: 0,
+      reason: 'Normal conditions.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(3),
+      level: 'LOW',
+      discharge: 1.4,
+      baseline: 3.79,
+      ratio: 0.37,
+      rainMm: 2.9,
+      reason: 'Light rain expected.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(4),
+      level: 'LOW',
+      discharge: 2.1,
+      baseline: 3.79,
+      ratio: 0.55,
+      rainMm: 25.8,
+      reason: 'Moderate rain expected.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(5),
+      level: 'MEDIUM',
+      discharge: 5.3,
+      baseline: 3.79,
+      ratio: 1.4,
+      rainMm: 0,
+      reason: 'River flow is above 1.3x the normal monsoon level.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+    {
+      areaId: 'i-9',
+      date: iso(6),
+      level: 'LOW',
+      discharge: 2.0,
+      baseline: 3.79,
+      ratio: 0.53,
+      rainMm: 0,
+      reason: 'Returning to normal.',
+      dataStatus: 'LIVE',
+      disclaimer: 'Educational prototype.',
+    },
+  ]
+}
+
+function makeDashboard(todayStr: string, status: 'LIVE' | 'SAMPLE' = 'LIVE'): Dashboard {
+  return {
+    area: AREAS[0],
+    rain: {
+      areaId: 'i-9',
+      source: 'Open-Meteo Forecast API',
+      unit: 'mm',
+      fetchedAt: `${todayStr}T18:08:00Z`,
+      status,
+      points: [
+        {
+          time: new Date().toISOString(),
+          value: 0,
+          probability: 0,
+          temperatureC: 24,
+          weatherCode: 61,
+        },
+      ],
+    },
+    discharge: {
+      areaId: 'i-9',
+      source: 'Open-Meteo Flood API (GloFAS)',
+      unit: 'm³/s',
+      fetchedAt: `${todayStr}T18:08:00Z`,
+      status,
+      points: [{ time: `${todayStr}T00:00:00Z`, value: 1.06, probability: null }],
+    },
+    disclaimer: 'Modeled forecasts for learning only.',
+  }
+}
+
+const todayPkt = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+
+describe('DashboardPage', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetSelectedArea()
+    resetLocation()
+    setHeaderWeather(null)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('renders hero conditions, outlook summary, 7-day strip, area details, safety resources, and technical details', async () => {
+    const today = todayPkt()
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(makeDashboard(today))
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'I-9, Islamabad' })).toBeTruthy()
+    expect(screen.getByText('Low Risk')).toBeTruthy()
+    expect(screen.getByText('Current Conditions')).toBeTruthy()
+    expect(screen.getByText('24°C')).toBeTruthy()
+    expect(screen.getByText('Light Rain')).toBeTruthy()
+
+    expect(screen.getByText('Below normal')).toBeTruthy()
+    const alertLinks = screen.getAllByRole('link', { name: /Get Alerts/i })
+    expect(alertLinks).toHaveLength(2)
+    alertLinks.forEach((link) => expect(link.getAttribute('href')).toBe('/alerts?area=i-9'))
+
+    const weekList = screen.getByRole('list')
+    const weekButtons = within(weekList).getAllByRole('button')
+    expect(weekButtons).toHaveLength(7)
+
+    // Clicking the Medium risk day updates the conditions card and reveals Back to today
+    fireEvent.click(weekButtons[5])
+    expect(screen.getByRole('button', { name: 'Back to today' })).toBeTruthy()
+    expect(screen.getByText('Above normal')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
+    expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull()
+
+    // Area Details & Safety Resources links
+    expect(screen.getByRole('link', { name: /View on Map/i }).getAttribute('href')).toBe('/shelters')
+    expect(screen.getByRole('link', { name: /Find a shelter/i }).getAttribute('href')).toBe('/shelters')
+    expect(screen.getByRole('link', { name: /Safety steps/i }).getAttribute('href')).toBe('/safety')
+    expect(screen.getByRole('link', { name: /Request help/i }).getAttribute('href')).toBe('/request-help')
+
+    // Technical details summary & expansion
+    expect(screen.getByText('Flow Information')).toBeTruthy()
+    expect(screen.getByText('33.6575, 73.0556')).toBeTruthy()
+    const detailsToggle = screen.getByRole('button', { name: /View Full Details/i })
+    expect(detailsToggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(detailsToggle)
+    expect(detailsToggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Open-Meteo Forecast API')).toBeTruthy()
+  })
+
+  it('shows sample warning when forecast status is SAMPLE', async () => {
+    const today = todayPkt()
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(makeDashboard(today, 'SAMPLE'))
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/shows sample data/i)).toBeTruthy()
+  })
+
+  it('allows retrying when the risk forecast fails to load', async () => {
+    const today = todayPkt()
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    const riskSpy = vi
+      .spyOn(api, 'riskWeek')
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(makeDashboard(today))
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    fireEvent.click(retry)
+
+    await waitFor(() => {
+      expect(riskSpy).toHaveBeenCalledTimes(2)
+      expect(screen.getByText('Low Risk')).toBeTruthy()
+    })
+  })
+})
