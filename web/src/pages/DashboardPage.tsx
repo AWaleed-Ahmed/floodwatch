@@ -12,6 +12,7 @@ import { RiskWarningTriangle, WeatherIcon } from '../components/WeatherIcon'
 import { setHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { nearest, useUserLocation, type Point } from '../lib/location'
+import { slowNetwork } from '../lib/network'
 import { summariseWeek, worstStatus } from '../lib/riskSummary'
 import { currentHourWeather, dayWeather, pktDayKey } from '../lib/weather'
 
@@ -140,7 +141,19 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
 
   return (
     <section className="fw-dash-hero" aria-label={t('home.place', { sector: areaLabel(area, t) })}>
-      <img src="/images/hero-banner.jpg" alt="" className="fw-dash-hero-img" />
+      {/* Only decoration: phones get the 32 KB size, and 2G or data saver skips it (the scrim colour shows instead). */}
+      {!slowNetwork() && (
+        <img
+          src="/images/hero-banner.jpg"
+          srcSet="/images/hero-banner-720.jpg 720w, /images/hero-banner.jpg 1376w"
+          sizes="(max-width: 48rem) 100vw, 1280px"
+          width={1376}
+          height={768}
+          alt=""
+          decoding="async"
+          className="fw-dash-hero-img"
+        />
+      )}
       <div className="fw-dash-hero-scrim" aria-hidden="true" />
       <div className="fw-dash-hero-content">
         <div className="fw-dash-hero-left">

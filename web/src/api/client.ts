@@ -12,6 +12,94 @@ export class ApiError extends Error {
   }
 }
 
+/*
+ * Public GET responses are kept in localStorage so a page can show the last known data at once,
+ * on a slow line or with no connection at all. Signed-in data is never stored on the device.
+ */
+const CACHE_PREFIX = 'fw.api:'
+/** A saved response this new is used as it is, without asking the server again. */
+const FRESH_MS = 60_000
+/** With an older saved copy, wait this long for the server before showing the copy instead. */
+const NETWORK_GRACE_MS = 2_500
+
+interface CacheEntry<T> {
+  /** When it was saved (ms since epoch). */
+  t: number
+  d: T
+}
+
+/** The saved copy of a public GET response, if there is one. */
+export function readCached<T>(path: string): CacheEntry<T> | null {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + path)
+    return raw ? (JSON.parse(raw) as CacheEntry<T>) : null
+  } catch {
+    return null
+  }
+}
+
+function writeCached(path: string, data: unknown) {
+  const value = JSON.stringify({ t: Date.now(), d: data })
+  try {
+    localStorage.setItem(CACHE_PREFIX + path, value)
+  } catch {
+    /* Storage is full: drop the oldest saved responses and try once more. */
+    try {
+      const saved: { key: string; t: number }[] = []
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key?.startsWith(CACHE_PREFIX)) saved.push({ key, t: readCached(key.slice(CACHE_PREFIX.length))?.t ?? 0 })
+      }
+      saved.sort((a, b) => a.t - b.t).slice(0, Math.ceil(saved.length / 2)).forEach(({ key }) => localStorage.removeItem(key))
+      localStorage.setItem(CACHE_PREFIX + path, value)
+    } catch {
+      /* private mode or still full: carry on without saving */
+    }
+  }
+}
+
+/** Forgets every saved response and request in flight (used between tests). */
+export function clearApiCache() {
+  inflight.clear()
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(CACHE_PREFIX)) localStorage.removeItem(key)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+const inflight = new Map<string, Promise<unknown>>()
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Public GET with the saved copy as a safety net: a fresh copy is used straight away; an older one is
+ * shown if the server has not answered within a moment (the answer still updates the copy for next
+ * time); with no connection the copy is used at once. Identical requests in flight share one download.
+ */
+async function cachedGet<T>(path: string): Promise<T> {
+  const saved = readCached<T>(path)
+  if (saved && Date.now() - saved.t < FRESH_MS) return saved.d
+
+  let network = inflight.get(path) as Promise<T> | undefined
+  if (!network) {
+    network = send<T>(path, 'GET', undefined, undefined).then((data) => {
+      writeCached(path, data)
+      return data
+    })
+    const settled = () => inflight.delete(path)
+    network.then(settled, settled)
+    inflight.set(path, network)
+  }
+  if (!saved) return network
+
+  network.catch(() => undefined)
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return saved.d
+  return Promise.race([network.catch(() => saved.d), wait(NETWORK_GRACE_MS).then(() => saved.d)])
+}
+
 export async function request<T>(
   path: string,
   { method = 'GET', body, authenticated = false }: {
@@ -19,6 +107,16 @@ export async function request<T>(
     body?: unknown
     authenticated?: boolean
   } = {},
+): Promise<T> {
+  if (method === 'GET' && !authenticated) return cachedGet<T>(path)
+  return send<T>(path, method, body, authenticated)
+}
+
+async function send<T>(
+  path: string,
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  body: unknown,
+  authenticated: boolean | undefined,
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
   const token = authenticated ? getSession()?.token : undefined

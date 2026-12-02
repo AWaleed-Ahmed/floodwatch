@@ -3,21 +3,133 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Rain forecasts, river levels and flood risk for where you live. In an emergency call 1122." />
     <title>FloodWatch</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <!--
+      Everything a visitor needs first is in this one file (about 4 KB gzipped): the styles and text
+      of the loading screen below, the emergency number, and the last flood risk saved on this device.
+      The app's code and fonts load after it and never block it.
+    -->
+    <style>
+      #fw-shell { position: fixed; inset: 0; z-index: 0; overflow: hidden; color: #0a0a0a; background: linear-gradient(180deg, #fff 0%, #f6f7f9 35%, #e2e8f0 70%, #94a3b8 100%); font: 500 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      #fw-shell a { color: inherit; }
+      .fws-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: calc(clamp(4rem, 11svh, 7rem) - clamp(2.75rem, 9vw, 8rem) * .43) 5vw 0 3.5vw; }
+      .fws-title { margin: 0; font-size: clamp(2.75rem, 9vw, 8rem); line-height: .9; font-weight: 600; letter-spacing: -.03em; }
+      .fws-title i { display: inline-block; width: .17em; height: .17em; margin-inline-start: .04em; border-radius: 50%; background: #0f766e; }
+      .fws-tag { margin: 16px 0 0; max-width: 26rem; color: #334155; font-size: clamp(1rem, 1.6vw, 1.25rem); }
+      .fws-call { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 48px; padding: 0 20px; border-radius: 24px; background: #0a0a0a; color: #fff !important; font-weight: 600; text-decoration: none; }
+      .fws-body { padding: 0 3.5vw; }
+      .fws-last { margin: 28px 0 0; max-width: 30rem; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+      .fws-last b { color: #0f766e; }
+      .fws-last[data-level="MEDIUM"] b { color: #b45309; }
+      .fws-last[data-level="HIGH"] b { color: #b91c1c; }
+      .fws-last small { display: block; color: #64748b; }
+      .fws-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 24px 0 0; padding: 0; list-style: none; font-weight: 600; }
+      .fws-status { margin: 24px 0 0; color: #64748b; font-size: .9rem; }
+      .fws-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; background: #0f766e; animation: fws-pulse 1.2s ease-in-out infinite; }
+      @keyframes fws-pulse { 50% { opacity: .25; } }
+      @media (prefers-reduced-motion: reduce) { .fws-status::before { animation: none; } }
+      [dir="rtl"] #fw-shell .fws-tag, [dir="rtl"] #fw-shell .fws-body { direction: rtl; }
+      [hidden] { display: none !important; }
+    </style>
+    <script>
+      /*
+       * Runs before anything is drawn. Decides whether this is a slow connection (2G, or the user asked to
+       * save data) and, if not, starts the web fonts without letting them hold up the first paint. A visitor
+       * whose fonts are already cached gets them either way. The Urdu font is loaded only when Urdu is used.
+       */
+      (function () {
+        var d = document, root = d.documentElement, c = navigator.connection || {}, store = {};
+        try { store = window.localStorage; } catch (e) {}
+        var get = function (k) { try { return store.getItem(k); } catch (e) { return null; } };
+        var slow = !!c.saveData || /(^|-)2g$/.test(c.effectiveType || '');
+        root.setAttribute('data-net', slow ? 'slow' : 'ok');
+        if (get('floodwatch.lang') === 'ur') { root.lang = 'ur'; root.dir = 'rtl'; }
+        if (!slow || get('fw.fonts') === '1') {
+          ['https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap',
+           'https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap'].forEach(function (href) {
+            var l = d.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.crossOrigin = 'anonymous';
+            l.onload = function () { try { store.setItem('fw.fonts', '1'); } catch (e) {} };
+            d.head.appendChild(l);
+          });
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400..700&display=swap"
-    />
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap"
-    />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="fw-shell" aria-busy="true">
+        <div class="fws-top">
+          <div>
+            <h1 class="fws-title" dir="ltr">FloodWatch<i></i></h1>
+            <p class="fws-tag" data-t="tag">Rain forecasts, river levels and flood risk for where you live.</p>
+          </div>
+          <a class="fws-call" href="tel:1122" data-t="call">Call 1122</a>
+        </div>
+        <div class="fws-body">
+          <p class="fws-last" id="fws-last" hidden></p>
+          <ul class="fws-links">
+            <li><a href="/dashboard" data-t="dashboard">Dashboard</a></li>
+            <li><a href="/risk" data-t="risk">Risk</a></li>
+            <li><a href="/shelters" data-t="shelters">Shelters</a></li>
+            <li><a href="/safety" data-t="safety">Safety Info</a></li>
+          </ul>
+          <p class="fws-status" id="fws-status" role="status" data-t="loading">Loading FloodWatch…</p>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <p style="position:relative;z-index:1;padding:0 3.5vw">FloodWatch needs JavaScript for forecasts. In a flood emergency call <a href="tel:1122">1122</a>.</p>
+    </noscript>
+    <script>
+      /* Fills the loading screen: Urdu text if that was the last language, the last flood risk saved on this device, and a note on slow lines. */
+      (function () {
+        var store = {}; try { store = window.localStorage; } catch (e) {}
+        var get = function (k) { try { return store.getItem(k); } catch (e) { return null; } };
+        var ur = get('floodwatch.lang') === 'ur';
+        var $ = function (id) { return document.getElementById(id); };
+        var T = ur ? {
+          tag: 'بارش کی پیش گوئی، دریا کی سطح اور سیلاب کا خطرہ آپ کے علاقے کے لیے۔', call: '1122 پر کال کریں',
+          dashboard: 'ڈیش بورڈ', risk: 'خطرہ', shelters: 'پناہ گاہیں', safety: 'حفاظتی ہدایات',
+          loading: 'لوڈ ہو رہا ہے…', slow: 'کنکشن سست ہے، لوڈ ہو رہا ہے۔ ہنگامی صورت میں 1122 پر کال کریں۔',
+          last: 'آخری محفوظ خطرہ', LOW: 'کم', MEDIUM: 'درمیانہ', HIGH: 'زیادہ', saved: 'محفوظ کیا گیا'
+        } : {
+          slow: 'Slow connection, still loading. In an emergency call 1122.',
+          last: 'Last saved flood risk', LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High', saved: 'Saved'
+        };
+        if (ur) {
+          var nodes = document.querySelectorAll('#fw-shell [data-t]');
+          for (var i = 0; i < nodes.length; i++) { var k = nodes[i].getAttribute('data-t'); if (T[k]) nodes[i].textContent = T[k]; }
+        }
+        try {
+          /* The same area the app would show: the one picked last, else the first in the saved list. */
+          var areas = JSON.parse(get('fw.api:/areas') || 'null');
+          var area = get('floodwatch.areaId') || (areas && areas.d && areas.d[0] && areas.d[0].id);
+          var name = '';
+          if (areas && areas.d) for (var j = 0; j < areas.d.length; j++) if (areas.d[j].id === area) name = areas.d[j].name;
+          /* The dashboard saves the 7-day outlook; use today's entry (dates are YYYY-MM-DD in Pakistan time). */
+          var week = area && JSON.parse(get('fw.api:/risk/week?areaId=' + encodeURIComponent(area)) || 'null');
+          var today = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), day = null;
+          if (week && week.d && week.d.length) {
+            for (var n = 0; n < week.d.length; n++) if (week.d[n].date === today) day = week.d[n];
+            day = day || week.d[0];
+          }
+          if (day && day.level && T[day.level]) {
+            var risk = { t: week.t, d: day };
+            var box = $('fws-last'), when = new Date(risk.t);
+            box.setAttribute('data-level', risk.d.level);
+            box.innerHTML = '';
+            box.appendChild(document.createTextNode(T.last + (name ? ' (' + name + '): ' : ': ')));
+            var b = document.createElement('b'); b.textContent = T[risk.d.level]; box.appendChild(b);
+            var s = document.createElement('small'); s.textContent = T.saved + ' ' + when.toLocaleString(); box.appendChild(s);
+            box.hidden = false;
+          }
+        } catch (e) {}
+        setTimeout(function () { var s = $('fws-status'); if (s) s.textContent = T.slow; }, 5000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

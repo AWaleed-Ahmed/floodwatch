@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import i18n, { loadUrdu } from '../i18n'
+import i18n, { loadUrdu, loadUrduFontCss } from '../i18n'
 
 const URDU_FONT = '400 1em "Noto Nastaliq Urdu"'
 const URDU_SAMPLE = 'اردو سیلاب خطرہ پناہ گاہیں'
@@ -12,10 +12,12 @@ let switching = false
 
 /** Loads the Urdu font files (only the Arabic-script subset the sample needs). */
 const loadUrduFont = (): Promise<void> =>
-  document.fonts?.load(URDU_FONT, URDU_SAMPLE).then(
-    () => undefined,
-    () => undefined,
-  ) ?? Promise.resolve()
+  loadUrduFontCss().then(() =>
+    document.fonts?.load(URDU_FONT, URDU_SAMPLE).then(
+      () => undefined,
+      () => undefined,
+    ),
+  )
 
 /**
  * Fetches what a language needs before it can be shown: its strings and, for Urdu,

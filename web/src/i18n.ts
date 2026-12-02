@@ -38,10 +38,31 @@ export const loadUrdu = (): Promise<void> => {
   return urduLoad
 }
 
+const URDU_FONT_CSS = 'https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400..700&display=swap'
+let urduCss: Promise<void> | null = null
+
+/**
+ * Adds the Urdu font's stylesheet the first time Urdu is needed, so English visitors never download it.
+ * Settles once the stylesheet has loaded (or failed: the page then falls back to a system font).
+ */
+export const loadUrduFontCss = (): Promise<void> => {
+  urduCss ??= new Promise<void>((resolve) => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = URDU_FONT_CSS
+    link.crossOrigin = 'anonymous'
+    link.onload = () => resolve()
+    link.onerror = () => resolve()
+    document.head.append(link)
+  })
+  return urduCss
+}
+
 // Urdu is written right-to-left: flip the whole page layout.
 const applyDirection = (lng: string) => {
   document.documentElement.lang = lng
   document.documentElement.dir = lng === 'ur' ? 'rtl' : 'ltr'
+  if (lng === 'ur') void loadUrduFontCss()
 }
 applyDirection(i18n.language)
 i18n.on('languageChanged', (lng: string) => {
