@@ -37,7 +37,13 @@ export function AtlasFooter() {
   }, [])
 
   return (
-    <footer className="atlas-footer">
+    <footer className="atlas-footer fw-footer">
+      <div className="fw-footer-wave" aria-hidden="true">
+        <svg viewBox="0 0 1200 72" preserveAspectRatio="none">
+          <path d="M0 44 Q200 18 420 36 T880 28 T1200 40 L1200 72 L0 72 Z" fill="#e2edf9" opacity=".65" />
+          <path d="M0 54 Q260 30 560 48 T1200 38 L1200 72 L0 72 Z" fill="#d4e4f7" opacity=".55" />
+        </svg>
+      </div>
       <div className="atlas-wrap atlas-footer-row">
         <p>{t('common.footer')}</p>
         <div>

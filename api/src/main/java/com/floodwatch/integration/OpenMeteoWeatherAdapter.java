@@ -38,7 +38,7 @@ public class OpenMeteoWeatherAdapter implements WeatherDataProvider {
 
 
     static final String SOURCE = "Open-Meteo Forecast API";
-    private static final String QUERY = "&hourly=precipitation,precipitation_probability&forecast_days=7&timezone=GMT";
+    private static final String QUERY = "&hourly=precipitation,precipitation_probability,temperature_2m,weather_code&forecast_days=7&timezone=GMT";
 
     private final RestClient http;
     private final JsonMapper json;
@@ -117,6 +117,8 @@ public class OpenMeteoWeatherAdapter implements WeatherDataProvider {
         JsonNode times = root.path("hourly").path("time");
         JsonNode rain = root.path("hourly").path("precipitation");
         JsonNode prob = root.path("hourly").path("precipitation_probability");
+        JsonNode temp = root.path("hourly").path("temperature_2m");
+        JsonNode code = root.path("hourly").path("weather_code");
         validator.requireSameLength(times, rain, "hourly rain");
         List<ForecastPoint> points = new ArrayList<>();
         for (int i = 0; i < times.size(); i++)
@@ -124,7 +126,9 @@ public class OpenMeteoWeatherAdapter implements WeatherDataProvider {
             Instant time = LocalDateTime.parse(times.get(i).asString()).toInstant(ZoneOffset.UTC);
             Double mm = rain.get(i).isNull() ? null : rain.get(i).asDouble();
             Integer chance = prob.size() > i && !prob.get(i).isNull() ? prob.get(i).asInt() : null;
-            points.add(new ForecastPoint(time, mm, chance));
+            Double celsius = temp.isArray() && temp.size() > i && !temp.get(i).isNull() ? temp.get(i).asDouble() : null;
+            Integer wmo = code.isArray() && code.size() > i && !code.get(i).isNull() ? code.get(i).asInt() : null;
+            points.add(new ForecastPoint(time, mm, chance, celsius, wmo));
         }
         if (!points.isEmpty())
         {

@@ -136,6 +136,8 @@ export interface ForecastPoint {
   time: string
   value: number | null
   probability: number | null
+  temperatureC?: number | null
+  weatherCode?: number | null
 }
 
 export interface ForecastSeries {
