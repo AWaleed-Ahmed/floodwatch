@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../api/session'
@@ -53,39 +53,20 @@ function CloseIcon() {
   )
 }
 
-/** Open panel size; the pill grows to exactly this. */
-const PANEL_SIZE = 'w-[min(30rem,90vw)] h-[min(36rem,calc(100svh-3rem))]'
+/** Theme easing: the same soft ease-out the title and tagline rise in with. */
+const EASE_OUT = 'ease-[cubic-bezier(0.22,1,0.36,1)]'
 
-/** Delay for the nth item so links rise in one after another while the panel is still opening. */
-const stagger = (index: number, open: boolean) => ({ transitionDelay: open ? `${160 + index * 40}ms` : '0ms' })
+/** Delay for the nth item so the links slide in one after another behind the panel. */
+const stagger = (index: number, open: boolean) => ({ transitionDelay: open ? `${180 + index * 45}ms` : '0ms' })
 
 const reveal = (open: boolean) =>
   `transition-[opacity,translate] motion-reduce:transition-none ${
-    open ? 'translate-y-0 opacity-100 duration-500 ease-out' : 'translate-y-2 opacity-0 duration-150 ease-in'
+    open ? `translate-x-0 opacity-100 duration-500 ${EASE_OUT}` : 'translate-x-6 opacity-0 duration-150 ease-in'
   }`
 
 /**
- * The panel is always laid out at full size; a rounded clip shows only the pill in
- * the top corner and opens out to the whole panel. Animating the clip only repaints,
- * so nothing is laid out again on each frame.
- */
-const panelClip = (open: boolean): CSSProperties => ({
-  /* One radius (half the pill's height) for the pill and the open panel, so every corner matches. */
-  clipPath: open
-    ? 'inset(0 0 0 0 round 1.5rem)'
-    : 'inset(0 0 calc(100% - 3rem) calc(100% - 6.5rem) round 1.5rem)',
-  /* Closed, the panel itself is the black pill; it turns white as it opens. */
-  backgroundColor: open ? 'var(--color-paper)' : 'var(--color-ink-950)',
-  borderColor: open ? 'var(--color-ink-100)' : 'transparent',
-  transition: open
-    ? 'clip-path 620ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease-out, border-color 260ms ease-out'
-    : 'clip-path 420ms cubic-bezier(0.65, 0, 0.35, 1) 60ms, background-color 300ms ease-in 200ms, border-color 200ms ease-in 200ms',
-})
-
-/**
- * One black shape, fixed to the top right. Closed, it is the "Menu" pill; opened,
- * the clip around that pill widens into the rounded nav panel, and the links fade
- * up as it opens.
+ * The black "Menu" pill, fixed to the top right. It opens a full-height panel that
+ * slides in from the right edge of the page; the pill stays on top as "Close".
  */
 export default function Menu() {
   const { t, i18n } = useTranslation()
@@ -199,23 +180,21 @@ export default function Menu() {
         aria-hidden="true"
         data-topography-ignore
         onClick={() => setOpen(false)}
-        className={`fixed inset-0 z-40 bg-ink-950/10 transition-opacity duration-500 motion-reduce:transition-none ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        className={`fixed inset-0 z-40 bg-ink-950/15 transition-opacity duration-500 motion-reduce:transition-none ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
       />
 
       <div
         data-topography-ignore
-        className={`fixed top-6 right-[5vw] z-50 ${onLanding ? '' : 'themed'}`}
-        style={onLanding ? { top: 'calc(var(--hero-line) - 1.5rem)' } : undefined}
+        className={`fixed inset-y-0 right-0 z-50 w-[min(30rem,100vw)] border-s border-ink-100 bg-paper text-ink-950 shadow-[-24px_0_60px_-32px_rgb(15_23_42/.35)] transition-transform motion-reduce:transition-none ${
+          open ? `translate-x-0 duration-500 ${EASE_OUT}` : 'translate-x-full duration-300 ease-in'
+        } ${onLanding ? '' : 'themed'}`}
       >
-        <div
-          className={`absolute top-0 right-0 ${PANEL_SIZE} overflow-hidden rounded-[1.5rem] border text-ink-950 will-change-[clip-path] motion-reduce:transition-none!`}
-          style={panelClip(open)}
-        >
           <nav
             id={panelId}
             aria-label="Main"
             inert={!open}
-            className={`absolute top-0 right-0 flex ${PANEL_SIZE} flex-col px-7 pt-[4.5rem] pb-6`}
+            className="flex h-full flex-col overflow-y-auto px-8 pb-7"
+            style={{ paddingTop: onLanding ? 'calc(var(--hero-line) + 3.5rem)' : '6rem' }}
           >
             <ul data-lang-fade className="flex flex-col">
               {MAIN.map((link, index) => (
@@ -316,22 +295,25 @@ export default function Menu() {
               </div>
             </div>
           </nav>
+      </div>
 
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen(value => !value)}
-            className={`absolute top-0 right-0 flex h-12 w-[6.5rem] items-center justify-center rounded-full text-[0.95rem] font-semibold outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-inset ${
-              open ? 'text-ink-600 hover:text-ink-950' : 'text-paper hover:bg-ink-800'
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              {open ? <CloseIcon /> : <MenuIcon />}
-              <span data-lang-fade>{open ? t('menu.close') : t('menu.open')}</span>
-            </span>
-          </button>
-        </div>
+      <div
+        data-topography-ignore
+        className={`fixed top-6 right-[5vw] z-[60] ${onLanding ? '' : 'themed'}`}
+        style={onLanding ? { top: 'calc(var(--hero-line) - 1.5rem)' } : undefined}
+      >
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(value => !value)}
+          className="flex h-12 w-[6.5rem] items-center justify-center rounded-full bg-ink-950 text-[0.95rem] font-semibold text-paper outline-none transition-colors duration-200 hover:bg-ink-800 focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+        >
+          <span className="flex items-center gap-1.5">
+            {open ? <CloseIcon /> : <MenuIcon />}
+            <span data-lang-fade>{open ? t('menu.close') : t('menu.open')}</span>
+          </span>
+        </button>
       </div>
     </>
   )

@@ -14,3 +14,7 @@ web/dist/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# old frontend copy and local Claude settings (not part of the project)
+frontend/
+.claude/
