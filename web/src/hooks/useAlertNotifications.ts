@@ -37,7 +37,7 @@ export function useAlertNotifications() {
     let timer: ReturnType<typeof setTimeout> | undefined
     async function poll() {
       try {
-        workerReady ??= navigator.serviceWorker.register(import.meta.env.BASE_URL + 'alerts-worker.js')
+        workerReady ??= navigator.serviceWorker.register(import.meta.env.BASE_URL + (import.meta.env.PROD ? 'sw.js' : 'alerts-worker.js'))
           .then(() => navigator.serviceWorker.ready)
           .catch((error) => { workerReady = undefined; throw error })
         const [alerts, worker] = await Promise.all([api.alertInbox(), workerReady])

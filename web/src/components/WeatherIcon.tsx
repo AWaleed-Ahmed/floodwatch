@@ -26,7 +26,7 @@ export function WeatherIcon({ kind, size = 24, className = '' }: {
         <path d="M10.5 3.5v1.8M5.5 5.5l1.3 1.3M3.5 10.5h1.8M15.5 5.5l-1.3 1.3" stroke="#f59e0b" strokeWidth="1.6" strokeLinecap="round" />
         <path
           d="M11 21h10a4 4 0 0 0 .4-7.98A5.5 5.5 0 0 0 10.7 12a4.5 4.5 0 0 0 .3 9Z"
-          fill="#60a5fa"
+          fill="#94a3b8"
         />
       </svg>
     )
@@ -37,9 +37,9 @@ export function WeatherIcon({ kind, size = 24, className = '' }: {
       <svg viewBox="0 0 28 28" width={size} height={size} className={className} aria-hidden="true">
         <path
           d="M8.5 17.5h11.8a3.8 3.8 0 0 0 .4-7.58A5.4 5.4 0 0 0 10.2 8.7a4.4 4.4 0 0 0-1.7 8.8Z"
-          fill="#5b9cf0"
+          fill="#94a3b8"
         />
-        <g fill="#2563eb">
+        <g fill="#0f766e">
           <circle cx="10.5" cy="21" r="1.25" />
           <circle cx="14.5" cy="23.2" r="1.25" />
           <circle cx="18.5" cy="21" r="1.25" />
@@ -65,14 +65,14 @@ export function WeatherIcon({ kind, size = 24, className = '' }: {
     <svg viewBox="0 0 28 28" width={size} height={size} className={className} aria-hidden="true">
       <path
         d="M8.5 19.5h11.8a4 4 0 0 0 .4-7.98A5.6 5.6 0 0 0 9.9 10.2a4.6 4.6 0 0 0-1.4 9.3Z"
-        fill="#6aa5f8"
+        fill="#94a3b8"
       />
     </svg>
   )
 }
 
 export function RiskWarningTriangle({ level, size = 22 }: { level: 'MEDIUM' | 'HIGH'; size?: number }) {
-  const fill = level === 'HIGH' ? '#dc2626' : '#f59e0b'
+  const fill = level === 'HIGH' ? '#b91c1c' : '#b45309'
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <path

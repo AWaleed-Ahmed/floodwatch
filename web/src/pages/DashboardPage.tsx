@@ -12,6 +12,7 @@ import { RiskWarningTriangle, WeatherIcon } from '../components/WeatherIcon'
 import { setHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { nearest, useUserLocation, type Point } from '../lib/location'
+import { slowNetwork } from '../lib/network'
 import { summariseWeek, worstStatus } from '../lib/riskSummary'
 import { currentHourWeather, dayWeather, pktDayKey } from '../lib/weather'
 
@@ -140,7 +141,19 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
 
   return (
     <section className="fw-dash-hero" aria-label={t('home.place', { sector: areaLabel(area, t) })}>
-      <img src="/images/hero-banner.jpg" alt="" className="fw-dash-hero-img" />
+      {/* Only decoration: phones get the 32 KB size, and 2G or data saver skips it (the scrim colour shows instead). */}
+      {!slowNetwork() && (
+        <img
+          src="/images/hero-banner.jpg"
+          srcSet="/images/hero-banner-720.jpg 720w, /images/hero-banner.jpg 1376w"
+          sizes="(max-width: 48rem) 100vw, 1280px"
+          width={1376}
+          height={768}
+          alt=""
+          decoding="async"
+          className="fw-dash-hero-img"
+        />
+      )}
       <div className="fw-dash-hero-scrim" aria-hidden="true" />
       <div className="fw-dash-hero-content">
         <div className="fw-dash-hero-left">
@@ -152,7 +165,7 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
           <div className="fw-dash-hero-location">
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
               <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
-              <circle cx="10" cy="8" r="2.2" fill="#0f2544" />
+              <circle cx="10" cy="8" r="2.2" fill="#0f172a" />
             </svg>
             <LocationLine area={area} homeArea={homeArea} here={Boolean(fromYou)} context="outlook" onBack={onBack} />
           </div>
@@ -251,10 +264,10 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
         <div>
           <dt>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M7 15.5h9.5a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 7.6 7.4a3.9 3.9 0 0 0-.6 8.1Z" fill="#5b9cf0" />
-              <circle cx="9.5" cy="18.5" r="1.15" fill="#2563eb" />
-              <circle cx="13" cy="20" r="1.15" fill="#2563eb" />
-              <circle cx="16.2" cy="18.5" r="1.15" fill="#2563eb" />
+              <path d="M7 15.5h9.5a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 7.6 7.4a3.9 3.9 0 0 0-.6 8.1Z" fill="#94a3b8" />
+              <circle cx="9.5" cy="18.5" r="1.15" fill="#0f766e" />
+              <circle cx="13" cy="20" r="1.15" fill="#0f766e" />
+              <circle cx="16.2" cy="18.5" r="1.15" fill="#0f766e" />
             </svg>
             <span>{t(isToday ? 'home.reading.rain' : 'home.reading.rainDay')}</span>
           </dt>
@@ -264,7 +277,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
         <div>
           <dt>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M12 3.5S6.5 9.8 6.5 14a5.5 5.5 0 0 0 11 0c0-4.2-5.5-10.5-5.5-10.5Z" fill="#2563eb" />
+              <path d="M12 3.5S6.5 9.8 6.5 14a5.5 5.5 0 0 0 11 0c0-4.2-5.5-10.5-5.5-10.5Z" fill="#0f766e" />
             </svg>
             <span>{t('home.reading.chance')}</span>
           </dt>
@@ -274,7 +287,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
         <div>
           <dt>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M4 9c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 14c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 19c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2" fill="none" stroke="#1d4ed8" strokeWidth="2.1" strokeLinecap="round" />
+              <path d="M4 9c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 14c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 19c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2" fill="none" stroke="#115e59" strokeWidth="2.1" strokeLinecap="round" />
             </svg>
             <span>{t('home.reading.stream')}</span>
           </dt>
@@ -304,9 +317,9 @@ function WeekStrip({ days, rainSeries, areaId, selected, onSelect }: {
       <div className="fw-section-head">
         <h2 id="home-week-title">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <rect x="2.5" y="3.5" width="15" height="14" rx="2.5" fill="none" stroke="#1b6ce8" strokeWidth="1.7" />
-            <path d="M6 2v3M14 2v3M2.5 8h15" stroke="#1b6ce8" strokeWidth="1.7" strokeLinecap="round" />
-            <path d="M6 11.5h2M10 11.5h2M14 11.5h.5M6 14.5h2M10 14.5h2" stroke="#1b6ce8" strokeWidth="1.8" strokeLinecap="round" />
+            <rect x="2.5" y="3.5" width="15" height="14" rx="2.5" fill="none" stroke="#0f766e" strokeWidth="1.7" />
+            <path d="M6 2v3M14 2v3M2.5 8h15" stroke="#0f766e" strokeWidth="1.7" strokeLinecap="round" />
+            <path d="M6 11.5h2M10 11.5h2M14 11.5h.5M6 14.5h2M10 14.5h2" stroke="#0f766e" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
           <span>{t('home.week')}</span>
         </h2>
@@ -370,7 +383,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
       <div className="fw-card-head">
         <h2 id="home-area-title">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#1b6ce8" />
+            <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#0f766e" />
             <circle cx="10" cy="8" r="2.2" fill="#ffffff" />
           </svg>
           <span>{t('home.areaDetails')}</span>
@@ -388,7 +401,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
           <div>
             <dt>
               <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#1b6ce8" />
+                <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#0f766e" />
                 <circle cx="10" cy="8" r="2.2" fill="#ffffff" />
               </svg>
               <span>{t('home.locationLabel')}</span>
@@ -399,7 +412,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
           <div>
             <dt>
               <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="M10 2.5S5 8.1 5 11.7a5 5 0 0 0 10 0C15 8.1 10 2.5 10 2.5Z" fill="#1b6ce8" />
+                <path d="M10 2.5S5 8.1 5 11.7a5 5 0 0 0 10 0C15 8.1 10 2.5 10 2.5Z" fill="#0f766e" />
               </svg>
               <span>{t('home.riskLevelLabel')}</span>
             </dt>
@@ -438,14 +451,14 @@ function SafetyResourcesCard({ areaId }: { areaId: string }) {
     if (id === 'shelter') {
       return (
         <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M4 13 14 4.8 24 13v10.2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V13Z" fill="#1b6ce8" />
+          <path d="M4 13 14 4.8 24 13v10.2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V13Z" fill="#0f766e" />
         </svg>
       )
     }
     if (id === 'safety') {
       return (
         <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M14 3.5 5.5 7.2v6.4c0 5.5 3.6 10.2 8.5 11.7 4.9-1.5 8.5-6.2 8.5-11.7V7.2L14 3.5Z" fill="#1b6ce8" />
+          <path d="M14 3.5 5.5 7.2v6.4c0 5.5 3.6 10.2 8.5 11.7 4.9-1.5 8.5-6.2 8.5-11.7V7.2L14 3.5Z" fill="#0f766e" />
           <path d="m10.5 14.3 2.4 2.4 4.8-5" fill="none" stroke="#ffffff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )
@@ -453,8 +466,8 @@ function SafetyResourcesCard({ areaId }: { areaId: string }) {
     if (id === 'help') {
       return (
         <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M8 18.5V13a6 6 0 1 1 12 0v5.5l2 2.2H6l2-2.2Z" fill="#1b6ce8" />
-          <path d="M11.6 22.5a2.6 2.6 0 0 0 4.8 0" fill="#1b6ce8" />
+          <path d="M8 18.5V13a6 6 0 1 1 12 0v5.5l2 2.2H6l2-2.2Z" fill="#0f766e" />
+          <path d="M11.6 22.5a2.6 2.6 0 0 0 4.8 0" fill="#0f766e" />
         </svg>
       )
     }
@@ -466,7 +479,7 @@ function SafetyResourcesCard({ areaId }: { areaId: string }) {
       <div className="fw-card-head">
         <h2 id="home-actions-title">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M10 2.4 4 5v4.6c0 4 2.6 7.4 6 8.5 3.4-1.1 6-4.5 6-8.5V5l-6-2.6Z" fill="#1b6ce8" />
+            <path d="M10 2.4 4 5v4.6c0 4 2.6 7.4 6 8.5 3.4-1.1 6-4.5 6-8.5V5l-6-2.6Z" fill="#0f766e" />
             <circle cx="10" cy="10" r="2.1" fill="#ffffff" />
           </svg>
           <span>{t('home.safetyResources')}</span>
@@ -518,7 +531,7 @@ function TechnicalSummaryCard({ area, now, peakChance, data, status }: {
       <div className="fw-card-head">
         <h2 id="home-tech-title">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M6.8 6 2.8 10l4 4M13.2 6l4 4-4 4M11.2 4.5 8.8 15.5" fill="none" stroke="#1b6ce8" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M6.8 6 2.8 10l4 4M13.2 6l4 4-4 4M11.2 4.5 8.8 15.5" fill="none" stroke="#0f766e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span>{t('tech.title')}</span>
         </h2>

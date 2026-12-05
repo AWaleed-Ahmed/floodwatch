@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import { api } from '../api/client'
+import { api, readCached } from '../api/client'
 import type { Area } from '../api/types'
 import { nearest, useUserLocation } from '../lib/location'
 
@@ -24,7 +24,8 @@ function save(id: string) {
   }
 }
 
-let store: Store = { areas: null, areaId: readSaved(), error: null, locatedAt: null }
+/* The sector list saved last time is shown at once; the fresh list replaces it when it arrives. */
+let store: Store = { areas: readCached<Area[]>('/areas')?.d ?? null, areaId: readSaved(), error: null, locatedAt: null }
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
@@ -65,7 +66,7 @@ export function useSelectedArea() {
   const location = useUserLocation()
 
   useEffect(() => {
-    if (!loading && !store.areas) void reloadAreas()
+    if (!loading) void reloadAreas()
   }, [])
 
   const checkedAt = location.status === 'ready' ? location.checkedAt : null

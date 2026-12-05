@@ -46,7 +46,7 @@ describe('AtlasHeader navigation', () => {
     expect(screen.getByRole('link', { name: 'Account' })).toBeTruthy()
   })
 
-  it('renders Stay Safe card, Call 1122 button, sector selector, and live header weather', async () => {
+  it('renders the Call 1122 button, sector selector, and live header weather', async () => {
     vi.spyOn(api, 'areas').mockResolvedValue([
       { id: 'i-9', name: 'I-9', latitude: 33.6575, longitude: 73.0556, riverName: 'Nullah Lai' },
       { id: 'f-10', name: 'F-10', latitude: 33.6941, longitude: 73.0123, riverName: 'Nullah Lai' },
@@ -58,7 +58,6 @@ describe('AtlasHeader navigation', () => {
 
     render(<MemoryRouter><AtlasHeader /></MemoryRouter>)
 
-    expect(screen.getByText('Stay Safe')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Call 1122' }).getAttribute('href')).toBe('tel:1122')
 
     const select = await screen.findByLabelText('Sector')
@@ -68,5 +67,24 @@ describe('AtlasHeader navigation', () => {
 
     fireEvent.change(select, { target: { value: 'f-10' } })
     expect((select as HTMLSelectElement).value).toBe('f-10')
+  })
+})
+
+describe('AtlasHeader top bar', () => {
+  it('links the FloodWatch wordmark home and has no Stay Safe card', () => {
+    render(<MemoryRouter><AtlasHeader /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'FloodWatch' }).getAttribute('href')).toBe('/')
+    expect(screen.queryByText('Stay Safe')).toBeNull()
+  })
+
+  it('opens and closes the page links on small screens with the menu button', () => {
+    render(<MemoryRouter><AtlasHeader /></MemoryRouter>)
+    const toggle = screen.getByRole('button', { name: 'Menu' })
+    expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByRole('navigation').getAttribute('data-open')).toBe('true')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
   })
 })
