@@ -30,6 +30,15 @@ function Action({ children }: { children: ReactNode }) {
   return <button type="submit" className="atlas-primary"><span>{children}</span><span className="atlas-primary-icon"><AtlasArrow /></span></button>
 }
 
+function ReliefIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m3 7 9-4 9 4v10l-9 4-9-4V7Z" />
+      <path d="m3 7 9 4 9-4m-9 4v10m-5-16 10 5" />
+    </svg>
+  )
+}
+
 export function ReliefPage() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
@@ -128,9 +137,12 @@ export function ReliefPage() {
 
   return (
     <div className="atlas-relief">
-      <header className="atlas-dashboard-heading">
-        <div><h1 className="atlas-dashboard-title">{t('nav.relief')}</h1><p className="atlas-alerts-intro">{t('relief.intro')}</p></div>
-        <button className="atlas-alert-link-button" type="button" disabled={locked} onClick={refresh}>{t('relief.refresh')}</button>
+      <header className="atlas-relief-hero">
+        <div className="atlas-relief-hero-copy">
+          <span className="atlas-relief-hero-icon"><ReliefIcon /></span>
+          <div><h1 id="relief-title">{t('nav.relief')}</h1><p>{t('relief.intro')}</p></div>
+        </div>
+        <button className="atlas-relief-refresh" type="button" disabled={locked} onClick={refresh}>{t('relief.refresh')} <AtlasArrow /></button>
       </header>
       <nav className="atlas-incident-toolbar atlas-relief-nav" aria-label={t('nav.relief')}>
         {fields.slice(0, 3).map((section) => <a key={section} href={'#relief-' + section}>{t('relief.' + section)}</a>)}
