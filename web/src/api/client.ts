@@ -13,10 +13,24 @@ export class ApiError extends Error {
 }
 
 /*
- * Public GET responses are kept in localStorage so a page can show the last known data at once,
- * on a slow line or with no connection at all. Signed-in data is never stored on the device.
+ * Persist only reference data. The API owns forecast freshness, shelter status can change,
+ * and shelter query strings may include the visitor's coordinates.
  */
 const CACHE_PREFIX = 'fw.api:'
+const CACHEABLE_PATHS = new Set(['/areas', '/support'])
+
+// Remove entries from builds that persisted every public GET, including coordinates.
+function purgeRetiredCacheEntries() {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(CACHE_PREFIX) && !CACHEABLE_PATHS.has(key.slice(CACHE_PREFIX.length))) {
+        localStorage.removeItem(key)
+      }
+    }
+  } catch { /* storage can be blocked */ }
+}
+purgeRetiredCacheEntries()
 /** A saved response this new is used as it is, without asking the server again. */
 const FRESH_MS = 60_000
 /** With an older saved copy, wait this long for the server before showing the copy instead. */
@@ -30,6 +44,7 @@ interface CacheEntry<T> {
 
 /** The saved copy of a public GET response, if there is one. */
 export function readCached<T>(path: string): CacheEntry<T> | null {
+  if (!CACHEABLE_PATHS.has(path)) return null
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + path)
     return raw ? (JSON.parse(raw) as CacheEntry<T>) : null
@@ -108,7 +123,7 @@ export async function request<T>(
     authenticated?: boolean
   } = {},
 ): Promise<T> {
-  if (method === 'GET' && !authenticated) return cachedGet<T>(path)
+  if (method === 'GET' && !authenticated && CACHEABLE_PATHS.has(path)) return cachedGet<T>(path)
   return send<T>(path, method, body, authenticated)
 }
 
