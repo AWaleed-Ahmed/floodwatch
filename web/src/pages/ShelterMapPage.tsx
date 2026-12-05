@@ -29,6 +29,27 @@ type Loaded = { key: string; shelters: Shelter[] } | { key: string; failed: true
 
 const pointKey = (point: Point) => point.lat.toFixed(4) + ',' + point.lon.toFixed(4)
 
+function ShelterIcon({ name }: { name: 'home' | 'school' | 'map' | 'list' | 'search' | 'info' }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    width: 20,
+    height: 20,
+    'aria-hidden': true as const,
+    focusable: false as const,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  }
+  if (name === 'home') return <svg {...common}><path d="m3 11 9-7 9 7v9H3v-9Z" /><path d="M9 20v-6h6v6" /></svg>
+  if (name === 'school') return <svg {...common}><path d="m3 9 9-5 9 5-9 5-9-5Z" /><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5M21 9v7" /></svg>
+  if (name === 'map') return <svg {...common}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" /><path d="M9 3v15m6-12v15" /></svg>
+  if (name === 'list') return <svg {...common}><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></svg>
+  if (name === 'search') return <svg {...common}><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+  return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+}
+
 function pinIcon(status: ShelterStatus, label = '', focused = false) {
   return L.divIcon({
     className: 'fw-pin-wrap',
@@ -76,9 +97,13 @@ function ShelterCard({ shelter, number, from, origin, areas, onShow, compact = f
   return (
     <article className="atlas-shelter-card" data-status={shelter.status}>
       <div className="atlas-shelter-card-head">
-        {number !== undefined && <span className="fw-pin" data-status={shelter.status} aria-hidden="true">{number}</span>}
-        <div>
-          <h3 dir="auto">{shelter.name}</h3>
+        {number !== undefined && <span className="fw-pin atlas-shelter-number" data-status={shelter.status} aria-hidden="true">{number}</span>}
+        <span className="atlas-shelter-thumb" aria-hidden="true"><ShelterIcon name="school" /></span>
+        <div className="atlas-shelter-card-main">
+          <div className="atlas-shelter-card-title">
+            <h3 dir="auto">{shelter.name}</h3>
+            {shortKm && <span className="atlas-shelter-distance"><bdi>{shortKm} km</bdi></span>}
+          </div>
           <p className="atlas-shelter-meta">
             {area && <span>{areaLabel(area, t)}</span>}
             {shortKm && <span>{t(from ? 'shelters.kmFromYou' : 'shelters.kmFromCentre', { km: shortKm })}</span>}
@@ -206,13 +231,13 @@ export function ShelterMapPage() {
   const fresh = loaded && loaded.key === key ? loaded : null
   const all = useMemo(() => (fresh && 'shelters' in fresh ? fresh.shelters : []), [fresh])
   const shown = useMemo(() => all.filter((shelter) => !openOnly || shelter.status === 'OPEN'), [all, openOnly])
-  const nearestShelters = shown.slice(0, NEAREST_COUNT)
   const search = query.trim().toLowerCase()
   const matches = useMemo(() => shown.filter((shelter) => {
     if (!search) return true
     const sector = areas.find((item) => item.id === shelter.areaId)
     return shelter.name.toLowerCase().includes(search) || Boolean(sector && areaLabel(sector, t).toLowerCase().includes(search))
   }), [shown, search, areas, t])
+  const nearestShelters = matches.slice(0, NEAREST_COUNT)
   const groups = useMemo(() => {
     const bySector = new Map<string, Shelter[]>()
     for (const shelter of matches) bySector.set(shelter.areaId, [...(bySector.get(shelter.areaId) ?? []), shelter])
@@ -238,16 +263,19 @@ export function ShelterMapPage() {
 
   return (
     <div className="atlas-shelters">
-      <header className="atlas-dashboard-heading">
-        <div>
-          <h1 className="atlas-dashboard-title">{t('shelters.title')}</h1>
-          <LocationLine area={area} homeArea={homeArea} here={Boolean(from)} context="shelters" onBack={() => homeArea && setAreaId(homeArea.id)} />
+      <section className="atlas-shelter-hero" aria-labelledby="shelter-page-title">
+        <div className="atlas-shelter-hero-copy">
+          <span className="atlas-shelter-hero-icon"><ShelterIcon name="home" /></span>
+          <div>
+            <h1 id="shelter-page-title">{t('shelters.title')}</h1>
+            <LocationLine area={area} homeArea={homeArea} here={Boolean(from)} context="shelters" onBack={() => homeArea && setAreaId(homeArea.id)} />
+          </div>
         </div>
         <AreaPicker areas={areas} areaId={areaId} onChange={(id) => {
           setFocusedId(null)
           setAreaId(id)
         }} />
-      </header>
+      </section>
 
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
       {!loading && !error && !area && <p>{t('risk.noAreas')}</p>}
@@ -262,19 +290,27 @@ export function ShelterMapPage() {
       {area && fresh && 'shelters' in fresh && (
         <>
           <div className="atlas-shelter-toolbar">
-            <div className="atlas-segmented" role="group" aria-label={t('shelters.view')}>
-              <button type="button" aria-pressed={mode === 'nearest'} onClick={() => switchMode('nearest')}>{t('shelters.nearest')}</button>
-              <button type="button" aria-pressed={mode === 'all'} onClick={() => switchMode('all')}>{t('shelters.allIslamabad', { count: all.length })}</button>
+            <div className="atlas-shelter-filters">
+              <div className="atlas-segmented" role="group" aria-label={t('shelters.view')}>
+                <button type="button" aria-pressed={mode === 'nearest'} onClick={() => switchMode('nearest')}><ShelterIcon name="map" />{t('shelters.nearest')}</button>
+                <button type="button" aria-pressed={mode === 'all'} onClick={() => switchMode('all')}>{t('shelters.allIslamabad', { count: all.length })}</button>
+              </div>
+              <label className="atlas-check">
+                <input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)} />
+                {t('shelters.openOnly', { count: openCount })}
+              </label>
             </div>
-            <label className="atlas-check">
-              <input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)} />
-              {t('shelters.openOnly', { count: openCount })}
+            <label className="atlas-shelter-search">
+              <ShelterIcon name="search" />
+              <span className="sr-only">{t('shelters.search')}</span>
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('shelters.searchHint')} />
             </label>
           </div>
 
           <div className="atlas-shelter-grid">
-            <section aria-labelledby="shelter-map-title" className="atlas-shelter-map-section">
-              <div className="atlas-shelter-map-heading">
+            <section aria-labelledby="shelter-map-title" className="atlas-shelter-map-section atlas-shelter-panel">
+              <div className="atlas-shelter-panel-heading">
+                <ShelterIcon name="map" />
                 <h2 id="shelter-map-title" ref={mapHeading} tabIndex={-1}>{t(mode === 'nearest' ? 'shelters.mapNearest' : 'shelters.mapAll')}</h2>
                 {focused && <button type="button" className="atlas-alert-link-button" onClick={() => setFocusedId(null)}>{t('shelters.showAllOnMap')}</button>}
               </div>
@@ -298,28 +334,27 @@ export function ShelterMapPage() {
               <Legend />
             </section>
 
-            <section aria-labelledby="shelter-list-title">
+            <section aria-labelledby="shelter-list-title" className="atlas-shelter-panel atlas-shelter-results">
+              <div className="atlas-shelter-panel-heading">
+                <ShelterIcon name="list" />
+                <h2 id="shelter-list-title">{mode === 'nearest' ? t(from ? 'shelters.closestToYou' : 'shelters.closestToCentre', { sector: areaLabel(area, t) }) : t('shelters.allTitle')}</h2>
+              </div>
               {mode === 'nearest' ? (
                 <>
-                  <h2 id="shelter-list-title">{t(from ? 'shelters.closestToYou' : 'shelters.closestToCentre', { sector: areaLabel(area, t) })}</h2>
-                  {!nearestShelters.length && <p>{t(openOnly ? 'shelters.noneOpen' : 'shelters.empty')}</p>}
+                  {!nearestShelters.length && <p className="atlas-shelter-empty">{t(search ? 'shelters.noResults' : openOnly ? 'shelters.noneOpen' : 'shelters.empty')}</p>}
                   <ol className="atlas-shelter-list">
                     {nearestShelters.map((shelter, index) => (
                       <li key={shelter.id}><ShelterCard shelter={shelter} number={index + 1} from={from} origin={origin} areas={areas} onShow={() => showOnMap(shelter)} /></li>
                     ))}
                   </ol>
-                  {shown.length > NEAREST_COUNT && (
-                    <button type="button" className="atlas-alert-link-button" onClick={() => switchMode('all')}>{t('shelters.seeAll', { count: all.length })}</button>
+                  {matches.length > NEAREST_COUNT && (
+                    <button type="button" className="atlas-alert-link-button atlas-shelter-see-all" onClick={() => switchMode('all')}>{t('shelters.seeAll', { count: matches.length })}</button>
                   )}
                 </>
               ) : (
                 <>
-                  <h2 id="shelter-list-title">{t('shelters.allTitle')}</h2>
-                  <label className="atlas-search">
-                    <span>{t('shelters.search')}</span>
-                    <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('shelters.searchHint')} />
-                  </label>
                   <p className="atlas-shelter-note" role="status">{t('shelters.showing', { count: matches.length })}</p>
+                  {!matches.length && <p className="atlas-shelter-empty">{t('shelters.noResults')}</p>}
                   {groups.map(([sectorId, items]) => {
                     const sector = areas.find((item) => item.id === sectorId)
                     return (
@@ -338,7 +373,7 @@ export function ShelterMapPage() {
             </section>
           </div>
 
-          <p className="atlas-shelter-note">{t('shelters.beforeTravel')}</p>
+          <p className="atlas-shelter-advisory"><ShelterIcon name="info" />{t('shelters.beforeTravel')}</p>
           <TechnicalDetails
             values={[
               ...(located ? [
