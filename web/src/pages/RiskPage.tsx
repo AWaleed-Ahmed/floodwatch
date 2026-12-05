@@ -12,6 +12,28 @@ import { useSelectedArea } from '../hooks/useSelectedArea'
 
 type Forecast = { days: RiskAssessment[] } | { failed: true }
 
+function RiskIcon({ name, className }: { name: 'shield' | 'rain' | 'flow' | 'baseline' | 'ratio' | 'info'; className?: string }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    width: 24,
+    height: 24,
+    'aria-hidden': true as const,
+    focusable: false as const,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className,
+  }
+
+  if (name === 'shield') return <svg {...common}><path d="M12 3 19 6v5.5c0 4.3-2.8 7.7-7 9.5-4.2-1.8-7-5.2-7-9.5V6l7-3Z" /><path d="M7.5 10.5c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0M7.5 14c1.3-1.4 2.7-1.4 4 0s2.7 1.4 4 0" /></svg>
+  if (name === 'rain') return <svg {...common}><path d="M7 15.5a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18 9a3.3 3.3 0 0 1-.5 6.5H7Z" /><path d="m9 18-1 2m5-2-1 2m5-2-1 2" /></svg>
+  if (name === 'flow' || name === 'baseline') return <svg {...common}><path d="M3 9c2.2-2.2 4.3-2.2 6.5 0s4.3 2.2 6.5 0 4.3-2.2 6.5 0M3 14c2.2-2.2 4.3-2.2 6.5 0s4.3 2.2 6.5 0 4.3-2.2 6.5 0M5 19h14" /></svg>
+  if (name === 'ratio') return <svg {...common}><path d="M3 7h18M12 7v13M6 7l-4 8h8L6 7Zm12 0-4 8h8l-4-8ZM8 20h8" /></svg>
+  return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+}
+
 function RiskForecast({ areaId, selectedDate, onSelectDate }: {
   areaId: string; selectedDate: string | null; onSelectDate: (date: string) => void
 }) {
@@ -55,15 +77,14 @@ function RiskForecast({ areaId, selectedDate, onSelectDate }: {
   const formatDate = (date: string) => dateFormat.format(new Date(date + 'T00:00:00Z'))
   const level = selected.level ?? 'unknown'
   const metrics = [
-    { key: 'rain', value: selected.rainMm, unit: 'mm' },
-    { key: 'discharge', value: selected.discharge, unit: 'm³/s' },
-    { key: 'baseline', value: selected.baseline, unit: 'm³/s' },
-    { key: 'ratio', value: selected.ratio, unit: '×' },
+    { key: 'rain', icon: 'rain' as const, value: selected.rainMm, unit: 'mm' },
+    { key: 'discharge', icon: 'flow' as const, value: selected.discharge, unit: 'm³/s' },
+    { key: 'baseline', icon: 'baseline' as const, value: selected.baseline, unit: 'm³/s' },
+    { key: 'ratio', icon: 'ratio' as const, value: selected.ratio, unit: '×' },
   ]
 
   return (
     <>
-      <h2 className="atlas-risk-week-title">{t('risk.week')}</h2>
       <ul aria-label={t('risk.week')} className="atlas-risk-week">
         {forecast.days.map((day) => (
           <li key={day.date}>
@@ -81,7 +102,7 @@ function RiskForecast({ areaId, selectedDate, onSelectDate }: {
       </ul>
       <section id="risk-detail" aria-labelledby="risk-day" className="atlas-risk-detail">
         <div className="atlas-risk-explanation" aria-live="polite">
-          <p className="atlas-eyebrow"><time dateTime={selected.date}>{formatDate(selected.date)}</time> · <bdi>PKT</bdi></p>
+          <p className="atlas-eyebrow"><RiskIcon name="shield" /><span><time dateTime={selected.date}>{formatDate(selected.date)}</time> · <bdi>PKT</bdi></span></p>
           <h2 id="risk-day">{t('risk.assessment')}</h2>
           <div className="atlas-risk-status">
             <strong className="atlas-risk-mark" data-level={selected.level ?? undefined}>{t(`risk.level.${level}`)}</strong>
@@ -94,9 +115,9 @@ function RiskForecast({ areaId, selectedDate, onSelectDate }: {
           {selected.dataStatus === 'SAMPLE' && <p className="atlas-risk-explanation-note">{t('risk.sampleHelp')}</p>}
         </div>
         <dl className="atlas-risk-metrics">
-          {metrics.map(({ key, value, unit }) => (
+          {metrics.map(({ key, icon, value, unit }) => (
             <div className="atlas-reading" key={key}>
-              <dt>{t(`risk.${key}`)}</dt>
+              <dt><RiskIcon name={icon} /><span>{t(`risk.${key}`)}</span></dt>
               <dd className={value === null ? 'atlas-reading-missing' : undefined}>
                 {value === null ? t('risk.unavailable') : <bdi dir="ltr">{numberFormat.format(value)} <small>{unit}</small></bdi>}
               </dd>
@@ -127,13 +148,16 @@ export function RiskPage() {
 
   return (
     <div className="atlas-risk-page">
-      <header className="atlas-dashboard-heading">
-        <div>
-          <h1 className="atlas-dashboard-title">{t('risk.title')}</h1>
-          {area && <p>{areaLabel(area, t)} · <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi></p>}
+      <section className="atlas-risk-hero" aria-labelledby="risk-title">
+        <div className="atlas-risk-hero-copy">
+          <span className="atlas-risk-hero-icon"><RiskIcon name="shield" /></span>
+          <div>
+            <h1 id="risk-title">{t('risk.title')}</h1>
+            {area && <p>{areaLabel(area, t)} · <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi></p>}
+          </div>
         </div>
         <AreaPicker areas={areas} areaId={areaId} onChange={select} />
-      </header>
+      </section>
       {loading && <p role="status" className="atlas-risk-loading">{t('common.loading')}</p>}
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
       {!loading && !error && areas.length === 0 && <p className="mt-6 text-ink-600">{t('risk.noAreas')}</p>}
@@ -143,7 +167,7 @@ export function RiskPage() {
         }} />
       )}
       <aside className="atlas-risk-guidance">
-        <p>{t('common.disclaimer')}</p>
+        <p><RiskIcon name="info" />{t('common.disclaimer')}</p>
         <div className="atlas-risk-actions">
           <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer" className="atlas-auth-text-link">{t('risk.bulletins')} <AtlasArrow diagonal /></a>
           {area && <Link to={'/alerts?' + new URLSearchParams({ area: area.id })} className="atlas-auth-text-link">{t('alerts.follow')} <AtlasArrow /></Link>}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { TopographyProjection, TopographyPulse } from './Component/Topography'
 import RippleMarkers, { type RippleMarkersHandle } from './RippleMarkers'
+import { slowNetwork } from '../lib/network'
 import { whenIdle } from './whenIdle.ts'
 
 /** The WebGL terrain is the heaviest part of the page, so its code loads in a separate chunk. */
@@ -29,7 +30,8 @@ export default function Background({ children }: BackgroundProps) {
     [],
   )
 
-  useEffect(() => whenIdle(() => setShowTerrain(true), 1200), [])
+  /* On 2G or with data saver the terrain (15 KB of code plus GPU work) is skipped; the gradient stays. */
+  useEffect(() => (slowNetwork() ? undefined : whenIdle(() => setShowTerrain(true), 1200)), [])
 
   return (
     <section className="relative isolate min-h-svh overflow-hidden bg-[linear-gradient(180deg,var(--color-paper)_0%,var(--color-ink-50)_30%,var(--color-ink-100)_50%,var(--color-ink-200)_68%,var(--color-ink-400)_86%,var(--color-ink-600)_100%)]">

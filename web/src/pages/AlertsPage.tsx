@@ -6,7 +6,7 @@ import { areaLabel } from '../api/areaLabel'
 import { useAuth } from '../api/session'
 import type { FloodAlert, RiskLevel, Subscription } from '../api/types'
 import { AreaPicker, SelectChevron } from '../components/AreaPicker'
-import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
+import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import type { AlertNotificationSettings } from '../hooks/useAlertNotifications'
@@ -17,6 +17,30 @@ const maxReadAlerts = 350
 
 type Collection<T> = { items: T[] | null; failed: boolean }
 const initial = { items: null, failed: false }
+
+function AlertIcon({ name }: { name: 'bell' | 'pin' | 'mail' | 'refresh' | 'warning' | 'info' | 'check' | 'trash' | 'shield' }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    width: 22,
+    height: 22,
+    'aria-hidden': true as const,
+    focusable: false as const,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  }
+  if (name === 'bell') return <svg {...common}><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0" /></svg>
+  if (name === 'pin') return <svg {...common}><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.2" /></svg>
+  if (name === 'mail') return <svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+  if (name === 'refresh') return <svg {...common}><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9a7 7 0 0 1 11.6-2.2L20 12M4 12l2.9 5.2A7 7 0 0 0 18.5 15" /></svg>
+  if (name === 'warning') return <svg {...common}><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5m0 3h.01" /></svg>
+  if (name === 'info') return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+  if (name === 'check') return <svg {...common}><path d="m5 12 4.5 4.5L19 7" /></svg>
+  if (name === 'trash') return <svg {...common}><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
+  return <svg {...common}><path d="M12 3 19 6v5.5c0 4.3-2.8 7.7-7 9.5-4.2-1.8-7-5.2-7-9.5V6l7-3Z" /><path d="m8.5 12 2.3 2.3 4.8-5" /></svg>
+}
 
 function loadReadAlerts(key: string): string[] {
   try {
@@ -142,18 +166,27 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
 
   return (
     <div className="atlas-alerts">
-      <header className="atlas-dashboard-heading">
-        <div>
-          <h1 className="atlas-dashboard-title">{t('nav.alerts')}</h1>
-          <p className="atlas-alerts-intro">{t('alerts.intro')}</p>
+      <header className="atlas-alert-hero">
+        <div className="atlas-alert-hero-copy">
+          <span className="atlas-alert-hero-icon"><AlertIcon name="bell" /></span>
+          <div>
+            <h1 id="alerts-title">{t('nav.alerts')}</h1>
+            <p>{t('alerts.intro')}</p>
+          </div>
         </div>
-        <Link to={areaId ? '/risk?' + new URLSearchParams({ area: areaId }) : '/risk'} className="atlas-auth-text-link">{t('alerts.riskLink')} <AtlasArrow /></Link>
+        <Link to={areaId ? '/risk?' + new URLSearchParams({ area: areaId }) : '/risk'} className="atlas-alert-risk-link">{t('alerts.riskLink')} <AtlasArrow /></Link>
       </header>
 
       <div className="atlas-alert-grid">
         <section className="atlas-alert-subscriptions" aria-labelledby="subscriptions-title">
-          <h2 id="subscriptions-title">{t('alerts.subscriptions')}</h2>
-          <p>{t('alerts.subscriptionHelp')}</p>
+          <div className="atlas-alert-section-heading">
+            <span className="atlas-alert-section-icon"><AlertIcon name="pin" /></span>
+            <div>
+              <h2 id="subscriptions-title">{t('alerts.subscriptions')}</h2>
+              <p>{t('alerts.subscriptionHelp')}</p>
+            </div>
+            {!!subscriptions.items?.length && <a className="atlas-alert-manage" href="#alert-subscriptions-list">{t('alerts.manage')} <AtlasArrow /></a>}
+          </div>
           {areasError && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
           {!areasLoading && !areasError && areas.length === 0 && <p>{t('risk.noAreas')}</p>}
           <form className="atlas-alert-form" onSubmit={save} aria-busy={pending === 'save'}>
@@ -188,15 +221,18 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
           {!subscriptions.items && !subscriptions.failed && <p role="status" className="atlas-alert-empty">{t('common.loading')}</p>}
           {subscriptions.items && subscriptions.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noSubscriptions')}</p>}
           {!!subscriptions.items?.length && (
-            <ul className="atlas-alert-list">
+            <ul className="atlas-alert-list" id="alert-subscriptions-list">
               {subscriptions.items.map((item) => (
                 <li key={item.id}>
-                  <div>
-                    <bdi>{areaName(item.areaId)}</bdi>
-                    <small>{t('alerts.thresholdLabel', { level: t('risk.level.' + item.minLevel) })}</small>
+                  <div className="atlas-alert-subscription">
+                    <span className="atlas-alert-subscription-icon"><AlertIcon name="check" /></span>
+                    <div>
+                      <bdi>{areaName(item.areaId)}</bdi>
+                      <small>{t('alerts.thresholdLabel', { level: t('risk.level.' + item.minLevel) })}</small>
+                    </div>
                   </div>
-                  <button type="button" className="atlas-alert-link-button" disabled={pending !== null} aria-label={t('alerts.unfollowArea', { area: areaName(item.areaId) })} onClick={() => void remove(item)}>
-                    {t(pending === item.id ? 'alerts.removing' : 'alerts.unfollow')}
+                  <button type="button" className="atlas-alert-remove" disabled={pending !== null} aria-label={t('alerts.unfollowArea', { area: areaName(item.areaId) })} onClick={() => void remove(item)}>
+                    {pending === item.id ? t('alerts.removing') : <AlertIcon name="trash" />}
                   </button>
                 </li>
               ))}
@@ -206,10 +242,17 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
 
         <section className="atlas-alert-inbox" aria-labelledby="inbox-title">
           <div className="atlas-alert-inbox-heading">
-            <h2 id="inbox-title">{t('alerts.inbox')}</h2>
-            <button type="button" className="atlas-alert-link-button" onClick={() => setInboxAttempt((value) => value + 1)}>{t('alerts.refresh')}</button>
+            <div className="atlas-alert-section-heading">
+              <span className="atlas-alert-section-icon"><AlertIcon name="mail" /></span>
+              <div>
+                <h2 id="inbox-title">{t('alerts.inbox')}</h2>
+                <p>{t('alerts.inboxHelp')}</p>
+              </div>
+            </div>
+            <button type="button" className="atlas-alert-refresh" onClick={() => setInboxAttempt((value) => value + 1)}>
+              <AlertIcon name="refresh" />{t('alerts.refresh')}
+            </button>
           </div>
-          <p>{t('alerts.inboxHelp')}</p>
           {!!inbox.items?.length && <p role="status" className="atlas-alert-unread-count">{t('alerts.unreadCount', { count: unreadCount })}</p>}
           <div className="atlas-alert-notifications">
             <p>{t('alerts.notificationHelp')}</p>
@@ -229,31 +272,42 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
             <ol className="atlas-alert-feed">
               {inbox.items.map((alert) => (
                 <li key={alert.id}>
-                  <div className="atlas-alert-item-meta">
-                    <strong><bdi>{areaName(alert.areaId)}</bdi></strong>
-                    <span className="atlas-risk-mark" data-level={alert.level}>{t('risk.level.' + alert.level)}</span>
-                    <time dateTime={alert.createdAt}>{dateFormat.format(new Date(alert.createdAt))} · <bdi>PKT</bdi></time>
-                    {!readIds.has(alert.id) && <span className="atlas-alert-unread">{t('alerts.unread')}</span>}
+                  <div className="atlas-alert-feed-row">
+                    <span className="atlas-alert-feed-icon" data-level={alert.level}>
+                      <AlertIcon name={alert.level === 'HIGH' ? 'warning' : alert.level === 'MEDIUM' ? 'info' : 'check'} />
+                    </span>
+                    <div className="atlas-alert-feed-content">
+                      <div className="atlas-alert-item-meta">
+                        <strong><bdi>{areaName(alert.areaId)}</bdi></strong>
+                        <span className="atlas-risk-mark" data-level={alert.level}>{t('risk.level.' + alert.level)}</span>
+                        <time dateTime={alert.createdAt}>{dateFormat.format(new Date(alert.createdAt))} · <bdi>PKT</bdi></time>
+                        {!readIds.has(alert.id) && <span className="atlas-alert-unread">{t('alerts.unread')}</span>}
+                      </div>
+                      {alert.demo && <p className="atlas-alert-demo">{t('alerts.demo')}</p>}
+                      <p lang="en" dir="ltr">{alert.message}</p>
+                      {alert.reason && alert.reason !== alert.message && (
+                        <details><summary>{t('alerts.why')}</summary><p lang="en" dir="ltr">{alert.reason}</p></details>
+                      )}
+                      <button type="button" className="atlas-alert-link-button atlas-alert-read-action" onClick={() => toggleRead(alert.id)}>
+                        {t(readIds.has(alert.id) ? 'alerts.markUnread' : 'alerts.markRead')}
+                      </button>
+                    </div>
                   </div>
-                  {alert.demo && <p className="atlas-alert-demo">{t('alerts.demo')}</p>}
-                  <p lang="en" dir="ltr">{alert.message}</p>
-                  {alert.reason && alert.reason !== alert.message && (
-                    <details><summary>{t('alerts.why')}</summary><p lang="en" dir="ltr">{alert.reason}</p></details>
-                  )}
-                  <button type="button" className="atlas-alert-link-button atlas-alert-read-action" onClick={() => toggleRead(alert.id)}>
-                    {t(readIds.has(alert.id) ? 'alerts.markUnread' : 'alerts.markRead')}
-                  </button>
                 </li>
               ))}
             </ol>
           )}
         </section>
       </div>
-      <p className="atlas-dashboard-disclaimer">{t('common.disclaimer')}</p>
-      <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer" className="atlas-auth-text-link">
-        {t('risk.bulletins')} <AtlasArrow diagonal />
-      </a>
-      <SafetyLinks />
+      <aside className="atlas-alert-safety-note">
+        <AlertIcon name="shield" />
+        <p>{t('alerts.safetyReminder')}</p>
+        <div>
+          <Link to="/safety">{t('alerts.learnMore')} <AtlasArrow /></Link>
+          <a href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer">{t('risk.bulletins')} <AtlasArrow diagonal /></a>
+        </div>
+      </aside>
+      <p className="atlas-alert-disclaimer">{t('common.disclaimer')}</p>
     </div>
   )
 }

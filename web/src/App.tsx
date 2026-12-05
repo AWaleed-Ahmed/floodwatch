@@ -13,7 +13,9 @@ import HelpLine from './Landing/HelpLine'
 import Hero from './Landing/Hero'
 import PageTransition from './components/PageTransition'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
-import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters } from './pageLoaders'
+import { whenIdle } from './Landing/whenIdle'
+import { slowNetwork } from './lib/network'
+import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, prefetchPage } from './pageLoaders'
 
 /** Each page loads in its own chunk, so the landing page never downloads the chart or map libraries. */
 const DashboardPage = lazy(() => loadDashboard().then((m) => ({ default: m.DashboardPage })))
@@ -55,6 +57,9 @@ export default function App() {
     else window.scrollTo(0, 0)
     document.getElementById('atlas-main')?.focus({ preventScroll: true })
   }, [pathname, navigationType, displayedLocation.hash])
+
+  /* Most visitors go to the dashboard next: on a good connection its code is fetched once the browser is idle. */
+  useEffect(() => (slowNetwork() ? undefined : whenIdle(() => void prefetchPage('/dashboard'), 4000)), [])
 
   const { session } = useAuth()
   const notifications = useAlertNotifications()

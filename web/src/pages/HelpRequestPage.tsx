@@ -25,7 +25,7 @@ function Pin({ point, choose }: { point: Point | null; choose: (point: Point) =>
   useEffect(() => {
     if (point && !map.getBounds().contains(point)) map.setView(point, 12)
   }, [point, map])
-  return point && <CircleMarker center={point} radius={9} pathOptions={{ color: '#155574', fillOpacity: 0.9 }} />
+  return point && <CircleMarker center={point} radius={9} pathOptions={{ color: '#0f766e', fillOpacity: 0.9 }} />
 }
 
 export function HelpRequestPage() {
