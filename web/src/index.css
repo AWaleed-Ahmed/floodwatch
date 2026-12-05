@@ -245,7 +245,7 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-footer a { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
 .atlas-footer .atlas-emergency { color: var(--atlas-blue); font-weight: 700; }
 
-.atlas-dashboard-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 18px; border-block: 1px solid var(--atlas-strong); padding-block: clamp(18px, 3vw, 32px); }
+.atlas-dashboard-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 18px; border-block-end: 1px solid var(--atlas-strong); padding-block: clamp(6px, 1vw, 12px) clamp(18px, 3vw, 32px); }
 .atlas-dashboard-heading p + p { color: var(--atlas-muted); }
 .atlas-dashboard-heading .atlas-area-control { width: min(100%, 15rem); }
 .atlas-summary { border-block-end: 1px solid var(--atlas-strong); }
@@ -1667,3 +1667,8 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 /* ---------- Quieter surfaces: no decorative waves, coloured glows or lifting cards ---------- */
 .fw-outlook-wave, .fw-day-wave { display: none; }
 .fw-status-circle { box-shadow: none !important; }
+
+/* ---------- Smaller type on the inner pages (the dashboard keeps its own sizes) ---------- */
+.atlas-route-scene > :not(.fw-dashboard) { font-size: .9375rem; }
+.atlas-site .atlas-route-scene > :not(.fw-dashboard) :is(h1, .atlas-dashboard-title) { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
+.atlas-site .atlas-route-scene > :not(.fw-dashboard) h2 { font-size: 1.25rem; }
