@@ -100,10 +100,7 @@ function ShelterCard({ shelter, number, from, origin, areas, onShow, compact = f
         {number !== undefined && <span className="fw-pin atlas-shelter-number" data-status={shelter.status} aria-hidden="true">{number}</span>}
         <span className="atlas-shelter-thumb" aria-hidden="true"><ShelterIcon name="school" /></span>
         <div className="atlas-shelter-card-main">
-          <div className="atlas-shelter-card-title">
-            <h3 dir="auto">{shelter.name}</h3>
-            {shortKm && <span className="atlas-shelter-distance"><bdi>{shortKm} km</bdi></span>}
-          </div>
+          <h3 dir="auto">{shelter.name}</h3>
           <p className="atlas-shelter-meta">
             {area && <span>{areaLabel(area, t)}</span>}
             {shortKm && <span>{t(from ? 'shelters.kmFromYou' : 'shelters.kmFromCentre', { km: shortKm })}</span>}
