@@ -18,13 +18,18 @@ function serviceWorker(): Plugin {
     apply: 'build',
     writeBundle(options, bundle) {
       const dir = options.dir ?? 'dist'
+      const alerts = readFileSync(join(import.meta.dirname, 'public/alerts-worker.js'), 'utf8')
+      // The class gate must handle every navigation; keep only notification clicks.
+      if (process.env.VITE_CLASS_DEMO === 'true') {
+        writeFileSync(join(dir, 'sw.js'), alerts)
+        return
+      }
       const html = bundle['index.html']
       const source = html && html.type === 'asset' ? String(html.source) : ''
       const linked = [...source.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)].map((match) => '/' + match[1])
       const precache = ['/', ...new Set(linked)]
       const version = createHash('sha256').update(Object.keys(bundle).sort().join('\n')).digest('hex').slice(0, 12)
       const worker = readFileSync(join(import.meta.dirname, 'sw/sw.js'), 'utf8')
-      const alerts = readFileSync(join(import.meta.dirname, 'public/alerts-worker.js'), 'utf8')
       writeFileSync(
         join(dir, 'sw.js'),
         `const VERSION = ${JSON.stringify(version)}\nconst PRECACHE = ${JSON.stringify(precache)}\n\n${worker}\n${alerts}`,

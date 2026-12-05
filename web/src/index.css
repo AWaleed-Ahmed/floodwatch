@@ -697,9 +697,6 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-shelter-thumb svg { width: 38px; height: 38px; }
 .atlas-shelter-number { position: absolute; inset-block-start: -4px; inset-inline-start: -4px; z-index: 1; }
 .atlas-shelter-card-main { min-width: 0; }
-.atlas-shelter-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.atlas-shelter-card-title h3 { min-width: 0; }
-.atlas-shelter-distance { flex: none; padding: 4px 8px; border-radius: 10px; background: #e8f0ff; color: var(--atlas-map-ink); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .atlas-shelter-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--atlas-muted); font-size: .83rem; margin-block-start: 3px; }
 .atlas-shelter-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-block: 8px 4px; }
 .atlas-shelter-when { color: var(--atlas-muted); font-size: .78rem; }
