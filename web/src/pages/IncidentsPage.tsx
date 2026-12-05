@@ -11,6 +11,15 @@ import { Banner } from '../components/Banner'
 const statuses: IncidentStatus[] = ['OPEN', 'ASSIGNED', 'RESOLVED']
 const incidentTypes: IncidentType[] = ['FLOODED_ROAD', 'RESCUE_NEEDED', 'SHELTER_FULL', 'OTHER']
 
+function IncidentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="m12 3 9 17H3l9-17Z" />
+      <path d="M12 9v5m0 3h.01" />
+    </svg>
+  )
+}
+
 function IncidentSupplies({ incidentId }: { incidentId: string }) {
   const { t, i18n } = useTranslation()
   const [data, setData] = useState<{ allocations: Allocation[]; supplies: Supply[] } | null>(null)
@@ -255,12 +264,15 @@ export function IncidentsPage() {
 
   return (
     <div className="atlas-incidents">
-      <header className="atlas-dashboard-heading">
-        <div>
-          <h1 className="atlas-dashboard-title">{t('nav.incidents')}</h1>
-          <p className="atlas-alerts-intro">{t('incidents.intro')}</p>
+      <header className="atlas-incident-hero">
+        <div className="atlas-incident-hero-copy">
+          <span className="atlas-incident-hero-icon"><IncidentIcon /></span>
+          <div>
+            <h1 id="incidents-title">{t('nav.incidents')}</h1>
+            <p>{t('incidents.intro')}</p>
+          </div>
         </div>
-        {canWrite && <button type="button" className="atlas-incident-secondary" onClick={() => setReportOpen(!reportOpen)} aria-expanded={reportOpen} aria-controls="incident-report">
+        {canWrite && <button type="button" className="atlas-incident-new-report" onClick={() => setReportOpen(!reportOpen)} aria-expanded={reportOpen} aria-controls="incident-report">
           {t(reportOpen ? 'incidents.closeReport' : 'incidents.newReport')} <AtlasArrow />
         </button>}
       </header>
