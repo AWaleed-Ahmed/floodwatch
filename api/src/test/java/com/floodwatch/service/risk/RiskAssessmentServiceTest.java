@@ -214,6 +214,11 @@ class RiskAssessmentServiceTest {
         assertTrue(risk.disclaimer().contains("not locally calibrated"));
     }
 
+    /**
+     * Uses river flow and a historical baseline for a verified experimental area.
+     */
+
+
     @Test
     void verifiedExperimentalAreaUsesRiverFlowAndHistoricalBaseline() {
         Area area = new Area(AREA_ID, "Town I", 34.0, 71.5, "GloFAS modeled channel", "Peshawar", true, null, true);
@@ -233,6 +238,11 @@ class RiskAssessmentServiceTest {
         assertTrue(risk.reason().startsWith("River flow is 2.3× the normal monsoon level."));
         assertTrue(risk.disclaimer().contains("not locally calibrated"));
     }
+
+    /**
+     * Allows heavy rainfall to raise medium risk without verified river flow.
+     */
+
 
     @Test
     void experimentalAreaCanRaiseMediumRiskFromHeavyRainWithoutRiverFlow() {

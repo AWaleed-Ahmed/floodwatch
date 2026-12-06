@@ -40,7 +40,10 @@ public class OpenMeteoFloodAdapter implements RiverDataProvider {
 
     static final String SOURCE = "Open-Meteo Flood API (GloFAS)";
     static final String UNIT = "m³/s";
-    // Include an extra UTC day so the seven-day Pakistan-time view stays complete across UTC midnight.
+
+    /** Includes an extra UTC day so seven Pakistan-time forecast days stay complete around UTC midnight. */
+
+
     private static final String QUERY = "&daily=river_discharge&forecast_days=8";
 
     private final RestClient http;

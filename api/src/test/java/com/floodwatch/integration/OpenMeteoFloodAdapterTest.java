@@ -27,6 +27,13 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 
+/**
+ * Verifies forecast adapter requests and responses without network access.
+ *
+ * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
+ */
+
+
 class OpenMeteoFloodAdapterTest {
 
 
@@ -37,6 +44,11 @@ class OpenMeteoFloodAdapterTest {
     private OpenMeteoFloodAdapter adapter;
     private AppProperties props;
     private MutableClock clock;
+
+    /**
+     * Initializes the mocked API client and forecast adapter.
+     */
+
 
     @BeforeEach
     void setUp() {
@@ -56,6 +68,11 @@ class OpenMeteoFloodAdapterTest {
         adapter = new OpenMeteoFloodAdapter(client, JsonMapper.builder().build(), new JsonValidator(clock), clock, props);
     }
 
+    /**
+     * Confirms the seven-day local forecast requests eight UTC days.
+     */
+
+
     @Test
     void requestsEightUtcDaysForSevenPakistanTimeRiskDays() {
         server.expect(requestTo(Matchers.allOf(
@@ -74,6 +91,11 @@ class OpenMeteoFloodAdapterTest {
         assertEquals(2, series.points().size());
         assertEquals(12.5, series.points().get(0).value());
     }
+
+    /**
+     * Confirms unverified area flow is neither requested nor served from cache.
+     */
+
 
     @Test
     void cachingProxyDoesNotRequestOrServeUnverifiedRiverFlow() {

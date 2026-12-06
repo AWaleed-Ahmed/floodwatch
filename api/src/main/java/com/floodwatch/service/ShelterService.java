@@ -101,6 +101,8 @@ public class ShelterService {
      * @param city      optional city name
      * @return matching shelters, sorted by distance when a reference point is known
      */
+
+
     public List<Shelter> sheltersFor
     (
         String areaId,
@@ -127,7 +129,20 @@ public class ShelterService {
                 .toList();
     }
 
-    private boolean cityMatches(Area area, String selectedCity) {
+    /**
+     * Checks whether an area's city matches the city selected by the user.
+     *
+     * @param area the shelter's area, or null when it is unavailable
+     * @param selectedCity selected city name
+     * @return true when the area belongs to the selected city
+     */
+
+
+    private boolean cityMatches
+    (
+        Area area,
+        String selectedCity
+    ) {
         String shelterCity = area == null || area.city() == null || area.city().isBlank()
                 ? "Islamabad"
                 : area.city();

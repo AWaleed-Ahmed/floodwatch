@@ -38,7 +38,10 @@ public class OpenMeteoWeatherAdapter implements WeatherDataProvider {
 
 
     static final String SOURCE = "Open-Meteo Forecast API";
-    // Include an extra UTC day so the seven-day Pakistan-time view stays complete across UTC midnight.
+
+    /** Includes an extra UTC day so seven Pakistan-time forecast days stay complete around UTC midnight. */
+
+
     private static final String QUERY = "&hourly=precipitation,precipitation_probability,temperature_2m,weather_code&forecast_days=8&timezone=GMT";
 
     private final RestClient http;

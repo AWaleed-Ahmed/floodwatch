@@ -37,7 +37,10 @@ public record Area
     Double riverFlowLatitude, Double riverFlowLongitude
 ) {
 
+
     /** Keeps the previous complete constructor shape for records without a separate GloFAS cell. */
+
+
     public Area(
         String id, String name,
         double latitude, double longitude,
@@ -53,6 +56,8 @@ public record Area
     /**
      * Keeps the earlier constructor shape for records without a river-mapping override.
      */
+
+
     public Area(
         String id, String name,
         double latitude, double longitude,
@@ -63,7 +68,6 @@ public record Area
         this(id, name, latitude, longitude, riverName, city, experimental,
                 highSusceptibilitySharePct, null, null, null);
     }
-
 
     /**
      * Creates a standard area without pilot metadata.
@@ -111,6 +115,8 @@ public record Area
      *
      * @return true only when the river mapping is explicitly verified or belongs to a legacy non-experimental area
      */
+
+
     public boolean hasVerifiedRiverFlow() {
         return riverFlowVerified != null ? riverFlowVerified : !Boolean.TRUE.equals(experimental);
     }
