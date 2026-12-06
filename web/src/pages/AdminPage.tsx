@@ -37,6 +37,16 @@ function Action({ children }: { children: ReactNode }) {
   return <button type="submit" className="atlas-primary"><span>{children}</span><span className="atlas-primary-icon"><AtlasArrow /></span></button>
 }
 
+function AdminIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3v2m0 14v2M3 12h2m14 0h2m-15.4-6.4 1.4 1.4m10 10 1.4 1.4m0-12.8L17 7m-10 10-1.4 1.4" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
+    </svg>
+  )
+}
+
 function DeleteControl({ locked, action }: { locked: boolean; action: () => void }) {
   const { t } = useTranslation()
   return (
@@ -166,11 +176,14 @@ export function AdminPage() {
 
   return (
     <div className="atlas-admin atlas-relief">
-      <header className="atlas-dashboard-heading">
-        <div><h1 className="atlas-dashboard-title">{t('nav.admin')}</h1><p className="atlas-alerts-intro">{t('admin.intro')}</p></div>
-        <button type="button" className="atlas-alert-link-button" disabled={locked} onClick={refresh}>{t('admin.refresh')}</button>
+      <header className="atlas-admin-hero">
+        <div className="atlas-admin-hero-copy">
+          <span className="atlas-admin-hero-icon"><AdminIcon /></span>
+          <div><h1 id="admin-title">{t('nav.admin')}</h1><p>{t('admin.intro')}</p></div>
+        </div>
+        <button type="button" className="atlas-admin-refresh" disabled={locked} onClick={refresh}>{t('admin.refresh')} <AtlasArrow /></button>
       </header>
-      <div className="atlas-incident-toolbar">
+      <div className="atlas-incident-toolbar atlas-admin-tabs">
         <div className="atlas-incident-filters" role="group" aria-label={t('admin.sections')}>
           {sections.map((item) => <button type="button" key={item} aria-pressed={item === section} disabled={busy} onClick={() => {
             setNotice(null)
