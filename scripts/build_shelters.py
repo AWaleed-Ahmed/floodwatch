@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Builds data/shelters.json from the government model schools and colleges that OpenStreetMap lists in Islamabad.
+"""Builds data/shelters.json from mapped school locations.
 
 Usage (from the repository root):
     python3 scripts/build_shelters.py            # asks the Overpass API
     python3 scripts/build_shelters.py osm.json   # uses saved Overpass answers (one or more files)
 
 Keeps Federal Government, Islamabad Model and CDA model schools and colleges that lie within 2.5 km of one of the sectors in
-data/areas.json, removes duplicate entries of the same building, and tidies a few spelling mistakes in the names.
-Every shelter starts as UNCONFIRMED: staff set the real status on the Admin page. Data © OpenStreetMap
+data/areas.json. It also merges the reviewed city-shelter-candidates.json list and tidies a few spelling mistakes in the names.
+Every entry starts as UNCONFIRMED. Data © OpenStreetMap
 contributors (ODbL).
 """
 
@@ -157,10 +157,17 @@ def main():
             "sample": False,
             "statusUpdatedAt": None,
         })
+    candidate_file = ROOT / "data" / "city-shelter-candidates.json"
+    if candidate_file.exists():
+        known_ids = {shelter["id"] for shelter in shelters}
+        for shelter in json.loads(candidate_file.read_text(encoding="utf-8")):
+            if shelter["id"] not in known_ids:
+                shelters.append(shelter)
+                known_ids.add(shelter["id"])
     shelters.sort(key=lambda s: (s["areaId"], s["name"]))
     lines = ",\n".join("  " + json.dumps(s, ensure_ascii=False) for s in shelters)
     (ROOT / "data" / "shelters.json").write_text("[\n" + lines + "\n]\n")
-    print(f"{len(shelters)} shelters in {len({s['areaId'] for s in shelters})} sectors")
+    print(f"{len(shelters)} shelter locations in {len({s['areaId'] for s in shelters})} areas")
 
 
 if __name__ == "__main__":

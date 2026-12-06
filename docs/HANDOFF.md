@@ -85,7 +85,7 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 | #2 | Shared error format, validation, 64 KB request limit, injectable `Clock`, a test profile that never touches Supabase |
 | #3 | Login and roles: seeded BCrypt accounts, tokens (8 h), `@RequiresRole`, a 429 after 5 failed logins, the same 401 for an unknown user or a wrong password |
 | #5 | `docs/CONTEXT_AND_PLAN.md`, the theming context for the designer |
-| #6 | Risk levels: monsoon baseline (median of the last 5 complete Jul–Sep seasons, cached for 30 days), the rule chain, PKT day boundaries, and "never guess on sample or unavailable data" (replaced #4) |
+| #6 | Risk levels: monsoon baseline (median of positive flow from the last 5 complete Jul–Sep seasons, cached for 30 days), the rule chain, PKT day boundaries, and "never guess on sample or unavailable data" (replaced #4) |
 | #7 | Alerts: subscriptions, a 15-minute scheduler with a 6 h cooldown and immediate escalation, DEMO alerts (1 per area per minute), 30-day retention, Observer listeners |
 | #8 | Incidents: Builder, teams, the Open → Assigned → Resolved state machine, admin-only false-alarm resolve, optimistic locking (409), append-only history, the listener hook |
 | #9 | Relief: supplies, allocations (reserve, deliver, release on resolve), atomic stock checks, undo of a half-finished write, a repair job for stuck reservations, phone privacy |
@@ -199,3 +199,9 @@ Branch `optimization`, pushed to `origin` and **not merged into `main` yet**: op
 - **First visit is still large:** about 125 KB of gzipped JavaScript, mostly React, which is about 50 s at 20 kbps. The loading screen covers that wait. Swapping React for Preact was considered but not tried.
 - **Old folder:** the old `frontend/` folder (build output and `node_modules` only) was deleted. `frontend/` and `.claude/` are in `.gitignore`.
 - **Not re-checked in this pass:** the Risk, Alerts, Incidents, Relief, Admin, Help Request and Login pages were built in later PRs. This branch only recoloured them, so the frontend row in section 1 and the frontend list in section 6 are out of date.
+
+## 10. City and area selectors
+
+The area seed contains 512 named areas: 42 Islamabad sectors, 11 earlier city pilot centers, 176 Union Councils across Charsadda, Nowshera and Peshawar, and 283 named Union Councils across Dera Ismail Khan, Jhang, Muzaffargarh, Sukkur, Dadu and Hyderabad. The 44 boundary records without usable names are omitted. Experimental areas use automatic rainfall and modeled river-flow assessments where the GloFAS feed returns data; historical modeled-flow baselines are calculated when history is available. These estimates are preliminary and not locally calibrated, so automated alerts remain disabled for experimental areas. Coverage, river-name sources, dataset attribution and limitations are in [`CITY_AREA_SELECTOR.md`](CITY_AREA_SELECTOR.md).
+
+No separate pilot page or historical map is included.

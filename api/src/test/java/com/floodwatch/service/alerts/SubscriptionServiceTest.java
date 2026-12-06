@@ -58,6 +58,7 @@ class SubscriptionServiceTest {
         {
             areas.save(new Area("area-" + i, "Area " + i, 34.0, 71.0, "Kabul River"));
         }
+        areas.save(new Area("pilot-area", "Town I", 34.0, 71.0, "Unverified nearby river", "Peshawar", true));
         SubscriptionRepository subscriptions = new SubscriptionRepository(storage, json);
         service = new SubscriptionService(subscriptions, areas, TestProperties.alerts(false, 6, 30, LIMIT), new MutableClock(Instant.parse("2026-11-23T06:00:00Z")));
     }
@@ -103,6 +104,19 @@ class SubscriptionServiceTest {
     @Test
     void unknownAreaIsNotFound() {
         assertThatThrownBy(() -> service.subscribe(ALI, "nowhere", null)).isInstanceOf(NotFoundException.class);
+    }
+
+    /**
+     * Experimental tehsil areas cannot receive alerts until their risk levels are calibrated.
+     */
+
+
+    @Test
+    void experimentalAreaCannotBeFollowed() {
+        assertThatThrownBy(() -> service.subscribe(ALI, "pilot-area", null))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Alerts are unavailable for experimental areas.");
+        assertThat(service.mine(ALI)).isEmpty();
     }
 
     /**

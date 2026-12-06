@@ -6,6 +6,9 @@
 api/target/
 *.class
 
+# python
+__pycache__/
+
 # node
 web/node_modules/
 web/dist/

@@ -1233,12 +1233,13 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
   align-items: center;
   gap: 6px;
   min-height: 40px;
+  padding-block: 4px;
   padding-inline: 10px 12px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid var(--fw-line);
   box-shadow: 0 2px 8px -4px rgb(15 23 42 / .12);
-  max-width: min(56vw, 250px);
+  max-width: min(72vw, 360px);
 }
 .fw-location-pin-btn {
   display: grid;
@@ -1251,27 +1252,41 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
   flex: none;
 }
 .fw-location-pin-btn:hover { background: var(--fw-accent-soft); }
-.fw-location-select-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+.fw-header-city-area-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: min(52vw, 290px);
   min-width: 0;
 }
-.fw-location-select-wrap select {
+.fw-header-city-area-picker .atlas-area-control { gap: 2px; }
+.fw-header-city-area-picker .atlas-area-control > span:first-child {
+  color: var(--fw-muted);
+  font-size: .66rem;
+  font-weight: 600;
+  line-height: 1.1;
+  padding-inline: 8px;
+}
+.fw-header-city-area-picker .atlas-area-control select {
   appearance: none;
-  background: transparent;
-  font-size: .88rem;
+  background: var(--fw-subtle);
+  border: 1px solid var(--fw-line);
+  border-radius: 8px;
+  font-size: .8rem;
   font-weight: 600;
   color: var(--fw-ink);
-  padding-inline: 2px 22px;
-  min-height: 36px;
+  padding-inline: 8px 26px;
+  min-height: 30px;
+  width: 100%;
   cursor: pointer;
   text-overflow: ellipsis;
   max-width: 100%;
 }
-.fw-location-select-wrap svg {
+.fw-header-city-area-picker .atlas-select svg {
   position: absolute;
-  inset-inline-end: 2px;
+  inset-inline-end: 7px;
+  width: 14px;
+  height: 14px;
   pointer-events: none;
   color: var(--fw-muted);
 }
@@ -1947,6 +1962,8 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .fw-tech-col dt { color: var(--fw-ink-2); }
 .fw-tech-col dd { font-weight: 700; color: var(--fw-ink); font-variant-numeric: tabular-nums; text-align: end; }
 .fw-tech-col dd small { font-weight: 500; color: var(--fw-muted); }
+.atlas-river-credit { display: block; font-size: .72em; font-weight: 500; }
+.atlas-river-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .fw-tech-reason { font-size: .85rem; color: var(--fw-ink-2); line-height: 1.55; }
 
 .fw-tech-expanded {

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.floodwatch.model.Area;
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.model.Subscription;
 import com.floodwatch.repository.AlertRepository;
@@ -160,11 +161,18 @@ class AdminAreaControllerTest {
     @Test
     void putChangesTheAreaAndKeepsItsRule() throws Exception {
         String token = bearer("admin1");
+        Area mingora = areas.findById("mingora").orElseThrow();
+        areas.save(new Area(
+                mingora.id(), mingora.name(), mingora.latitude(), mingora.longitude(), mingora.riverName(),
+                mingora.city(), mingora.experimental(), 12.2, false
+        ));
         mvc.perform(put(AREAS + "/mingora").header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mingora Town\",\"latitude\":34.77,\"longitude\":72.36,\"riverName\":\"Swat River\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Mingora Town"));
+                .andExpect(jsonPath("$.name").value("Mingora Town"))
+                .andExpect(jsonPath("$.highSusceptibilitySharePct").value(12.2))
+                .andExpect(jsonPath("$.riverFlowVerified").value(false));
         mvc.perform(get(RULES).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(jsonPath("$[1].areaId").value("mingora"))
                 .andExpect(jsonPath("$[1].enabled").value(true));

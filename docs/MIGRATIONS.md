@@ -49,6 +49,9 @@ def up(store):
 | `0001_seed_missing_files` | Uploaded the seed files the bucket was missing: `users`, `teams`, `supplies`, `volunteers`, `alert-rules`. Existing files were left alone. |
 | `0002_islamabad_sectors` | Replaced areas, shelters, alert rules and teams with the 42 Islamabad sectors, and removed baselines, subscriptions and alerts for the old Swat–Kabul areas. |
 | `0003_model_school_shelters` | Replaced the placeholder shelters with the 93 government model schools and colleges from OpenStreetMap (`scripts/build_shelters.py`). All start as UNCONFIRMED. |
+| `0004_city_shelter_candidates` | Added 22 mapped school candidates across Dera Ismail Khan, Jhang, Muzaffargarh, Sukkur, Dadu and Hyderabad while preserving any existing staff status. All start as UNCONFIRMED. |
+| `0005_expand_city_shelter_candidates` | Added 148 more mapped school candidates across nine cities, including the first 13 Nowshera entries, while preserving staff status. All start as UNCONFIRMED. |
+| `0006_remove_unlabeled_areas` | Removed 44 Union Council areas with placeholder names, moved linked shelters to the nearest named area in the same city, and removed their flow baselines. Shelter records and statuses were preserved. |
 
 ## Undoing a migration
 There is no automatic `down`. Copy the file back from `backups/<timestamp>/` with a new migration, or in the Supabase dashboard (Storage → floodwatch-data).

@@ -44,7 +44,9 @@ public class RiskAssessmentService {
 
     static final ZoneId PAKISTAN_ZONE = ZoneId.of("Asia/Karachi");
     static final String DISCLAIMER = "Educational only, not an official warning. Check PMD Flood Forecasting Division bulletins.";
+    static final String EXPERIMENTAL_AREA_DISCLAIMER = "Preliminary modeled estimate for an experimental area. Verified GloFAS river-flow data is used where available; the estimate is not locally calibrated or an official warning. Check PMD Flood Forecasting Division bulletins.";
     static final String DISCHARGE_UNAVAILABLE = "Live river data is unavailable.";
+    static final String RIVER_FLOW_UNVERIFIED = "River-flow data is excluded because this area's GloFAS mapping has not been verified; the estimate uses rainfall only.";
     static final String BASELINE_AND_RAIN_UNAVAILABLE = "A monsoon baseline and reliable rainfall are both unavailable. River flow alone cannot determine risk.";
     static final String RAIN_UNKNOWN = "Rainfall for this day is unknown, so it was not used.";
     static final int MIN_RAIN_HOURS = 18;
@@ -142,9 +144,15 @@ public class RiskAssessmentService {
         LocalDate today,
         List<LocalDate> days
     ) {
-        ForecastSeries discharge = river.dailyDischarge(area);
+        ForecastSeries discharge = area.hasVerifiedRiverFlow()
+                ? river.dailyDischarge(area)
+                : ForecastSeries.unavailable(
+                        area.id(), "Open-Meteo Flood API (GloFAS)", "m³/s", clock.instant()
+                );
         ForecastSeries rain = weather.hourlyRain(area);
-        Double baseline = baselines.baselineFor(area, today).map(Baseline::median).filter(value -> value > 0).orElse(null);
+        Double baseline = area.hasVerifiedRiverFlow() && isTrusted(discharge)
+                ? baselines.baselineFor(area, today).map(Baseline::median).filter(value -> value > 0).orElse(null)
+                : null;
         return days.stream()
                 .map(day -> assessDay(area, day, discharge, rain, baseline))
                 .toList();
@@ -174,23 +182,28 @@ public class RiskAssessmentService {
         Double ratio = flow != null && baseline != null ? flow / baseline : null;
         boolean noComparison = flow != null && ratio == null && rainMm == null;
         RiskLevel level = null;
-        String reason = DISCHARGE_UNAVAILABLE;
+        String reason = area.hasVerifiedRiverFlow() ? DISCHARGE_UNAVAILABLE : RIVER_FLOW_UNVERIFIED;
         if (noComparison)
         {
             reason = BASELINE_AND_RAIN_UNAVAILABLE;
         }
-        else if (flow != null)
+        else if (flow != null || rainMm != null)
         {
-            RiskDecision decision = chain.evaluate(new RiskContext(flow, baseline, rainMm));
+            RiskDecision decision = chain.evaluate(new RiskContext(flow == null ? 0.0 : flow, baseline, rainMm));
             level = decision.level();
             reason = decision.reason();
+            if (!area.hasVerifiedRiverFlow())
+            {
+                reason = RIVER_FLOW_UNVERIFIED + " " + reason;
+            }
         }
         if (rainMm == null && !noComparison)
         {
             reason = reason + " " + RAIN_UNKNOWN;
         }
-        DataStatus status = weaker(discharge.status(), rain.status());
-        return new RiskAssessment(area.id(), day, level, flow, baseline, ratio, rainMm, reason, status, DISCLAIMER);
+        DataStatus status = area.hasVerifiedRiverFlow() ? weaker(discharge.status(), rain.status()) : rain.status();
+        String disclaimer = Boolean.TRUE.equals(area.experimental()) ? EXPERIMENTAL_AREA_DISCLAIMER : DISCLAIMER;
+        return new RiskAssessment(area.id(), day, level, flow, baseline, ratio, rainMm, reason, status, disclaimer);
     }
 
     /**
