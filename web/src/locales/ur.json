@@ -386,21 +386,6 @@
       "OPEN": "موصول",
       "ASSIGNED": "ٹیم مقرر ہو گئی",
       "RESOLVED": "بند"
-    },
-    "arrival": {
-      "onTheWay": "مدد راستے میں ہے",
-      "eta": "متوقع آمد {{time}} PKT",
-      "timeLeft": "مدد پہنچنے میں باقی وقت",
-      "arrived": "مدد پہنچ گئی ہے",
-      "reliefGiven": "امداد فراہم کر دی گئی ہے: {{need}}، {{people}}۔",
-      "done": "مکمل",
-      "pending": "ابھی نہیں",
-      "steps": {
-        "received": "درخواست موصول ہوئی",
-        "onTheWay": "ٹیم راستے میں ہے",
-        "arrived": "مدد پہنچ گئی",
-        "relief": "امداد فراہم کر دی گئی"
-      }
     }
   },
   "dashboard": {

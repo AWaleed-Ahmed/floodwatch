@@ -386,21 +386,6 @@
       "OPEN": "Received",
       "ASSIGNED": "Team assigned",
       "RESOLVED": "Closed"
-    },
-    "arrival": {
-      "onTheWay": "Help is on the way",
-      "eta": "Estimated arrival {{time}} PKT",
-      "timeLeft": "Time until help arrives",
-      "arrived": "Help has arrived",
-      "reliefGiven": "Relief has been given: {{need}}, {{people}}.",
-      "done": "done",
-      "pending": "not yet",
-      "steps": {
-        "received": "Request received",
-        "onTheWay": "Team on the way",
-        "arrived": "Help arrived",
-        "relief": "Relief given"
-      }
     }
   },
   "dashboard": {

@@ -245,7 +245,7 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-footer a { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; text-decoration: underline; text-underline-offset: 3px; }
 .atlas-footer .atlas-emergency { color: var(--atlas-blue); font-weight: 700; }
 
-.atlas-dashboard-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 18px; border-block-end: 1px solid var(--atlas-strong); padding-block: clamp(6px, 1vw, 12px) clamp(18px, 3vw, 32px); }
+.atlas-dashboard-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 18px; border-block: 1px solid var(--atlas-strong); padding-block: clamp(18px, 3vw, 32px); }
 .atlas-dashboard-heading p + p { color: var(--atlas-muted); }
 .atlas-dashboard-heading .atlas-area-control { width: min(100%, 15rem); }
 .atlas-summary { border-block-end: 1px solid var(--atlas-strong); }
@@ -1994,67 +1994,3 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 /* ---------- Quieter surfaces: no decorative waves, coloured glows or lifting cards ---------- */
 .fw-outlook-wave, .fw-day-wave { display: none; }
 .fw-status-circle { box-shadow: none !important; }
-
-/* ---------- Smaller type on the inner pages (the dashboard keeps its own sizes) ---------- */
-.atlas-route-scene > :not(.fw-dashboard) { font-size: .9375rem; }
-.atlas-site .atlas-route-scene > :not(.fw-dashboard) :is(h1, .atlas-dashboard-title) { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
-.atlas-site .atlas-route-scene > :not(.fw-dashboard) h2 { font-size: 1.25rem; }
-
-/* ---------- Resident help request: arrival countdown and request steps ---------- */
-.fw-help-track {
-  margin-block: 18px 6px;
-  padding: clamp(16px, 3vw, 24px);
-  border: 1px solid var(--fw-line);
-  border-radius: 16px;
-  background: var(--fw-surface);
-}
-.fw-help-track-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.atlas-site .fw-help-track h2 { font-family: var(--fw-font-sans); font-size: 1rem; font-weight: 700; letter-spacing: normal; color: var(--fw-ink); }
-.fw-help-arrival {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px 14px;
-  margin-block-start: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--fw-accent-soft);
-  color: var(--fw-accent-strong);
-}
-.fw-help-arrival-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fw-surface); color: var(--fw-accent); }
-.fw-help-track[data-arrived] .fw-help-arrival-icon { background: var(--fw-accent); color: #fff; }
-.fw-help-arrival-label { font-weight: 700; font-size: 1.05rem; color: var(--fw-ink); }
-.fw-help-arrival-sub { margin-block-start: 2px; font-size: .88rem; color: var(--fw-ink-2); overflow-wrap: anywhere; }
-.fw-help-arrival-timer { font-size: clamp(1.6rem, 6vw, 2.1rem); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--fw-accent-strong); line-height: 1; }
-.fw-help-bar { height: 4px; margin-block-start: 10px; border-radius: 4px; background: var(--fw-subtle); overflow: hidden; }
-.fw-help-bar > span { display: block; height: 100%; background: var(--fw-accent); transform-origin: left; transition: transform 1s linear; }
-[dir="rtl"] .fw-help-bar > span { transform-origin: right; }
-.fw-help-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
-.fw-help-steps li { display: grid; justify-items: start; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--fw-faint); }
-.fw-help-steps li[data-done] { color: var(--fw-ink); }
-.fw-help-step-dot { width: 100%; height: 4px; border-radius: 4px; background: var(--fw-line); }
-.fw-help-steps li[data-done] .fw-help-step-dot { background: var(--fw-accent); }
-.fw-help-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; margin-block-start: 16px; padding-block-start: 14px; border-block-start: 1px solid var(--fw-line-soft); }
-.fw-help-facts dt { font-size: .76rem; color: var(--fw-muted); }
-.fw-help-facts dd { margin: 2px 0 0; font-size: .9rem; font-weight: 600; color: var(--fw-ink); overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .fw-help-bar > span { transition: none; } }
-
-/* Phones: the countdown moves under the text, steps go two by two, facts stack. */
-@media (max-width: 40rem) {
-  .fw-help-arrival { grid-template-columns: auto minmax(0, 1fr); }
-  .fw-help-arrival-timer { grid-column: 1 / -1; }
-  .fw-help-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
-  .fw-help-facts { grid-template-columns: 1fr; }
-}
-
-/* Help request page on phones: full-width buttons and fields that never overflow. */
-@media (max-width: 40rem) {
-  .atlas-help-request .atlas-dashboard-heading { align-items: stretch; }
-  .atlas-help-request .atlas-dashboard-heading > a,
-  .atlas-help-request .atlas-risk-actions > button,
-  .atlas-help-request .atlas-primary { width: 100%; justify-content: center; }
-  .atlas-help-request .atlas-risk-actions { display: grid; grid-template-columns: 1fr; }
-  .atlas-help-request .atlas-relief-tool fieldset { grid-template-columns: 1fr; }
-  .atlas-help-request .atlas-help-map { height: 280px; }
-  .atlas-help-request :is(input, select, textarea) { font-size: 16px; }
-}
