@@ -104,6 +104,16 @@ class OpenMeteoFloodHistoryAdapterTest {
         assertEquals(DataStatus.UNAVAILABLE, adapter.dischargeBetween(AREA, FIRST, LAST).status());
     }
 
+    @Test
+    void unverifiedAreaDoesNotRequestHistoricalRiverFlow() {
+        Area experimental = new Area("town-i", "Town I", 34.0, 71.5, "Unverified river", "Peshawar", true);
+
+        ForecastSeries series = adapter.dischargeBetween(experimental, FIRST, LAST);
+
+        assertEquals(DataStatus.UNAVAILABLE, series.status());
+        server.verify();
+    }
+
     /**
      * Arrays of different lengths are rejected as invalid data.
      */

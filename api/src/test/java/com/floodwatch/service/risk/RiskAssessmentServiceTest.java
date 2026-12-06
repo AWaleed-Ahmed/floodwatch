@@ -86,8 +86,29 @@ class RiskAssessmentServiceTest {
         WeatherDataProvider weather,
         RiverHistoryProvider history
     ) {
+        return service(river, weather, history, new Area(AREA_ID, "Mingora", 34.77, 72.36, "Swat River"));
+    }
+
+    /**
+     * Builds the service for a specific area with fake providers and in-memory storage.
+     *
+     * @param river   the discharge source
+     * @param weather the rainfall source
+     * @param history the past-discharge source for the baseline
+     * @param area    the area to assess
+     * @return the service under test
+     */
+
+
+    private RiskAssessmentService service
+    (
+        RiverDataProvider river,
+        WeatherDataProvider weather,
+        RiverHistoryProvider history,
+        Area area
+    ) {
         AreaRepository areas = new AreaRepository(new InMemoryJsonStorage(), JsonMapper.builder().build());
-        areas.save(new Area(AREA_ID, "Mingora", 34.77, 72.36, "Swat River"));
+        areas.save(area);
         BaselineRepository baselines = new BaselineRepository(new InMemoryJsonStorage(), JsonMapper.builder().build());
         HistoricalBaselineService baselineService = new HistoricalBaselineService(baselines, history, clock);
         return new RiskAssessmentService(areas, weather, river, baselineService, clock);
@@ -167,6 +188,73 @@ class RiskAssessmentServiceTest {
     }
 
     /**
+     * Experimental areas ignore unverified river flow and assess only the available rainfall.
+     */
+
+
+    @Test
+    void experimentalAreaExcludesUnverifiedFlowAndReturnsRainfallOnlyRisk() {
+        Area area = new Area(AREA_ID, "Town I", 34.0, 71.5, "Unverified nearby river", "Peshawar", true);
+        RiskAssessmentService service = service(
+            ignored -> { throw new AssertionError("unverified river flow must not be requested"); },
+            rainOf(hourlySeries(DataStatus.LIVE, pakistanDay(TODAY, 1.0))),
+            (ignored, firstDay, lastDay) -> { throw new AssertionError("unverified river baseline must not be requested"); },
+            area
+        );
+
+        RiskAssessment risk = service.assessmentFor(AREA_ID, TODAY);
+        assertEquals(RiskLevel.LOW, risk.level());
+        assertNull(risk.discharge());
+        assertNull(risk.baseline());
+        assertNull(risk.ratio());
+        assertEquals(24.0, risk.rainMm());
+        assertEquals(DataStatus.LIVE, risk.dataStatus());
+        assertTrue(risk.reason().contains("GloFAS mapping has not been verified"));
+        assertTrue(risk.reason().contains("rainfall only"));
+        assertTrue(risk.disclaimer().contains("not locally calibrated"));
+    }
+
+    @Test
+    void verifiedExperimentalAreaUsesRiverFlowAndHistoricalBaseline() {
+        Area area = new Area(AREA_ID, "Town I", 34.0, 71.5, "GloFAS modeled channel", "Peshawar", true, null, true);
+        RiskAssessmentService service = service(
+            flowOf(dailySeries(DataStatus.LIVE, TODAY, 230.0)),
+            rainOf(hourlySeries(DataStatus.LIVE, pakistanDay(TODAY, 0.0))),
+            historyOf(100.0),
+            area
+        );
+
+        RiskAssessment risk = service.assessmentFor(AREA_ID, TODAY);
+
+        assertEquals(RiskLevel.HIGH, risk.level());
+        assertEquals(230.0, risk.discharge());
+        assertEquals(100.0, risk.baseline());
+        assertEquals(2.3, risk.ratio());
+        assertTrue(risk.reason().startsWith("River flow is 2.3× the normal monsoon level."));
+        assertTrue(risk.disclaimer().contains("not locally calibrated"));
+    }
+
+    @Test
+    void experimentalAreaCanRaiseMediumRiskFromHeavyRainWithoutRiverFlow() {
+        Area area = new Area(AREA_ID, "Town I", 34.0, 71.5, "Unverified nearby river", "Peshawar", true);
+        RiskAssessmentService service = service(
+            ignored -> { throw new AssertionError("unverified river flow must not be requested"); },
+            rainOf(hourlySeries(DataStatus.LIVE, pakistanDay(TODAY, 51.0 / 24.0))),
+            (ignored, firstDay, lastDay) -> { throw new AssertionError("unverified river baseline must not be requested"); },
+            area
+        );
+
+        RiskAssessment risk = service.assessmentFor(AREA_ID, TODAY);
+
+        assertEquals(RiskLevel.MEDIUM, risk.level());
+        assertNull(risk.discharge());
+        assertNull(risk.baseline());
+        assertNull(risk.ratio());
+        assertEquals(51.0, risk.rainMm());
+        assertTrue(risk.reason().contains("Rainfall of 51.0 mm"));
+    }
+
+    /**
      * Rain on the Pakistan-time day counts from 19:00 UTC the day before to 19:00 UTC on the day.
      * Rain at 18:30 UTC belongs to the previous day and rain at 19:00 UTC belongs to the next day.
      */
@@ -227,17 +315,19 @@ class RiskAssessmentServiceTest {
     }
 
     /**
-     * Sample discharge never gives a level, even when the discharge number would be high.
+     * Untrusted discharge is excluded, while a live heavy-rain forecast can still produce MEDIUM.
      */
 
 
     @Test
-    void sampleDischargeGivesNoLevelAndNoNumbers() {
-        RiskAssessmentService service = service(flowOf(dailySeries(DataStatus.SAMPLE, TODAY, 300.0)), rainOf(hourlySeries(DataStatus.LIVE, pakistanDay(TODAY, 80.0))), historyOf(100.0));
+    void sampleDischargeIsIgnoredButLiveHeavyRainStillGivesMedium() {
+        RiskAssessmentService service = service(flowOf(dailySeries(DataStatus.SAMPLE, TODAY, 300.0)), rainOf(hourlySeries(DataStatus.LIVE, pakistanDay(TODAY, 80.0 / 24.0))), historyOf(100.0));
         RiskAssessment risk = service.assessmentFor(AREA_ID, TODAY);
-        assertNull(risk.level());
+        assertEquals(RiskLevel.MEDIUM, risk.level());
         assertNull(risk.discharge());
-        assertTrue(risk.reason().startsWith("Live river data is unavailable."));
+        assertNull(risk.baseline());
+        assertNull(risk.ratio());
+        assertTrue(risk.reason().contains("Rainfall of 80.0 mm"));
         assertEquals(DataStatus.SAMPLE, risk.dataStatus());
     }
 

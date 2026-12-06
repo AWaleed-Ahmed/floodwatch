@@ -130,6 +130,12 @@ export interface Area {
   latitude: number
   longitude: number
   riverName: string
+  city?: string | null
+  experimental?: boolean | null
+  highSusceptibilitySharePct?: number | null
+  riverFlowVerified?: boolean | null
+  riverFlowLatitude?: number | null
+  riverFlowLongitude?: number | null
 }
 
 export interface ForecastPoint {

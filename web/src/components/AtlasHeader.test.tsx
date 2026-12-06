@@ -21,6 +21,7 @@ describe('AtlasHeader navigation', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     setHeaderWeather(null)
+    localStorage.removeItem('floodwatch.areaId')
     resetSelectedArea()
   })
 
@@ -46,13 +47,16 @@ describe('AtlasHeader navigation', () => {
     expect(screen.getByRole('link', { name: 'Account' })).toBeTruthy()
   })
 
-  it('renders the Call 1122 button, sector selector, and live header weather', async () => {
+  it('offers experimental city areas and preserves a saved area selection', async () => {
     vi.spyOn(api, 'areas').mockResolvedValue([
       { id: 'i-9', name: 'I-9', latitude: 33.6575, longitude: 73.0556, riverName: 'Nullah Lai' },
       { id: 'f-10', name: 'F-10', latitude: 33.6941, longitude: 73.0123, riverName: 'Nullah Lai' },
+      { id: 'town-i', name: 'Town I', latitude: 34.01, longitude: 71.58, riverName: 'Unverified', city: 'Peshawar', experimental: true },
+      { id: 'town-ii', name: 'Town II', latitude: 34.10, longitude: 71.54, riverName: 'Unverified', city: 'Peshawar', experimental: true },
     ])
+    localStorage.setItem('floodwatch.areaId', 'town-ii')
     setHeaderWeather({
-      areaId: 'i-9',
+      areaId: 'town-ii',
       summary: { temperatureC: 24, weatherCode: 61, conditionKey: 'lightRain', icon: 'light-rain' },
     })
 
@@ -60,13 +64,18 @@ describe('AtlasHeader navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Call 1122' }).getAttribute('href')).toBe('tel:1122')
 
-    const select = await screen.findByLabelText('Sector')
-    expect((select as HTMLSelectElement).value).toBe('i-9')
+    const citySelect = await screen.findByLabelText('City') as HTMLSelectElement
+    const areaSelect = screen.getByLabelText('Area') as HTMLSelectElement
+    expect(citySelect.value).toBe('Peshawar')
+    expect(areaSelect.value).toBe('town-ii')
+    expect(Array.from(citySelect.options).map((option) => option.value).sort()).toEqual(['Islamabad', 'Peshawar'])
+    expect(Array.from(areaSelect.options).map((option) => option.value)).toEqual(['town-i', 'town-ii'])
+    expect(localStorage.getItem('floodwatch.areaId')).toBe('town-ii')
     expect(screen.getByText('24°C')).toBeTruthy()
     expect(screen.getByText('Light Rain')).toBeTruthy()
 
-    fireEvent.change(select, { target: { value: 'f-10' } })
-    expect((select as HTMLSelectElement).value).toBe('f-10')
+    fireEvent.change(areaSelect, { target: { value: 'town-i' } })
+    expect(areaSelect.value).toBe('town-i')
   })
 })
 

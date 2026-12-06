@@ -11,11 +11,11 @@ import java.time.Instant;
 
 
 /**
- * Median July-September river discharge for one area over the last complete monsoon seasons.
+ * Median positive July-September river discharge for one area over the last complete monsoon seasons.
  *
  * @param areaId     id of the area the baseline belongs to
- * @param median     median daily discharge in m3/s over the monsoon days
- * @param sampleCount number of non-null daily values the median was taken from
+ * @param median     median positive daily discharge in m3/s over the monsoon days
+ * @param sampleCount number of positive daily values the median was taken from
  * @param firstYear  first season year included
  * @param lastYear   last season year included
  * @param computedAt when the baseline was computed

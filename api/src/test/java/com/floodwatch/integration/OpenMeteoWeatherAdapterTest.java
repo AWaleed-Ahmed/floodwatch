@@ -78,6 +78,7 @@ class OpenMeteoWeatherAdapterTest {
     void readsRainTemperatureAndWeatherCode() {
         server.expect(requestTo(Matchers.allOf(
                 Matchers.containsString("hourly=precipitation,precipitation_probability,temperature_2m,weather_code"),
+                Matchers.containsString("forecast_days=8"),
                 Matchers.containsString("latitude=33.6575"))))
                 .andRespond(withSuccess(
                         "{\"hourly\":{\"time\":[\"2026-12-01T12:00\",\"2026-12-01T13:00\"],"

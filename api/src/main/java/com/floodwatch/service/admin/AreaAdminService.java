@@ -115,8 +115,16 @@ public class AreaAdminService {
         String id,
         AreaUpdateRequest request
     ) {
-        requireArea(id);
-        return areas.save(build(id, request));
+        Area existing = requireArea(id);
+        Area updated = build(id, request);
+        boolean sameCentre = Double.compare(updated.latitude(), existing.latitude()) == 0
+                && Double.compare(updated.longitude(), existing.longitude()) == 0;
+        return areas.save(new Area(
+            updated.id(), updated.name(), updated.latitude(), updated.longitude(), updated.riverName(),
+            existing.city(), existing.experimental(), existing.highSusceptibilitySharePct(), existing.riverFlowVerified(),
+            sameCentre ? existing.riverFlowLatitude() : null,
+            sameCentre ? existing.riverFlowLongitude() : null
+        ));
     }
 
     /**

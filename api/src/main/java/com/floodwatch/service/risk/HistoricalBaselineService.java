@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 
 
 /**
- * Gives the risk rules a typical monsoon river level for each area: the median of the July-September
+ * Gives the risk rules a typical monsoon river level for each area: the median of positive July-September
  * discharge over the last five complete seasons. Results are stored for 30 days, and a failed download
  * is retried at most once an hour per area.
  *
@@ -91,9 +91,10 @@ public class HistoricalBaselineService {
     ) {
         Instant now = clock.instant();
         Optional<Baseline> stored = baselines.findById(area.id());
-        if (stored.isPresent() && now.isBefore(stored.get().computedAt().plus(BASELINE_MAX_AGE)))
+        if (stored.isPresent() && stored.get().median() > 0
+                && now.isBefore(stored.get().computedAt().plus(BASELINE_MAX_AGE)))
         {
-            return stored;
+            return stored.filter(baseline -> baseline.median() > 0);
         }
         Instant lastAttempt = lastAttempts.get(area.id());
         if (lastAttempt != null && now.isBefore(lastAttempt.plus(RETRY_INTERVAL)))
@@ -102,11 +103,12 @@ public class HistoricalBaselineService {
         }
         lastAttempts.put(area.id(), now);
         Optional<Baseline> refreshed = fetchAndStore(area, today, now);
-        return refreshed.isPresent() ? refreshed : stored;
+        return refreshed.isPresent() ? refreshed : stored.filter(baseline -> baseline.median() > 0);
     }
 
     /**
-     * Keeps the non-null July-September values of a discharge series.
+     * Keeps positive July-September values of a discharge series. Zero-flow days are excluded so
+     * intermittent rivers do not get an unusable zero baseline.
      *
      * @param series daily discharge, one point per day
      * @return the monsoon values in series order
@@ -119,6 +121,7 @@ public class HistoricalBaselineService {
     ) {
         return series.points().stream()
                 .filter(point -> point.value() != null)
+                .filter(point -> point.value() > 0)
                 .filter(point -> MONSOON_MONTHS.contains(LocalDate.ofInstant(point.time(), ZoneOffset.UTC).getMonth()))
                 .map(ForecastPoint::value)
                 .toList();

@@ -45,12 +45,13 @@ public class ShelterController {
     }
 
     /**
-     * Returns the shelters of an area, or all shelters, nearest first. The
+     * Returns shelters for the requested city and area, nearest first. The
      * distance is measured from lat/lon when given, otherwise from the area centre.
      *
      * @param areaId optional area id
      * @param lat    optional latitude of the caller, sent together with lon
      * @param lon    optional longitude of the caller, sent together with lat
+     * @param city   optional city name; when present, only that city's shelters are returned
      * @return the matching shelters
      */
 
@@ -59,8 +60,9 @@ public class ShelterController {
     public List<Shelter> list
     (
         @RequestParam(required = false) String areaId,
-        @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lon
+        @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lon,
+        @RequestParam(required = false) String city
     ) {
-        return shelters.sheltersFor(areaId, lat, lon);
+        return shelters.sheltersFor(areaId, lat, lon, city);
     }
 }

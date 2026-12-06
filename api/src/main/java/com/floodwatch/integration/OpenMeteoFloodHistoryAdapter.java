@@ -89,7 +89,13 @@ public class OpenMeteoFloodHistoryAdapter implements RiverHistoryProvider {
         Area area,
         LocalDate firstDay, LocalDate lastDay
     ) {
-        String url = baseUrl + "?latitude=" + area.latitude() + "&longitude=" + area.longitude();
+        if (!area.hasVerifiedRiverFlow())
+        {
+            return ForecastSeries.unavailable(
+                    area.id(), SOURCE, OpenMeteoFloodAdapter.UNIT, clock.instant()
+            );
+        }
+        String url = baseUrl + "?latitude=" + area.flowLatitude() + "&longitude=" + area.flowLongitude();
         url = url + "&daily=river_discharge&start_date=" + firstDay + "&end_date=" + lastDay;
         try
         {

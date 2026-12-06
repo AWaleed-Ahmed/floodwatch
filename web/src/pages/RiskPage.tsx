@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { areaLabel } from '../api/areaLabel'
+import { areaHasVerifiedRiverFlow, areaLabel } from '../api/areaLabel'
 import { api } from '../api/client'
 import type { RiskAssessment } from '../api/types'
 import { AreaPicker } from '../components/AreaPicker'
+import { AreaSusceptibilityContext } from '../components/AreaSusceptibilityContext'
 import { Banner } from '../components/Banner'
 import { StatusBadge } from '../components/StatusBadge'
 import { AtlasArrow, SafetyLinks } from '../components/AtlasUtility'
@@ -34,8 +35,8 @@ function RiskIcon({ name, className }: { name: 'shield' | 'rain' | 'flow' | 'bas
   return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
 }
 
-function RiskForecast({ areaId, selectedDate, onSelectDate }: {
-  areaId: string; selectedDate: string | null; onSelectDate: (date: string) => void
+function RiskForecast({ areaId, riverFlowVerified, selectedDate, onSelectDate }: {
+  areaId: string; riverFlowVerified: boolean; selectedDate: string | null; onSelectDate: (date: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const [forecast, setForecast] = useState<Forecast | null>(null)
@@ -78,9 +79,13 @@ function RiskForecast({ areaId, selectedDate, onSelectDate }: {
   const level = selected.level ?? 'unknown'
   const metrics = [
     { key: 'rain', icon: 'rain' as const, value: selected.rainMm, unit: 'mm' },
-    { key: 'discharge', icon: 'flow' as const, value: selected.discharge, unit: 'm³/s' },
-    { key: 'baseline', icon: 'baseline' as const, value: selected.baseline, unit: 'm³/s' },
-    { key: 'ratio', icon: 'ratio' as const, value: selected.ratio, unit: '×' },
+    ...(riverFlowVerified
+      ? [
+          { key: 'discharge', icon: 'flow' as const, value: selected.discharge, unit: 'm³/s' },
+          { key: 'baseline', icon: 'baseline' as const, value: selected.baseline, unit: 'm³/s' },
+          { key: 'ratio', icon: 'ratio' as const, value: selected.ratio, unit: '×' },
+        ]
+      : []),
   ]
 
   return (
@@ -136,6 +141,7 @@ export function RiskPage() {
   const requestedArea = search.get('area')
   const areaId = areas.some((area) => area.id === requestedArea) ? requestedArea : savedArea
   const area = areas.find((item) => item.id === areaId)
+  const riverFlowVerified = area ? areaHasVerifiedRiverFlow(area) : false
 
   function select(id: string) {
     setAreaId(id)
@@ -153,7 +159,16 @@ export function RiskPage() {
           <span className="atlas-risk-hero-icon"><RiskIcon name="shield" /></span>
           <div>
             <h1 id="risk-title">{t('risk.title')}</h1>
-            {area && <p>{areaLabel(area, t)} · <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi></p>}
+            {area && (
+              <p>
+                {areaLabel(area, t)} · {t('tech.stream')}: {riverFlowVerified
+                  ? <>
+                      <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi>
+                      {area.experimental && <small className="atlas-river-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">© OpenStreetMap contributors</a></small>}
+                    </>
+                  : t('location.riverFlowUnverified')}
+              </p>
+            )}
           </div>
         </div>
         <AreaPicker areas={areas} areaId={areaId} onChange={select} />
@@ -162,9 +177,12 @@ export function RiskPage() {
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
       {!loading && !error && areas.length === 0 && <p className="mt-6 text-ink-600">{t('risk.noAreas')}</p>}
       {area && (
-        <RiskForecast key={area.id} areaId={area.id} selectedDate={search.get('date')} onSelectDate={(date) => {
-          setSearch({ area: area.id, date }, { replace: true })
-        }} />
+        <>
+          <AreaSusceptibilityContext area={area} />
+          <RiskForecast key={area.id} areaId={area.id} riverFlowVerified={riverFlowVerified} selectedDate={search.get('date')} onSelectDate={(date) => {
+            setSearch({ area: area.id, date }, { replace: true })
+          }} />
+        </>
       )}
       <aside className="atlas-risk-guidance">
         <p><RiskIcon name="info" />{t('common.disclaimer')}</p>

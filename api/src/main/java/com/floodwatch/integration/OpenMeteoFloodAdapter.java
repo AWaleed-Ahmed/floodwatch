@@ -40,7 +40,8 @@ public class OpenMeteoFloodAdapter implements RiverDataProvider {
 
     static final String SOURCE = "Open-Meteo Flood API (GloFAS)";
     static final String UNIT = "m³/s";
-    private static final String QUERY = "&daily=river_discharge&forecast_days=7";
+    // Include an extra UTC day so the seven-day Pakistan-time view stays complete across UTC midnight.
+    private static final String QUERY = "&daily=river_discharge&forecast_days=8";
 
     private final RestClient http;
     private final JsonMapper json;
@@ -88,7 +89,7 @@ public class OpenMeteoFloodAdapter implements RiverDataProvider {
     (
         Area area
     ) {
-        String url = baseUrl + "?latitude=" + area.latitude() + "&longitude=" + area.longitude() + QUERY;
+        String url = baseUrl + "?latitude=" + area.flowLatitude() + "&longitude=" + area.flowLongitude() + QUERY;
         try
         {
             JsonNode root = json.readTree(http.get().uri(url).retrieve().body(String.class));
