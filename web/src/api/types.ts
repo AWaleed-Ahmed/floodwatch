@@ -13,6 +13,8 @@ export interface HelpRequestSummary {
   status: IncidentStatus
   people: number
   need: HelpNeed
+  /** When the resident sent the request (ISO time). */
+  createdAt: string
   updatedAt: string
 }
 

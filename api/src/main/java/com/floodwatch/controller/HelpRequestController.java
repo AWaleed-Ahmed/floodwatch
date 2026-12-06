@@ -118,7 +118,7 @@ public class HelpRequestController {
         Incident incident
     ) {
         return new Summary(incident.id(), incident.status(), incident.helpRequest().people(),
-                incident.helpRequest().need(), incident.updatedAt());
+                incident.helpRequest().need(), incident.createdAt(), incident.updatedAt());
     }
 
 
@@ -154,6 +154,7 @@ public class HelpRequestController {
      * @param status tracking status
      * @param people number of people needing help
      * @param need requested category
+     * @param createdAt when the resident sent the request
      * @param updatedAt last case change
      * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
      */
@@ -165,7 +166,7 @@ public class HelpRequestController {
         IncidentStatus status,
         int people,
         HelpRequestDetails.Need need,
-        Instant updatedAt
+        Instant createdAt, Instant updatedAt
     ) {
 
 
