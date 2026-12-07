@@ -7,7 +7,7 @@
 
 package com.floodwatch.controller;
 
-import com.floodwatch.repository.JsonStorage;
+import com.floodwatch.repository.TableStorage;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
 
-    private final JsonStorage storage;
+    private final TableStorage storage;
 
     /**
      * Creates the controller.
@@ -37,7 +37,7 @@ public class HealthController {
 
     public HealthController
     (
-        JsonStorage storage
+        TableStorage storage
     ) {
         this.storage = storage;
     }

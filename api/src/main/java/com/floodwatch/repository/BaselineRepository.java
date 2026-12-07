@@ -1,42 +1,40 @@
 /*
  * File:    BaselineRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores the monsoon river baselines in baselines.json, one per area.
+ * Purpose: Stores monsoon river baselines in the baselines table, one per area.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Baseline;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Baseline records in baselines.json, keyed by area id.
+ * Stores Baseline records in the baselines table, keyed by area id.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class BaselineRepository extends JsonFileRepository<Baseline> {
+public class BaselineRepository extends SupabaseRepository<Baseline> {
 
 
-    private static final String FILE_NAME = "baselines.json";
+    private static final String TABLE_NAME = "baselines";
+    private static final String ID_COLUMN = "area_id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public BaselineRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Baseline.class, Baseline::areaId);
+        super(storage, TABLE_NAME, ID_COLUMN, Baseline.class);
     }
 }

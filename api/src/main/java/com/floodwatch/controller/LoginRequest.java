@@ -1,7 +1,7 @@
 /*
  * File:    LoginRequest.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Body of POST /api/auth/login.
+ * Purpose: Credentials submitted when signing in.
  */
 
 
@@ -12,18 +12,17 @@ import jakarta.validation.constraints.Size;
 
 
 /**
- * Credentials sent to log in. Both fields must be present and not blank; the password length in bytes
- * is checked by the login service.
+ * Email or username and password submitted to POST /api/auth/login.
  *
- * @param username the login name, at most 64 characters
- * @param password the password, exactly as the user typed it
+ * @param email    email address or username
+ * @param password raw password
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 public record LoginRequest
 (
-    @NotBlank @Size(max = 64) String username, @NotBlank String password
+    @NotBlank @Size(max = 254) String email, @NotBlank @Size(max = 72) String password
 ) {
 
 

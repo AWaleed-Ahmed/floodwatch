@@ -29,57 +29,48 @@ It also lists what the MVP contains, how to run the demo, and what to fall back 
 | 5 | Incident tracking | Log an incident, assign a team, resolve it, with a full history; two people can't overwrite each other | ✅ Page |
 | 6 | Relief and volunteers | Track stock, reserve supplies for an incident, mark them delivered; unused supplies return automatically when the incident closes; volunteer phones are visible to coordinators and admins | ✅ Page |
 | 7 | Urdu and English safety info | Switch the whole site between English and Urdu (right-to-left) and read flood safety steps | ✅ Page |
-| – | Login and roles | Five demo accounts; each signed-in page and action checks the role | ✅ Page |
+| – | Login and roles | Four demo accounts in `public.users`; each signed-in page and action checks the Java JWT role | ✅ Page |
 | – | Call 1122 and Contact us | "Call 1122" buttons in the menu and on Safety; "Need immediate help? Contact us" on the landing page, which emails mrfaheem010@gmail.com | ✅ Page |
 | – | **Request help** | A resident sends a practice help request with their location; it becomes a new incident for staff | ✅ Page (section 5) |
 
 ## 2. The cast
 
-Each person in the story is a fictional character played with a seeded demo account. The passwords are in `README.md` under "Demo accounts". Open **one browser window or profile per role**, so each stays logged in at the same time.
+Each staff member and the resident in the story uses a seeded demo account in `public.users`. The passwords are in `README.md` under "Demo accounts". Open **one browser window or profile per role**, so each stays logged in at the same time.
 
 | Character | Who they are | Account | Role |
 |---|---|---|---|
-| **Bilal** | Lives beside a nullah in sector E-11, Islamabad, with his family | `resident1` | RESIDENT |
+| **Bilal** | Lives beside a nullah in sector E-11, Islamabad, with his family | `resident1@example.com` | RESIDENT |
 | **Nadia** | Lives in sector I-10; has no FloodWatch account and phones 1122 instead | (none, she is a Visitor) | – |
-| **Control room (Sana)** | Rescue 1122 control room operator: logs calls, checks incidents, sends teams, sends DEMO alerts | `admin1` | ADMIN |
-| **Usman** | Member of **Rescue Team Margalla** (`team-01`, D, E and F sectors), out in the field with a phone | `responder1` | RESPONDER |
-| **Hina** | Relief coordinator who manages stock (water, food, blankets, tents, first-aid kits) | `coordinator1` | COORDINATOR |
+| **Control room (Sana)** | Rescue 1122 control room operator: logs calls, checks incidents, sends teams, sends DEMO alerts | `admin1@example.com` | ADMIN |
+| **Usman** | Member of **Rescue Team Margalla** (`team-01`, D, E and F sectors), out in the field with a phone | `responder1@example.com` | RESPONDER |
+| **Hina** | Relief coordinator who manages stock (water, food, blankets, tents, first-aid kits) | `coordinator1@example.com` | COORDINATOR |
 
 Suggested presenters (one team member each): Faheem plays Bilal (resident screens), Ehtisham plays the control room and Usman (incidents), Abdullah plays Hina and narrates the risk and alert logic, and Rehan runs the backend and Appendix A calls.
 
 ## 3. Before the demo (checklist, 15 minutes before)
 
-1. **Fresh demo data:** run these commands from the repository root with a new scratch directory for each rehearsal.
+1. **Confirm Supabase config:** verify `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set in `.env` (and `supabase/schema.sql` + `supabase/seed.sql` are loaded in Supabase PostgreSQL).
+2. **Start the backend** against Supabase PostgreSQL, with the scheduler off so no real alert appears mid-demo:
    ```bash
-   demo_data=$(mktemp -d)
-   cp data/*.json "$demo_data/"
-   ```
-2. **Start the backend** on local data, with the scheduler off so no real alert appears mid-demo:
-   ```bash
-   cd api && SUPABASE_URL= LOCAL_DATA_DIR="$demo_data" ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
+   cd api && ALERT_SCHEDULER_ENABLED=false ./mvnw spring-boot:run
    ```
    On Windows, run this PowerShell equivalent from the repository root:
    ```powershell
-   $demoData = Join-Path $env:TEMP ("floodwatch-demo-" + [guid]::NewGuid())
-   New-Item -ItemType Directory -Path $demoData | Out-Null
-   Copy-Item data/*.json -Destination $demoData
-   $env:LOCAL_DATA_DIR = $demoData
-   $env:SUPABASE_URL = ''
    $env:ALERT_SCHEDULER_ENABLED = 'false'
    Set-Location api
    .\mvnw.cmd spring-boot:run
    ```
-   Check http://localhost:8090/api/health for `"status":"UP"` and the scratch path in `storage`.
+   Check http://localhost:8090/api/health for `"status":"UP"` and `Supabase PostgreSQL` in `storage`.
 3. **Start the frontend:**
    ```bash
    cd web && npm run dev
    ```
    Then open http://localhost:5173.
 4. **Browser profiles:** use a separate browser profile for each signed-in role.
-   - Window A: Bilal (`resident1`). Enable notifications from **Alerts** in a supported desktop browser on localhost or on a supported HTTPS deployment. For a phone opening the dev server over plain Wi-Fi HTTP, show the inbox instead. [Secure contexts for service workers](https://www.w3.org/TR/service-workers/#secure-context)
-   - Window B: control room (`admin1`).
-   - Window C: Usman (`responder1`), on the presenter’s computer or on a phone that can already reach the demo site.
-   - Window D: Hina (`coordinator1`).
+   - Window A: Bilal (`resident1@example.com`). Enable notifications from **Alerts** in a supported desktop browser on localhost or on a supported HTTPS deployment. For a phone opening the dev server over plain Wi-Fi HTTP, show the inbox instead. [Secure contexts for service workers](https://www.w3.org/TR/service-workers/#secure-context)
+   - Window B: control room (`admin1@example.com`).
+   - Window C: Usman (`responder1@example.com`), on the presenter’s computer or on a phone that can already reach the demo site.
+   - Window D: Hina (`coordinator1@example.com`).
 5. **Internet:** live Open-Meteo data needs internet. Check the data badges before presenting. Saved forecasts are labeled **CACHED**. Sources without a usable saved forecast fall back to **SAMPLE**.
 6. **Check the risk before presenting:** open E-11's forecast and note the level and explanation shown on the day. The alert scene uses a DEMO alert so it can run whatever the forecast says.
 
@@ -227,7 +218,7 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 - **No live GPS tracking** of teams, and no real dispatch or connection to Rescue 1122 systems.
 - **Notifications arrive only while FloodWatch is open** in the browser (polling every 60 s). There is no push to a closed app.
 - **Risk is educational:** it compares modeled river flow with the monsoon normal. It is not an official warning.
-- Login sessions are lost when the server restarts. Users simply log in again.
+- The backend keeps login sessions in Java-signed JWTs (`public.users`). If sign-in fails, check `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, and `AUTH_SECRET` in `.env`, and verify the demo accounts exist in `public.users`.
 
 ## 7. Timeline and fallbacks
 
@@ -247,20 +238,21 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 | A browser step fails during the demo | Use the matching calls in Appendix A to show the API result. |
 | The notification doesn't pop up | Check that the browser supports notifications on this origin, the resident enabled them before the alert was sent, and FloodWatch is still open. Use **Refresh inbox** to show delivery. |
 | The second demo alert is refused | That's the 1-per-minute limit working. Wait 60 s or use another area. |
-| Login suddenly fails | The backend restarted and tokens were cleared. Log in again. |
+| Login suddenly fails | Check `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, and `AUTH_SECRET` in `.env`, and confirm the backend can reach Supabase PostgreSQL. |
 
 ---
 
 ## Appendix A – Exact API calls for every scene
 
-Run these from a terminal while the backend is running (`http://localhost:8090`). Replace `<password>` with the password from `README.md` → Demo accounts.
+Run these from a Bash terminal at the repository root while the backend is running (`http://localhost:8090`).
 
 ```bash
 API=http://localhost:8090/api
-login() { curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d "{\"username\":\"$1\",\"password\":\"$2\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'; }
-BILAL=$(login resident1 '<password>'); SANA=$(login admin1 '<password>')
-USMAN=$(login responder1 '<password>'); HINA=$(login coordinator1 '<password>')
+login() { curl -fsS -X POST "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$1\",\"password\":\"$2\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'; }
+BILAL=$(login resident1@example.com resident1-demo); SANA=$(login admin1@example.com admin1-demo)
+USMAN=$(login responder1@example.com responder1-demo); HINA=$(login coordinator1@example.com coordinator1-demo)
 J='Content-Type: application/json'
 
 # Scene 1–2: dashboard and risk (public)

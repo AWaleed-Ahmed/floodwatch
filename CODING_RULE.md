@@ -76,7 +76,7 @@ Class and method declarations keep `{` on the same line: `public class X {`, `) 
 2. **Errors:** throw the `ApiException` subclasses in `com.floodwatch.service` (`BadRequestException`, `UnauthorizedException`, `ForbiddenException`, `NotFoundException`, `ConflictException`, `BusinessRuleException`, `TooManyRequestsException`, `ServiceUnavailableException`). Never build error JSON by hand. Unexpected errors must never leak internal messages to the caller.
 3. **Time:** inject `java.time.Clock` and never call `Instant.now()` or `LocalDate.now()` directly. Pakistan dates use `Asia/Karachi`.
 4. **Security:** protect endpoints with `@RequiresRole`, and get the user with `CurrentUser.of(request)`. Never return password hashes, or volunteer phone numbers to non-coordinators. Never log passwords, tokens or keys.
-5. **Data:** go through `JsonFileRepository<T>`. A write that touches two files must undo the first write if the second fails. Validate all input with bean validation, and check coordinates against the Pakistan bounding box.
+5. **Data:** go through `SupabaseRepository<T>` (backed by `TableStorage` / Supabase PostgreSQL). A write that touches two tables must undo the first write if the second fails. Validate all input with bean validation, and check coordinates against the Pakistan bounding box.
 6. **Never guess:** sample or unavailable data must never produce a risk level or an alert. Every forecast shows its source, unit, update time and status.
 7. **Edge cases:** handle and test boundaries (exact limits ±1), empty and missing input, wrong roles, concurrency where shared state changes, and outages of external services.
 
@@ -85,7 +85,7 @@ Class and method declarations keep `{` on the same line: `public class X {`, `) 
 1. Every new behaviour has JUnit tests, and every edge case listed in the task has its own test.
 2. Every `@SpringBootTest` uses `@ActiveProfiles("test")`.
 3. Tests never call the network. Use fakes, `@MockitoBean` or `MockRestServiceServer`.
-4. Tests that write data use `InMemoryJsonStorage` or a `@TempDir`, never `src/test/resources/test-data`.
+4. Tests that write data use `InMemoryTableStorage` (via `TestStorageConfig`), never touching production Supabase or modifying `src/test/resources/test-data`.
 5. Use `MutableClock` (`api/src/test/java/com/floodwatch/support`) for anything time-based.
 6. Before opening a PR: `python3 scripts/check-style.py` prints `0 violations` and `cd api && ./mvnw test` passes.
 

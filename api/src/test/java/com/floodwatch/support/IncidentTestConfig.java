@@ -1,16 +1,19 @@
 /*
  * File:    IncidentTestConfig.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Test wiring for incidents: in-memory storage seeded from test-data, a fixed clock and fake listeners.
+ * Purpose: Test wiring for incidents: in-memory table storage seeded from test-data, a fixed clock and fake listeners.
  */
 
 
 package com.floodwatch.support;
 
-import com.floodwatch.model.Incident;
-import com.floodwatch.repository.JsonStorage;
+import com.floodwatch.model.Area;
+import com.floodwatch.model.Shelter;
+import com.floodwatch.model.Team;
+import com.floodwatch.repository.InMemoryTableStorage;
+import com.floodwatch.repository.TableStorage;
+import com.floodwatch.service.incidents.IncidentListener;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -18,7 +21,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
-import com.floodwatch.service.incidents.IncidentListener;
+import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -35,23 +38,31 @@ public class IncidentTestConfig {
 
 
     private static final String SEED_FOLDER = "test-data/";
-    private static final String[] SEED_FILES = {"areas.json", "shelters.json", "teams.json", "users.json"};
     private static final Instant START = Instant.parse("2026-09-01T06:00:00Z");
 
     /**
-     * Creates in-memory storage holding a copy of the seed files. It replaces the disk storage for this test.
+     * Creates in-memory table storage holding a copy of the seed fixtures.
      *
-     * @return storage that keeps every file in memory
+     * @return storage that keeps every table in memory
      */
 
 
     @Bean
     @Primary
-    public JsonStorage inMemoryStorage() {
-        InMemoryJsonStorage storage = new InMemoryJsonStorage();
-        for (String file : SEED_FILES)
+    public TableStorage inMemoryStorage() {
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        JsonMapper json = JsonMapper.builder().build();
+        for (Area area : readArray(json, "areas.json", Area[].class))
         {
-            storage.write(file, seed(file));
+            storage.upsert("areas", "id", area);
+        }
+        for (Shelter shelter : readArray(json, "shelters.json", Shelter[].class))
+        {
+            storage.upsert("shelters", "id", shelter);
+        }
+        for (Team team : readArray(json, "teams.json", Team[].class))
+        {
+            storage.upsert("teams", "id", team);
         }
         return storage;
     }
@@ -98,19 +109,25 @@ public class IncidentTestConfig {
     /**
      * Reads one seed file from the test classpath.
      *
+     * @param json JSON mapper
      * @param file the file name, such as teams.json
-     * @return the file text
+     * @param type target array type
+     * @param <T>  element type
+     * @return parsed fixture elements
      * @throws UncheckedIOException when the seed file cannot be read
      */
 
 
-    private static String seed
+    private static <T> T[] readArray
     (
-        String file
+        JsonMapper json,
+        String file,
+        Class<T[]> type
     ) {
-        try (InputStream in = new ClassPathResource(SEED_FOLDER + file).getInputStream())
+        try
         {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String text = new ClassPathResource(SEED_FOLDER + file).getContentAsString(StandardCharsets.UTF_8);
+            return json.readValue(text, type);
         }
         catch (IOException e)
         {

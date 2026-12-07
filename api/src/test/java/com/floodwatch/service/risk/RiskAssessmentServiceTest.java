@@ -30,9 +30,9 @@ import com.floodwatch.model.RiskAssessment;
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.repository.AreaRepository;
 import com.floodwatch.repository.BaselineRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.service.BadRequestException;
 import com.floodwatch.service.NotFoundException;
-import com.floodwatch.support.InMemoryJsonStorage;
 import com.floodwatch.support.MutableClock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -41,7 +41,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -107,9 +106,10 @@ class RiskAssessmentServiceTest {
         RiverHistoryProvider history,
         Area area
     ) {
-        AreaRepository areas = new AreaRepository(new InMemoryJsonStorage(), JsonMapper.builder().build());
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        AreaRepository areas = new AreaRepository(storage);
         areas.save(area);
-        BaselineRepository baselines = new BaselineRepository(new InMemoryJsonStorage(), JsonMapper.builder().build());
+        BaselineRepository baselines = new BaselineRepository(storage);
         HistoricalBaselineService baselineService = new HistoricalBaselineService(baselines, history, clock);
         return new RiskAssessmentService(areas, weather, river, baselineService, clock);
     }
