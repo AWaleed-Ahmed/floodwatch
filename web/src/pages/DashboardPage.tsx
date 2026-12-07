@@ -5,10 +5,11 @@ import { api } from '../api/client'
 import { areaLabel } from '../api/areaLabel'
 import type { Area, Dashboard, DataStatus, RiskAssessment, RiskLevel } from '../api/types'
 import { AtlasArrow } from '../components/AtlasUtility'
+import { DashIcon, levelIcon } from '../components/DashIcon'
 import { Banner } from '../components/Banner'
 import { LocationLine } from '../components/LocationLine'
 import { SectorMiniMap } from '../components/SectorMiniMap'
-import { RiskWarningTriangle, WeatherIcon } from '../components/WeatherIcon'
+import { WeatherIcon } from '../components/WeatherIcon'
 import { setHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { nearest, useUserLocation, type Point } from '../lib/location'
@@ -71,58 +72,10 @@ function streamWord(ratio: number | null | undefined) {
   return 'farAbove'
 }
 
-function HeroRiskIcon({ level }: { level: RiskLevel | 'unknown' }) {
-  if (level === 'LOW') {
-    return (
-      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-        <circle cx="10" cy="10" r="8.5" fill="#ffffff" fillOpacity=".24" />
-        <path d="m6.5 10.3 2.2 2.2 4.8-4.8" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    )
-  }
-  if (level === 'MEDIUM' || level === 'HIGH') {
-    return (
-      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-        <path d="M9 3.5a1.15 1.15 0 0 1 2 0l6.2 10.8a1.15 1.15 0 0 1-1 1.7H3.8a1.15 1.15 0 0 1-1-1.7L9 3.5Z" fill="#ffffff" fillOpacity=".25" />
-        <path d="M10 7.2v3.6" stroke="#ffffff" strokeWidth="1.9" strokeLinecap="round" />
-        <circle cx="10" cy="13.2" r=".95" fill="#ffffff" />
-      </svg>
-    )
-  }
-  return (
-    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-      <circle cx="10" cy="10" r="8" fill="#ffffff" fillOpacity=".22" />
-      <circle cx="10" cy="10" r="2.2" fill="#ffffff" />
-    </svg>
-  )
-}
-
 function StatusCircle({ level }: { level: RiskLevel | 'unknown' }) {
-  if (level === 'LOW') {
-    return (
-      <span className="fw-status-circle" data-level="LOW" aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="32" height="32">
-          <path d="m7.5 14.5 4.2 4.3 8.8-9" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-    )
-  }
-  if (level === 'MEDIUM' || level === 'HIGH') {
-    return (
-      <span className="fw-status-circle" data-level={level} aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="32" height="32">
-          <path d="M14 7.5v8.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" />
-          <circle cx="14" cy="20.5" r="1.9" fill="#ffffff" />
-        </svg>
-      </span>
-    )
-  }
   return (
-    <span className="fw-status-circle" data-level="unknown" aria-hidden="true">
-      <svg viewBox="0 0 28 28" width="32" height="32">
-        <path d="M10.5 11a3.6 3.6 0 0 1 7 1c0 2.2-3.5 2.7-3.5 4.8" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="14" cy="20.5" r="1.7" fill="#ffffff" />
-      </svg>
+    <span className="fw-status-circle" data-level={level} aria-hidden="true">
+      <DashIcon name={levelIcon(level)} size={28} strokeWidth={2} />
     </span>
   )
 }
@@ -158,15 +111,12 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
       <div className="fw-dash-hero-content">
         <div className="fw-dash-hero-left">
           <span className="fw-hero-risk-pill" data-level={level}>
-            <HeroRiskIcon level={level} />
+            <DashIcon name={levelIcon(level)} size={16} strokeWidth={2.2} />
             <span>{t('home.riskBadge', { level: levelLabel })}</span>
           </span>
           <h1 className="fw-dash-hero-title">{t('home.place', { sector: areaLabel(area, t) })}</h1>
           <div className="fw-dash-hero-location">
-            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-              <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
-              <circle cx="10" cy="8" r="2.2" fill="#0f172a" />
-            </svg>
+            <DashIcon name="pin" size={16} />
             <LocationLine area={area} homeArea={homeArea} here={Boolean(fromYou)} context="outlook" onBack={onBack} />
           </div>
         </div>
@@ -214,10 +164,6 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
   return (
     <section className="fw-outlook-card" id="home-now" aria-labelledby="home-now-title" aria-live="polite" data-level={level}>
       <div className="fw-outlook-main">
-        <svg className="fw-outlook-wave" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 36 Q140 12 290 38 T600 26 L600 70 L0 70 Z" fill="currentColor" opacity=".45" />
-          <path d="M0 50 Q180 28 360 52 T600 40 L600 70 L0 70 Z" fill="currentColor" opacity=".65" />
-        </svg>
 
         <StatusCircle level={level} />
 
@@ -240,10 +186,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
 
           <div className="fw-outlook-buttons">
             <Link to={'/alerts?' + new URLSearchParams({ area: area.id })} className="fw-alerts-pill" data-level={level}>
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="M5 13.5V9.5a5 5 0 0 1 10 0v4l1.5 1.5h-13L5 13.5Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                <path d="M8.4 16.8a1.8 1.8 0 0 0 3.2 0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
+              <DashIcon name="bell" size={16} />
               <span>{t('home.getAlerts')}</span>
               <AtlasArrow />
             </Link>
@@ -263,12 +206,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
       <dl className="fw-outlook-metrics">
         <div>
           <dt>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M7 15.5h9.5a3.5 3.5 0 0 0 .4-6.98A4.8 4.8 0 0 0 7.6 7.4a3.9 3.9 0 0 0-.6 8.1Z" fill="#94a3b8" />
-              <circle cx="9.5" cy="18.5" r="1.15" fill="#0f766e" />
-              <circle cx="13" cy="20" r="1.15" fill="#0f766e" />
-              <circle cx="16.2" cy="18.5" r="1.15" fill="#0f766e" />
-            </svg>
+            <span className="fw-icon-chip"><DashIcon name="rain" size={18} /></span>
             <span>{t(isToday ? 'home.reading.rain' : 'home.reading.rainDay')}</span>
           </dt>
           <dd>{selected?.rainMm == null ? '–' : number.format(selected.rainMm)} <small>mm</small></dd>
@@ -276,9 +214,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
 
         <div>
           <dt>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M12 3.5S6.5 9.8 6.5 14a5.5 5.5 0 0 0 11 0c0-4.2-5.5-10.5-5.5-10.5Z" fill="#0f766e" />
-            </svg>
+            <span className="fw-icon-chip"><DashIcon name="droplet" size={18} /></span>
             <span>{t('home.reading.chance')}</span>
           </dt>
           <dd>{chance == null ? '–' : number.format(chance)}<small>%</small></dd>
@@ -286,9 +222,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
 
         <div>
           <dt>
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <path d="M4 9c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 14c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2M4 19c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0c1-.7 1.9-1.1 2.8-1.2" fill="none" stroke="#115e59" strokeWidth="2.1" strokeLinecap="round" />
-            </svg>
+            <span className="fw-icon-chip"><DashIcon name="waves" size={18} /></span>
             <span>{t('home.reading.stream')}</span>
           </dt>
           <dd>
@@ -316,11 +250,7 @@ function WeekStrip({ days, rainSeries, areaId, selected, onSelect }: {
     <section aria-labelledby="home-week-title" className="fw-week-section">
       <div className="fw-section-head">
         <h2 id="home-week-title">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <rect x="2.5" y="3.5" width="15" height="14" rx="2.5" fill="none" stroke="#0f766e" strokeWidth="1.7" />
-            <path d="M6 2v3M14 2v3M2.5 8h15" stroke="#0f766e" strokeWidth="1.7" strokeLinecap="round" />
-            <path d="M6 11.5h2M10 11.5h2M14 11.5h.5M6 14.5h2M10 14.5h2" stroke="#0f766e" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <DashIcon name="calendar" size={18} />
           <span>{t('home.week')}</span>
         </h2>
         <Link to={'/risk?' + new URLSearchParams({ area: areaId, date: selected })} className="fw-section-link">
@@ -345,16 +275,12 @@ function WeekStrip({ days, rainSeries, areaId, selected, onSelect }: {
                 data-today={isToday ? 'true' : undefined}
                 onClick={() => onSelect(day.date)}
               >
-                <svg className="fw-day-wave" viewBox="0 0 180 42" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M0 24 Q45 8 95 22 T180 16 L180 42 L0 42 Z" fill="currentColor" opacity=".55" />
-                  <path d="M0 32 Q65 18 125 32 T180 26 L180 42 L0 42 Z" fill="currentColor" opacity=".8" />
-                </svg>
 
                 <div className="fw-day-top">
                   <span className="fw-day-name">{isToday ? t('home.today') : formats.short(day.date)}</span>
                   <span className="fw-day-icon">
                     {level === 'MEDIUM' || level === 'HIGH'
-                      ? <RiskWarningTriangle level={level} size={22} />
+                      ? <DashIcon name="alert" size={22} strokeWidth={2} />
                       : <WeatherIcon kind={weather.icon} size={24} />}
                   </span>
                 </div>
@@ -382,10 +308,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
     <section className="fw-card fw-area-card" aria-labelledby="home-area-title">
       <div className="fw-card-head">
         <h2 id="home-area-title">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#0f766e" />
-            <circle cx="10" cy="8" r="2.2" fill="#ffffff" />
-          </svg>
+          <DashIcon name="pin" size={18} />
           <span>{t('home.areaDetails')}</span>
         </h2>
         <Link to="/shelters" className="fw-section-link">
@@ -400,10 +323,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
         <dl className="fw-area-meta">
           <div>
             <dt>
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="#0f766e" />
-                <circle cx="10" cy="8" r="2.2" fill="#ffffff" />
-              </svg>
+              <DashIcon name="pin" size={16} />
               <span>{t('home.locationLabel')}</span>
             </dt>
             <dd>{t('home.place', { sector: areaLabel(area, t) })}</dd>
@@ -411,9 +331,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
 
           <div>
             <dt>
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <path d="M10 2.5S5 8.1 5 11.7a5 5 0 0 0 10 0C15 8.1 10 2.5 10 2.5Z" fill="#0f766e" />
-              </svg>
+              <DashIcon name="droplet" size={16} />
               <span>{t('home.riskLevelLabel')}</span>
             </dt>
             <dd>
@@ -423,10 +341,7 @@ function AreaDetailsCard({ area, level, updatedAt }: {
 
           <div>
             <dt>
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                <circle cx="10" cy="10" r="7.5" fill="none" stroke="#475569" strokeWidth="1.6" />
-                <path d="M10 5.8v4.5l3 1.8" fill="none" stroke="#475569" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
+              <DashIcon name="clock" size={16} />
               <span>{t('home.lastUpdatedLabel')}</span>
             </dt>
             <dd>{updatedAt ? formats.dateTime(updatedAt) : t('risk.unavailable')}</dd>
@@ -441,47 +356,17 @@ function SafetyResourcesCard({ areaId }: { areaId: string }) {
   const { t } = useTranslation()
 
   const tiles = [
-    { to: '/shelters', key: 'shelter', tone: 'blue' },
-    { to: '/safety', key: 'safety', tone: 'blue' },
-    { to: '/request-help', key: 'help', tone: 'blue' },
-    { to: '/alerts?' + new URLSearchParams({ area: areaId }), key: 'alerts', tone: 'amber' },
+    { to: '/shelters', key: 'shelter', icon: 'home' },
+    { to: '/safety', key: 'safety', icon: 'shieldCheck' },
+    { to: '/request-help', key: 'help', icon: 'lifebuoy' },
+    { to: '/alerts?' + new URLSearchParams({ area: areaId }), key: 'alerts', icon: 'bell' },
   ] as const
-
-  function TileIcon({ id }: { id: (typeof tiles)[number]['key'] }) {
-    if (id === 'shelter') {
-      return (
-        <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M4 13 14 4.8 24 13v10.2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V13Z" fill="#0f766e" />
-        </svg>
-      )
-    }
-    if (id === 'safety') {
-      return (
-        <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M14 3.5 5.5 7.2v6.4c0 5.5 3.6 10.2 8.5 11.7 4.9-1.5 8.5-6.2 8.5-11.7V7.2L14 3.5Z" fill="#0f766e" />
-          <path d="m10.5 14.3 2.4 2.4 4.8-5" fill="none" stroke="#ffffff" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      )
-    }
-    if (id === 'help') {
-      return (
-        <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <path d="M8 18.5V13a6 6 0 1 1 12 0v5.5l2 2.2H6l2-2.2Z" fill="#0f766e" />
-          <path d="M11.6 22.5a2.6 2.6 0 0 0 4.8 0" fill="#0f766e" />
-        </svg>
-      )
-    }
-    return <RiskWarningTriangle level="MEDIUM" size={28} />
-  }
 
   return (
     <section className="fw-card fw-resources-card" aria-labelledby="home-actions-title">
       <div className="fw-card-head">
         <h2 id="home-actions-title">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M10 2.4 4 5v4.6c0 4 2.6 7.4 6 8.5 3.4-1.1 6-4.5 6-8.5V5l-6-2.6Z" fill="#0f766e" />
-            <circle cx="10" cy="10" r="2.1" fill="#ffffff" />
-          </svg>
+          <DashIcon name="shield" size={18} />
           <span>{t('home.safetyResources')}</span>
         </h2>
         <Link to="/safety" className="fw-section-link">
@@ -492,10 +377,8 @@ function SafetyResourcesCard({ areaId }: { areaId: string }) {
 
       <nav aria-label={t('home.actionsLabel')} className="fw-resource-grid">
         {tiles.map((tile) => (
-          <Link key={tile.key} to={tile.to} className="fw-resource-tile" data-tone={tile.tone}>
-            <span className="fw-resource-icon">
-              <TileIcon id={tile.key} />
-            </span>
+          <Link key={tile.key} to={tile.to} className="fw-resource-tile">
+            <span className="fw-icon-chip fw-icon-chip-lg"><DashIcon name={tile.icon} size={22} /></span>
             <strong>{t('home.actions.' + tile.key + '.title')}</strong>
             <small>{t('home.actions.' + tile.key + '.note')}</small>
           </Link>
@@ -530,9 +413,7 @@ function TechnicalSummaryCard({ area, now, peakChance, data, status }: {
     <section className="fw-card fw-tech-card" aria-labelledby="home-tech-title">
       <div className="fw-card-head">
         <h2 id="home-tech-title">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-            <path d="M6.8 6 2.8 10l4 4M13.2 6l4 4-4 4M11.2 4.5 8.8 15.5" fill="none" stroke="#0f766e" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <DashIcon name="pulse" size={18} />
           <span>{t('tech.title')}</span>
         </h2>
         <button
