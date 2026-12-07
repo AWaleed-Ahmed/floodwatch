@@ -53,29 +53,31 @@ function nonBlockingCss(): Plugin {
 }
 
 // envDir '..' makes Vite read the shared floodwatch/.env (only VITE_* variables reach the browser)
-export default defineConfig({
-  plugins: [react(), tailwindcss(), nonBlockingCss(), serviceWorker()],
-  envDir: '..',
-  build: {
-    /* Every browser that runs the app supports ES2022 modules; skipping older syntax keeps files smaller. */
-    target: 'es2022',
-    modulePreload: { polyfill: false },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: localApi,
-        changeOrigin: true,
-        configure(proxy) {
-          proxy.on('proxyReq', (upstream, request) => {
-            // Only translate requests that were same-origin at the dev server.
-            if (request.headers.host && request.headers.origin === 'http://' + request.headers.host) {
-              upstream.setHeader('origin', localApi)
-            }
-          })
+export default defineConfig(() => {
+  return {
+    plugins: [react(), tailwindcss(), nonBlockingCss(), serviceWorker()],
+    envDir: '..',
+    build: {
+      /* Every browser that runs the app supports ES2022 modules; skipping older syntax keeps files smaller. */
+      target: 'es2022',
+      modulePreload: { polyfill: false },
+    },
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: localApi,
+          changeOrigin: true,
+          configure(proxy) {
+            proxy.on('proxyReq', (upstream, request) => {
+              // Only translate requests that were same-origin at the dev server.
+              if (request.headers.host && request.headers.origin === 'http://' + request.headers.host) {
+                upstream.setHeader('origin', localApi)
+              }
+            })
+          },
         },
       },
     },
-  },
+  }
 })

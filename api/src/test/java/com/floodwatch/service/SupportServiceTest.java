@@ -75,7 +75,7 @@ class SupportServiceTest {
     (
         String email
     ) {
-        AppProperties props = new AppProperties(null, null, null, null, null, null, null, new AppProperties.Support(email));
+        AppProperties props = new AppProperties(null, null, null, null, null, null, new AppProperties.Support(email), new AppProperties.Auth(""));
         return new SupportService(props);
     }
 }

@@ -24,6 +24,7 @@ import com.floodwatch.integration.RiverHistoryProvider;
 import com.floodwatch.model.Baseline;
 import com.floodwatch.model.DataStatus;
 import com.floodwatch.repository.BaselineRepository;
+import com.floodwatch.support.TestStorageConfig;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,6 +52,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(TestStorageConfig.class)
 class RiskControllerTest {
 
 

@@ -8,7 +8,7 @@ import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { reloadAreas } from '../hooks/useSelectedArea'
 
-const sections = ['areas', 'shelters', 'rules', 'demo'] as const
+const sections = ['areas', 'shelters', 'rules', 'demo', 'users'] as const
 type Section = typeof sections[number]
 const riskLevels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const shelterStatuses: ShelterStatus[] = ['OPEN', 'FULL', 'CLOSED', 'UNCONFIRMED']
@@ -171,8 +171,9 @@ export function AdminPage() {
     )
   }
 
-  const sectionFailed = section === 'areas' ? failed.includes('areas')
-    : failed.includes('areas') || (section !== 'demo' && failed.includes(section))
+  const sectionFailed = section === 'users' || section === 'demo' ? false
+    : section === 'areas' ? failed.includes('areas')
+      : failed.includes('areas') || failed.includes(section)
 
   return (
     <div className="atlas-admin atlas-relief">
@@ -311,6 +312,33 @@ export function AdminPage() {
             </fieldset>
           </form>
           <Link to="/alerts" className="atlas-auth-text-link">{t('alerts.inbox')} <AtlasArrow /></Link>
+        </section>
+      )}
+
+      {section === 'users' && (
+        <section className="atlas-relief-section" aria-label={t('admin.users')}>
+          <p>{t('admin.usersHelp')}</p>
+          <details className="atlas-relief-tool" open>
+            <summary>{t('admin.addStaff')}</summary>
+            <form onSubmit={(event) => submit(event, (data) => api.createStaff({
+              email: text(data, 'email'),
+              password: String(data.get('password') ?? ''),
+              displayName: text(data, 'displayName'),
+              role: text(data, 'role') as 'RESPONDER' | 'COORDINATOR',
+            }), 'staffCreated', { reset: true, reload: false })}>
+              <fieldset disabled={busy}>
+                <label>{t('auth.email')}<input name="email" type="email" dir="ltr" maxLength={254} required /></label>
+                <label>{t('admin.name')}<input name="displayName" minLength={2} maxLength={100} required /></label>
+                <Select label={t('admin.staffRole')} name="role" initial="RESPONDER">
+                  <option value="RESPONDER">{t('auth.roles.RESPONDER')}</option>
+                  <option value="COORDINATOR">{t('auth.roles.COORDINATOR')}</option>
+                </Select>
+                <label>{t('auth.password')}<input name="password" type="password" dir="ltr" minLength={8} maxLength={72} autoComplete="new-password" required /></label>
+                <small>{t('admin.staffPasswordHelp')}</small>
+                <Action>{t('admin.addStaff')}</Action>
+              </fieldset>
+            </form>
+          </details>
         </section>
       )}
     </div>

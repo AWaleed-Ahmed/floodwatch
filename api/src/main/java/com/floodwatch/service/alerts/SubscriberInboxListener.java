@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 
 /**
- * Observer that stores each alert in alerts.json. It runs first, so the inbox is written before the audit line.
+ * Observer that stores each alert in the alerts table. It runs first, so the inbox is written before the audit line.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */

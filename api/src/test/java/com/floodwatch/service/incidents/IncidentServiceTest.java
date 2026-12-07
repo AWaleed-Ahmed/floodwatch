@@ -57,8 +57,8 @@ class IncidentServiceTest {
     private static final String TEAM_TWO = "team-02";
     private static final String UNKNOWN_TEAM = "team-99";
     private static final String STALE_MESSAGE = "This incident was changed by someone else. Reload and try again.";
-    private static final User RESPONDER = new User("user-responder1", "responder1", "", "Responder One", Role.RESPONDER, TEAM_ONE);
-    private static final User ADMIN = new User("user-admin1", "admin1", "", "Admin One", Role.ADMIN, null);
+    private static final User RESPONDER = new User("user-responder1", "responder1", "Responder One", Role.RESPONDER, TEAM_ONE);
+    private static final User ADMIN = new User("user-admin1", "admin1", "Admin One", Role.ADMIN, null);
 
     @Autowired
     private IncidentService incidents;

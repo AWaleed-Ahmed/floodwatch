@@ -57,9 +57,9 @@ class ReliefServiceTest {
 
     private static final String TEAM_ONE = "team-01";
     private static final String UNIT = "pcs";
-    private static final User RESPONDER = new User("user-responder1", "responder1", "", "Responder One", Role.RESPONDER, TEAM_ONE);
-    private static final User COORDINATOR = new User("user-coordinator1", "coordinator1", "", "Coordinator One", Role.COORDINATOR, null);
-    private static final User ADMIN = new User("user-admin1", "admin1", "", "Admin One", Role.ADMIN, null);
+    private static final User RESPONDER = new User("user-responder1", "responder1", "Responder One", Role.RESPONDER, TEAM_ONE);
+    private static final User COORDINATOR = new User("user-coordinator1", "coordinator1", "Coordinator One", Role.COORDINATOR, null);
+    private static final User ADMIN = new User("user-admin1", "admin1", "Admin One", Role.ADMIN, null);
 
     @Autowired
     private SupplyService supplies;
@@ -77,7 +77,7 @@ class ReliefServiceTest {
     private AllocationRepository allocationRepository;
 
     @Autowired
-    private FailingJsonStorage storage;
+    private FailingTableStorage storage;
 
     /**
      * Adds a supply with a unique name.

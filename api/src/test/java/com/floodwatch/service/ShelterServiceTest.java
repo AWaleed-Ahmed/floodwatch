@@ -15,11 +15,10 @@ import com.floodwatch.model.Area;
 import com.floodwatch.model.Shelter;
 import com.floodwatch.model.ShelterStatus;
 import com.floodwatch.repository.AreaRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.repository.ShelterRepository;
-import com.floodwatch.support.InMemoryJsonStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -42,12 +41,11 @@ class ShelterServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryJsonStorage storage = new InMemoryJsonStorage();
-        JsonMapper json = JsonMapper.builder().build();
-        AreaRepository areas = new AreaRepository(storage, json);
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        AreaRepository areas = new AreaRepository(storage);
         areas.save(new Area("g-11", "G-11", 33.6687, 72.9987, "Soan River tributaries"));
         areas.save(new Area("f-6", "F-6", 33.7286, 73.0735, "Nullah Lai"));
-        ShelterRepository shelters = new ShelterRepository(storage, json);
+        ShelterRepository shelters = new ShelterRepository(storage);
         shelters.save(shelter("far", "g-11", "Far Hall", 33.6900, 73.0200));
         shelters.save(shelter("near", "g-11", "Near School", 33.6690, 72.9990));
         shelters.save(shelter("mid", "g-11", "Middle Ground", 33.6750, 73.0050));
@@ -154,11 +152,10 @@ class ShelterServiceTest {
 
     @Test
     void equalDistanceIsOrderedByName() {
-        InMemoryJsonStorage storage = new InMemoryJsonStorage();
-        JsonMapper json = JsonMapper.builder().build();
-        AreaRepository areas = new AreaRepository(storage, json);
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        AreaRepository areas = new AreaRepository(storage);
         areas.save(new Area("g-11", "G-11", 33.6687, 72.9987, "Soan River tributaries"));
-        ShelterRepository shelters = new ShelterRepository(storage, json);
+        ShelterRepository shelters = new ShelterRepository(storage);
         shelters.save(shelter("b", "g-11", "Beta", 33.6787, 72.9987));
         shelters.save(shelter("a", "g-11", "Alpha", 33.6787, 72.9987));
         ShelterService tied = new ShelterService(shelters, areas);

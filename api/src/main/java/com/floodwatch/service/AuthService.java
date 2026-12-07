@@ -1,42 +1,36 @@
 /*
  * File:    AuthService.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Checks logins, issues login tokens and resolves tokens back to users.
+ * Purpose: Handles resident registration, password sign-in, and admin staff account creation.
  */
 
 
 package com.floodwatch.service;
 
-import com.floodwatch.config.AppProperties;
-import com.floodwatch.model.User;
+import com.floodwatch.controller.AuthResponse;
+import com.floodwatch.controller.CreateStaffAccountRequest;
+import com.floodwatch.controller.LoginRequest;
+import com.floodwatch.controller.MeResponse;
+import com.floodwatch.controller.RegisterRequest;
+import com.floodwatch.model.Role;
+import com.floodwatch.model.UserAccount;
 import com.floodwatch.repository.UserRepository;
+import com.floodwatch.security.JavaTokenService;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Collectors;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 
 /**
- * Checks logins, issues login tokens and turns a token back into its user.
- * <p>
- * Tokens are 32 random bytes from SecureRandom, Base64-URL encoded, and kept only in memory.
- * They are lost when the server restarts, so everyone has to log in again after a restart.
- * Each server keeps its own tokens, so a token from one server is unknown to another.
- * Expired tokens are removed when they are seen, and while a new token is issued.
- * <p>
- * A wrong password and an unknown username give the same error, and BCrypt runs in both cases,
- * so the caller cannot tell which usernames exist. Passwords are checked exactly as sent
- * (never trimmed) and must be at most 72 bytes, because BCrypt ignores anything after that.
- * <p>
- * All state lives in thread-safe maps, so concurrent logins and logouts cannot corrupt it.
+ * Manages FloodWatch user accounts stored in the Supabase users table and issues Java JWTs.
+ * Public registration always creates RESIDENT accounts; only admins may add RESPONDER and COORDINATOR accounts.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -46,187 +40,213 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
 
-    private static final int TOKEN_BYTES = 32;
     private static final int MAX_PASSWORD_BYTES = 72;
-    private static final String INVALID_LOGIN = "Invalid username or password.";
-    private static final String TOO_MANY_LOGINS = "Too many failed logins. Try again in a minute.";
-    private static final String PLACEHOLDER_PASSWORD = "placeholder-never-matches";
+    private static final String USER_ID_PREFIX = "user-";
+    private static final String DUPLICATE_EMAIL = "An account with this email already exists.";
+    private static final String INVALID_CREDENTIALS = "Invalid email or password.";
 
     private final UserRepository users;
-    private final LoginAttemptLimiter limiter;
+    private final JavaTokenService tokens;
     private final Clock clock;
-    private final Duration tokenTtl;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-    private final String placeholderHash;
-    private final SecureRandom random = new SecureRandom();
-    private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    private final ReentrantLock registrationLock = new ReentrantLock();
 
     /**
-     * Creates the service.
+     * Creates the authentication service.
      *
-     * @param users  account storage
-     * @param limiter failed-login counter
+     * @param users  user account repository
+     * @param tokens JWT issuer and verifier
      * @param clock  source of the current time
-     * @param props  application settings holding the token lifetime
-     * @throws IllegalArgumentException when the token lifetime is less than one hour
      */
 
 
     public AuthService
     (
         UserRepository users,
-        LoginAttemptLimiter limiter,
-        Clock clock,
-        AppProperties props
+        JavaTokenService tokens,
+        Clock clock
     ) {
-        int hours = props.auth().tokenTtlHours();
-        if (hours < 1)
-        {
-            throw new IllegalArgumentException("floodwatch.auth.token-ttl-hours must be at least 1");
-        }
         this.users = users;
-        this.limiter = limiter;
+        this.tokens = tokens;
         this.clock = clock;
-        this.tokenTtl = Duration.ofHours(hours);
-        this.placeholderHash = encoder.encode(PLACEHOLDER_PASSWORD);
     }
 
     /**
-     * Checks a username and password and, when both match, issues a new login token.
-     * The username is trimmed and compared without case; the password is used exactly as sent.
+     * Registers a new confirmed resident account and returns a signed session.
      *
-     * @param username the username typed by the caller
-     * @param password the password typed by the caller
-     * @return the new token, when it expires and the logged-in user
-     * @throws BadRequestException      when the password is longer than 72 bytes
-     * @throws TooManyRequestsException when this username has failed too often within the last minute
-     * @throws UnauthorizedException    when the username or the password is wrong
+     * @param body validated registration details
+     * @return signed JWT session and public user profile
+     * @throws BadRequestException when the password exceeds BCrypt's 72-byte limit
+     * @throws ConflictException   when an account already uses the email
      */
 
 
-    public LoginResult login
+    public AuthResponse registerResident
     (
-        String username, String password
+        RegisterRequest body
     ) {
-        String key = username.trim().toLowerCase(Locale.ROOT);
-        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES)
+        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), Role.RESIDENT);
+        return issueSession(created);
+    }
+
+    /**
+     * Verifies credentials against the users table and returns a signed session.
+     *
+     * @param body login email or username and password
+     * @return signed JWT session and public user profile
+     * @throws UnauthorizedException when no account matches or the password is wrong
+     */
+
+
+    public AuthResponse login
+    (
+        LoginRequest body
+    ) {
+        String identifier = body.email().trim().toLowerCase(Locale.ROOT);
+        UserAccount account = users.findAll().stream()
+                .filter(existing -> identifier.equals(existing.email().toLowerCase(Locale.ROOT))
+                        || identifier.equals(existing.username().toLowerCase(Locale.ROOT)))
+                .findFirst()
+                .orElseThrow(() -> new UnauthorizedException(INVALID_CREDENTIALS));
+        if (!encoder.matches(body.password(), account.passwordHash()))
+        {
+            throw new UnauthorizedException(INVALID_CREDENTIALS);
+        }
+        return issueSession(account);
+    }
+
+    /**
+     * Creates a responder or coordinator account on behalf of an administrator.
+     *
+     * @param body validated staff account details
+     * @return the created account's public profile
+     * @throws BadRequestException when the requested role is not staff or the password exceeds 72 bytes
+     * @throws ConflictException   when an account already uses the email
+     */
+
+
+    public MeResponse createStaff
+    (
+        CreateStaffAccountRequest body
+    ) {
+        if (body.role() != Role.RESPONDER && body.role() != Role.COORDINATOR)
+        {
+            throw new BadRequestException("Only responder and coordinator accounts can be added here.");
+        }
+        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), body.role());
+        return toMe(created);
+    }
+
+    /**
+     * Validates password bounds, enforces unique email and username, hashes the password and stores the row.
+     *
+     * @param rawEmail       email address
+     * @param rawPassword    raw password
+     * @param rawDisplayName display name
+     * @param role           assigned application role
+     * @return stored user account
+     */
+
+
+    private UserAccount createAccount
+    (
+        String rawEmail, String rawPassword, String rawDisplayName,
+        Role role
+    ) {
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES)
         {
             throw new BadRequestException("Password must be at most 72 bytes.");
         }
-        if (limiter.isBlocked(key))
+        String email = rawEmail.trim().toLowerCase(Locale.ROOT);
+        String displayName = rawDisplayName.trim();
+        registrationLock.lock();
+        try
         {
-            throw new TooManyRequestsException(TOO_MANY_LOGINS);
+            List<UserAccount> existing = users.findAll();
+            boolean emailTaken = existing.stream()
+                    .anyMatch(user -> email.equals(user.email().toLowerCase(Locale.ROOT)));
+            if (emailTaken)
+            {
+                throw new ConflictException(DUPLICATE_EMAIL);
+            }
+            String username = uniqueUsername(email, existing);
+            String hash = encoder.encode(rawPassword);
+            UserAccount account = new UserAccount(
+                    USER_ID_PREFIX + UUID.randomUUID(),
+                    email,
+                    username,
+                    hash,
+                    displayName,
+                    role,
+                    null,
+                    clock.instant()
+            );
+            return users.save(account);
         }
-        Optional<User> found = users.findByUsername(key);
-        boolean matches = encoder.matches(password, found.map(User::passwordHash).orElse(placeholderHash));
-        if (found.isEmpty() || !matches)
+        finally
         {
-            limiter.recordFailure(key);
-            throw new UnauthorizedException(INVALID_LOGIN);
+            registrationLock.unlock();
         }
-        limiter.reset(key);
-        return issueToken(found.get());
     }
 
     /**
-     * Ends a login by deleting its token. A missing, unknown or expired token is ignored,
-     * so logging out always succeeds.
+     * Derives a unique lowercase username from the email prefix.
      *
-     * @param token the token to delete, may be null
+     * @param email    normalized email address
+     * @param existing currently stored accounts
+     * @return unique username
      */
 
 
-    public void logout
+    private static String uniqueUsername
     (
-        String token
+        String email,
+        List<UserAccount> existing
     ) {
-        if (token != null)
+        Set<String> taken = existing.stream()
+                .map(user -> user.username().toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
+        String base = email.substring(0, email.indexOf('@'));
+        if (!taken.contains(base))
         {
-            sessions.remove(token);
+            return base;
         }
+        int suffix = 2;
+        while (taken.contains(base + "-" + suffix))
+        {
+            suffix++;
+        }
+        return base + "-" + suffix;
     }
 
     /**
-     * Finds the user who owns a token. An expired token is deleted the first time it is seen.
-     * A token is valid up to and including its expiry instant.
+     * Builds the AuthResponse for an authenticated account.
      *
-     * @param token the token sent by the caller, may be null
-     * @return the user, or empty when the token is unknown, expired or its user no longer exists
+     * @param account verified user account
+     * @return token, expiry and public profile
      */
 
 
-    public Optional<User> userForToken
+    private AuthResponse issueSession
     (
-        String token
+        UserAccount account
     ) {
-        if (token == null)
-        {
-            return Optional.empty();
-        }
-        Session session = sessions.get(token);
-        if (session == null)
-        {
-            return Optional.empty();
-        }
-        if (clock.instant().isAfter(session.expiresAt()))
-        {
-            sessions.remove(token, session);
-            return Optional.empty();
-        }
-        return users.findById(session.userId());
+        JavaTokenService.IssuedToken issued = tokens.issueToken(account.toUser());
+        return new AuthResponse(issued.token(), issued.expiresAt(), toMe(account));
     }
 
     /**
-     * Creates and stores a new token for a user, after removing every token that has expired.
+     * Maps a stored account to the public MeResponse without sensitive fields.
      *
-     * @param user the user who just logged in
-     * @return the login result holding the new token
+     * @param account user account
+     * @return public profile
      */
 
 
-    private LoginResult issueToken
+    private static MeResponse toMe
     (
-        User user
+        UserAccount account
     ) {
-        Instant now = clock.instant();
-        sessions.values().removeIf(session -> now.isAfter(session.expiresAt()));
-        Instant expiresAt = now.plus(tokenTtl);
-        String token = newToken();
-        sessions.put(token, new Session(user.id(), expiresAt));
-        return new LoginResult(token, expiresAt, user);
-    }
-
-    /**
-     * Generates a random token.
-     *
-     * @return 32 random bytes, Base64-URL encoded without padding
-     */
-
-
-    private String newToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-
-    /**
-     * What a successful login returns.
-     *
-     * @param token     the token the caller sends back on later requests
-     * @param expiresAt the last instant the token is accepted
-     * @param user      the logged-in user
-     * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
-     */
-
-
-    public record LoginResult
-    (
-        String token,
-        Instant expiresAt,
-        User user
-    ) {
-
-
+        return new MeResponse(account.id(), account.username(), account.displayName(), account.role(), account.teamId());
     }
 }

@@ -12,7 +12,7 @@ Sources: this repository (`main` as of 2026-11-23, after PRs #1–#11) and the P
 
 **Who it is for.** Residents and families in flood-prone towns (the primary users), plus a small team of staff who practise logging incidents and managing relief: responders, relief coordinators and an administrator.
 
-**Setting.** Islamabad Capital Territory, during and around the July–September monsoon. The selectable areas are the 42 Islamabad sectors in `data/areas.json` (D-12 to I-16). Sector centres come from OpenStreetMap; E-10 and F-9 are estimated from their neighbours. Each sector is linked to its local stream:
+**Setting.** Islamabad Capital Territory, during and around the July–September monsoon. The selectable areas are the 42 Islamabad sectors in the `areas` table (seeded via `supabase/seed.sql`, D-12 to I-16). Sector centres come from OpenStreetMap; E-10 and F-9 are estimated from their neighbours. Each sector is linked to its local stream:
 
 | Sectors | `riverName` |
 |---|---|
@@ -39,12 +39,12 @@ The backend `Role` enum (`api/.../model/Role.java`) has `RESIDENT`, `RESPONDER`,
 | Role | Login | What they do | Screens they use |
 |---|---|---|---|
 | **Visitor** | No | Check rain and river for an area, read the risk level, find shelters, read safety steps, switch language. | Dashboard, Risk, Shelters, Safety Info, Login, Support |
-| **Resident** (`resident1`, `resident2`) | Yes | Everything a Visitor does, plus subscribe to an area and receive alerts (browser pop-ups while the site is open, and an inbox). | + Alerts and inbox |
-| **Responder** (`responder1`, team `team-01`) | Yes | Log an incident, assign a team, move it Open → Assigned → Resolved. | + Incidents board |
-| **Relief Coordinator** (`coordinator1`) | Yes | Record supplies and stock, allocate quantities to incidents, see volunteers including phone numbers. | + Relief |
-| **Admin** (`admin1`) | Yes | Trigger DEMO alerts, manage shelters and alert rules, act on incidents (including resolving a false alarm directly from Open). | + Alerts (demo trigger), Incidents, Relief, shelter, area and alert-rule management (backend built; admin screens planned) |
+| **Resident** (`resident1@example.com`; public sign-up) | Yes | Everything a Visitor does, plus subscribe to an area and receive alerts (browser pop-ups while the site is open, and an inbox). | + Alerts and inbox |
+| **Responder** (`responder1@example.com`, team `team-01`) | Yes | Log an incident, assign a team, move it Open → Assigned → Resolved. | + Incidents board |
+| **Relief Coordinator** (`coordinator1@example.com`) | Yes | Record supplies and stock, allocate quantities to incidents, see volunteers including phone numbers. | + Relief |
+| **Admin** (`admin1@example.com`) | Yes | Trigger DEMO alerts, manage shelters, areas and alert rules, create responder/coordinator accounts, and act on incidents. | + Admin tools |
 
-Login exists in the backend (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`). Tokens last 8 hours and live only in server memory, so **a server restart logs everyone out**. The UI needs a calm "Your session ended, please log in again" state. There is no public sign-up, by design. The login screen in the frontend is **planned**.
+Supabase Auth handles email/password sign-up, sign-in, session refresh and sign-out. Anyone can create a Resident account; the sign-up form never accepts a role. An Admin can create Responders and Relief Coordinators from the Admin page. The Java API verifies Supabase JWTs and enforces the role stored in the signed `app_metadata` claim; missing roles default to Resident. `/api/auth/me` returns the verified user's FloodWatch profile.
 
 ---
 
@@ -196,19 +196,17 @@ The shared states listed below apply to every screen that loads data. They are n
 
 **States.** None beyond the language. It works offline once the page is loaded.
 
-### 3.8 Login – backend **built**, page **planned**
+### 3.8 Login and registration – Supabase Auth
 
-**Purpose.** Staff and residents log in with seeded demo accounts.
+**Purpose.** Residents can register themselves. Staff and administrators sign in with accounts provisioned by an administrator.
 
-**Data.** `POST /api/auth/login` with `{ username, password }` returns `{ token, expiresAt, username, displayName, role }`. Usernames are not case-sensitive; passwords are.
+**Data.** The browser uses Supabase Auth email/password sign-up and sign-in. A new public account is always a Resident. Admin-created staff accounts are limited to Responder and Relief Coordinator; their role is stored in server-managed `app_metadata`. The frontend sends Supabase access tokens to the Java API as Bearer tokens. `GET /api/auth/me` returns `{ id, username, displayName, role, teamId }`.
 
 **States.**
-- Empty fields: `400` with `details[]`.
-- Wrong username or password: `401` "Invalid username or password." The same message is used for both, on purpose.
-- **Five failures within one minute**: `429` "Too many failed logins. Try again in a minute."
-- Password longer than 72 bytes: `400`.
-- Logged in: show `displayName` and `role` in the top bar, with Log out.
-- Session expired or server restarted: `401` on the next protected call.
+- Invalid credentials and unconfirmed email: Supabase Auth returns the sign-in error.
+- Email confirmation enabled: show a check-your-email message after sign-up.
+- Logged in: show `displayName` and `role`, with Sign out.
+- Expired token: Supabase refreshes the session; invalid tokens are rejected by the Java API.
 
 ### 3.9 Support – backend **built** (`GET /api/support`), button **planned**
 
@@ -276,13 +274,13 @@ The backend sends every error as `ApiError`: `{ error, status, path, timestamp, 
 | Code | Backend message (examples) | What the user should see |
 |---|---|---|
 | 400 | "Some fields are invalid." with `details[]`; "Missing required parameter 'areaId'." | Inline messages next to the fields |
-| 401 | "Missing, invalid or expired login token." / "Invalid username or password." | "Please log in", with a link to Login. On the login form, an inline error. |
+| 401 | "Missing, invalid or expired login token." | "Please log in", with a link to Login. Supabase displays credential and confirmation errors on the login form. |
 | 403 | "Your role is not allowed to use this." | "This page is for {role}." No retry button. |
 | 404 | "Unknown area: …" / "No endpoint at this path." | "Not found" with a way back to the Dashboard |
 | 409 | "This change is not allowed" (illegal incident move) | Inline on the card. The state stays unchanged. |
 | 413 | Request body too large (limit 64 KB) | "Too much text" inline |
 | 422 | Business-rule failures (for example, allocation above stock) | Inline explanation |
-| 429 | "Too many failed logins. Try again in a minute." | Inline on Login, with a calm countdown or wait note |
+| 429 | Rate-limited application action, such as repeated demo alerts | Inline on the page that initiated the action. |
 | 503 | "Data storage or an external service is unavailable. Please try again shortly." | Non-blocking banner and a Retry button. Any cached or sample data stays visible. |
 | 500 | "Something went wrong on the server. Please try again." | Generic banner and Retry |
 | network | (no response) | `common.backendDown` banner |
@@ -381,7 +379,7 @@ Notes:
 | `web/src/index.css` | All styles (about 40 lines) |
 | `web/src/i18n.ts` | Language setup, RTL switch, saved choice |
 | `web/src/locales/en.json`, `ur.json` | All interface strings |
-| `web/src/api/client.ts`, `types.ts` | `fetch` wrapper with GETs only and no auth header yet; types that mirror the Java model |
+| `web/src/api/client.ts`, `types.ts` | `fetch` wrapper with Supabase Bearer tokens for protected calls, JSON mutations, error handling and shared application types |
 | `web/src/hooks/useSelectedArea.ts` | Loads the areas and remembers the selected one |
 | `web/src/components/AreaPicker.tsx` | Labelled `<select>` (`.area-picker`) |
 | `web/src/components/StatusBadge.tsx` | `<span class="status status-{live\|cached\|sample\|unavailable}">` |
@@ -417,8 +415,8 @@ font-family: system-ui, 'Segoe UI', Roboto, 'Noto Nastaliq Urdu', sans-serif;
 - The shelter pin `COLOURS` in `ShelterMapPage.tsx`, which are also used for the list dots through an inline `style`.
 
 **Placeholders and gaps.**
-- Not built yet (frontend only; every endpoint exists): Risk, Alerts, Incidents and Relief pages; Login; the Support button; admin screens for shelters, areas, alert rules and demo alerts.
-- `web/src/api/client.ts` only has GET calls with no auth header; it needs login, token storage and POST/PATCH/PUT/DELETE helpers.
+- The feature pages, Admin screens, Support link and Supabase-backed Login described in Sections 3–4 have since been implemented. Their descriptions remain the design requirements; see `docs/HANDOFF.md` for current wiring.
+- `web/src/api/client.ts` sends Supabase Bearer tokens for protected API calls and supports GET, POST, PATCH, PUT and DELETE requests.
 - Not present: dark mode, a loaded Urdu font, a phone navigation pattern, skeleton loaders and icons. There is no icon set in the project.
 
 **How to theme without changing behaviour.**

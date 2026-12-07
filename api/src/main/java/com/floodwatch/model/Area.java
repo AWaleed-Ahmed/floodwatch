@@ -1,7 +1,7 @@
 /*
  * File:    Area.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: A place residents can select; seeded in data/areas.json.
+ * Purpose: A place residents can select; stored in the areas table in Supabase PostgreSQL.
  */
 
 
