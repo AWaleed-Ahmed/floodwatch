@@ -292,4 +292,18 @@
   "firstYear" : 2022,
   "lastYear" : 2026,
   "computedAt" : "2026-12-01T18:08:39.580792200Z"
+}, {
+  "areaId" : "pk-sukkur-800480",
+  "median" : 0.03,
+  "sampleCount" : 198,
+  "firstYear" : 2022,
+  "lastYear" : 2026,
+  "computedAt" : "2026-12-06T18:51:53.140065Z"
+}, {
+  "areaId" : "pk-sukkur-800492",
+  "median" : 0.4,
+  "sampleCount" : 143,
+  "firstYear" : 2022,
+  "lastYear" : 2026,
+  "computedAt" : "2026-12-06T18:51:53.140065Z"
 } ]

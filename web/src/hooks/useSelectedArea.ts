@@ -16,16 +16,30 @@ function readSaved(): string | null {
   }
 }
 
-function save(id: string) {
+function save(id: string | null) {
   try {
-    localStorage.setItem(KEY, id)
+    if (id !== null) localStorage.setItem(KEY, id)
+    else localStorage.removeItem(KEY)
   } catch {
     /* private mode: just don't remember */
   }
 }
 
-/* The sector list saved last time is shown at once; the fresh list replaces it when it arrives. */
-let store: Store = { areas: readCached<Area[]>('/areas')?.d ?? null, areaId: readSaved(), error: null, locatedAt: null }
+function savedAreaOrFirst(list: Area[], id: string | null): string | null {
+  return list.find((area) => area.id === id)?.id ?? list[0]?.id ?? null
+}
+
+/* The area list saved last time is shown at once; the fresh list replaces it when it arrives. */
+const cached = readCached<Area[]>('/areas')?.d ?? null
+const saved = readSaved()
+const initialAreaId = cached === null ? null : savedAreaOrFirst(cached, saved)
+if (cached !== null && initialAreaId !== saved) save(initialAreaId)
+let store: Store = {
+  areas: cached,
+  areaId: initialAreaId,
+  error: null,
+  locatedAt: null,
+}
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
@@ -34,12 +48,15 @@ function update(next: Partial<Store>) {
   listeners.forEach((listener) => listener())
 }
 
-/** Loads the sectors once for the whole app; call again after an admin adds or removes one. */
+/** Loads areas once for the whole app; call again after an admin adds or removes one. */
 export function reloadAreas() {
   loading = api.areas()
     .then((list) => {
-      const kept = store.areaId && list.some((a) => a.id === store.areaId) ? store.areaId : list[0]?.id ?? null
-      update({ areas: list, areaId: kept, error: null })
+      const areas = list
+      const saved = readSaved()
+      const areaId = savedAreaOrFirst(areas, store.areaId ?? saved)
+      update({ areas, areaId, error: null })
+      if (areaId !== saved) save(areaId)
     })
     .catch((e: Error) => {
       // Keep the failed attempt so pages mounting later don't retry in a loop; reloadAreas() tries again.
@@ -79,8 +96,10 @@ export function useSelectedArea() {
   }, [checkedAt, point, current.areas])
 
   const setAreaId = (id: string) => {
-    update({ areaId: id })
-    save(id)
+    if (!current.areas) return
+    const areaId = savedAreaOrFirst(current.areas, id)
+    update({ areaId })
+    save(areaId)
   }
 
   return {

@@ -8,6 +8,7 @@
 package com.floodwatch.service.alerts;
 
 import com.floodwatch.config.AppProperties;
+import com.floodwatch.model.Area;
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.model.Subscription;
 import com.floodwatch.model.User;
@@ -86,9 +87,10 @@ public class SubscriptionService {
         RiskLevel minLevel
     ) {
         RiskLevel level = minLevel == null ? DEFAULT_LEVEL : minLevel;
-        if (areas.findById(areaId).isEmpty())
+        Area area = areas.findById(areaId).orElseThrow(() -> new NotFoundException("Unknown area: " + areaId));
+        if (Boolean.TRUE.equals(area.experimental()))
         {
-            throw new NotFoundException("Unknown area: " + areaId);
+            throw new BusinessRuleException("Alerts are unavailable for experimental areas.");
         }
         List<Subscription> current = mine(user);
         Optional<Subscription> existing = current.stream().filter(s -> s.areaId().equals(areaId)).findFirst();

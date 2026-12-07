@@ -168,10 +168,11 @@ export const api = {
     request<Incident>(`/incidents/${encodeURIComponent(id)}/status`, {
       authenticated: true, method: 'PATCH', body: { version, status, teamId },
     }),
-  /** Shelters nearest first: from the given point when sent, otherwise from the area centre. */
-  shelters: (areaId?: string, from?: { lat: number; lon: number }) => {
+  /** Shelters nearest first, optionally scoped to an area or city. */
+  shelters: (areaId?: string, from?: { lat: number; lon: number }, city?: string) => {
     const query = new URLSearchParams()
     if (areaId) query.set('areaId', areaId)
+    if (city) query.set('city', city)
     if (from) {
       query.set('lat', String(from.lat))
       query.set('lon', String(from.lon))

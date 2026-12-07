@@ -15,13 +15,17 @@ import com.floodwatch.repository.ShelterRepository;
 import com.floodwatch.service.admin.AdminValidation;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 
 /**
- * Filters shelters by area and sorts them by straight-line distance, so the
- * nearest shelter comes first. The distance is measured from the caller's own
+ * Filters shelters by area or city and sorts them by straight-line distance, so
+ * the nearest shelter comes first. The distance is measured from the caller's
  * position when it is given, otherwise from the centre of the chosen area.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
@@ -84,9 +88,34 @@ public class ShelterService {
         String areaId,
         Double latitude, Double longitude
     ) {
+        return sheltersFor(areaId, latitude, longitude, null);
+    }
+
+    /**
+     * Returns shelters belonging to a selected city, or all cities when none is given.
+     * An area filter, when also supplied, narrows the city results to that area.
+     *
+     * @param areaId    optional area id
+     * @param latitude  optional caller latitude
+     * @param longitude optional caller longitude
+     * @param city      optional city name
+     * @return matching shelters, sorted by distance when a reference point is known
+     */
+
+
+    public List<Shelter> sheltersFor
+    (
+        String areaId,
+        Double latitude, Double longitude,
+        String city
+    ) {
         boolean allAreas = areaId == null || areaId.isBlank();
+        boolean allCities = city == null || city.isBlank();
+        Map<String, Area> areaById = areas.findAll().stream()
+                .collect(Collectors.toMap(Area::id, Function.identity(), (first, ignored) -> first));
         List<Shelter> matching = shelters.findAll().stream()
                 .filter(shelter -> allAreas || shelter.areaId().equals(areaId))
+                .filter(shelter -> allCities || cityMatches(areaById.get(shelter.areaId()), city))
                 .toList();
         Optional<double[]> origin = referencePoint(allAreas ? null : areaId, latitude, longitude);
         if (origin.isEmpty())
@@ -98,6 +127,27 @@ public class ShelterService {
                 .sorted(Comparator.comparingDouble((Shelter shelter) -> GeoDistance.kilometres(point[0], point[1], shelter.latitude(), shelter.longitude()))
                         .thenComparing(Shelter::name))
                 .toList();
+    }
+
+    /**
+     * Checks whether an area's city matches the city selected by the user.
+     *
+     * @param area the shelter's area, or null when it is unavailable
+     * @param selectedCity selected city name
+     * @return true when the area belongs to the selected city
+     */
+
+
+    private boolean cityMatches
+    (
+        Area area,
+        String selectedCity
+    ) {
+        String shelterCity = area == null || area.city() == null || area.city().isBlank()
+                ? "Islamabad"
+                : area.city();
+        return shelterCity.trim().toLowerCase(Locale.ROOT)
+                .equals(selectedCity.trim().toLowerCase(Locale.ROOT));
     }
 
     /**

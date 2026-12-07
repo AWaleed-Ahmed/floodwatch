@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
-import { areaLabel } from '../api/areaLabel'
 import { useAuth } from '../api/session'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { prepareLanguage, switchLanguage } from '../lib/language'
 import { locate, useUserLocation } from '../lib/location'
-import { SelectChevron } from './AreaPicker'
+import { CityAreaPicker } from './AreaPicker'
 import { WeatherIcon } from './WeatherIcon'
 import { Wordmark } from './Wordmark'
 
@@ -54,7 +53,6 @@ function TopLocationPill() {
   const { t } = useTranslation()
   const { areas, areaId, setAreaId } = useSelectedArea()
   const location = useUserLocation()
-  const active = areas.find((a) => a.id === areaId) ?? areas[0]
 
   return (
     <div className="fw-location-pill" data-state={location.status}>
@@ -71,21 +69,12 @@ function TopLocationPill() {
         </svg>
       </button>
       {areas.length > 0 ? (
-        <label className="fw-location-select-wrap">
-          <span className="sr-only">{t('common.area')}</span>
-          <select
-            aria-label={t('common.area')}
-            value={active?.id ?? ''}
-            onChange={(e) => setAreaId(e.target.value)}
-          >
-            {areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {t('home.place', { sector: areaLabel(a, t) })}
-              </option>
-            ))}
-          </select>
-          <SelectChevron />
-        </label>
+        <CityAreaPicker
+          areas={areas}
+          areaId={areaId}
+          onChange={setAreaId}
+          className="fw-header-city-area-picker"
+        />
       ) : (
         <span className="fw-location-fallback">
           {location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating') : t('atlas.region')}
@@ -97,7 +86,7 @@ function TopLocationPill() {
 
 /**
  * Persistent app chrome for all inner pages: one sticky top bar. The first row holds the
- * FloodWatch wordmark, sector selector, live weather, language, Call 1122 and account; the
+ * FloodWatch wordmark, city and area selectors, live weather, language, Call 1122 and account; the
  * second row holds the page links, which fold into a dropdown on small screens.
  */
 export function AtlasHeader() {

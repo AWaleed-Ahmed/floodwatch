@@ -197,6 +197,8 @@ describe('DashboardPage', () => {
 
     // Technical details summary & expansion
     expect(screen.getByText('Flow Information')).toBeTruthy()
+    expect(screen.getByText('Nearest named river or stream')).toBeTruthy()
+    expect(screen.getByText('Nullah Lai')).toBeTruthy()
     expect(screen.getByText('33.6575, 73.0556')).toBeTruthy()
     const detailsToggle = screen.getByRole('button', { name: /View Full Details/i })
     expect(detailsToggle.getAttribute('aria-expanded')).toBe('false')
@@ -218,6 +220,73 @@ describe('DashboardPage', () => {
     )
 
     expect(await screen.findByText(/shows sample data/i)).toBeTruthy()
+  })
+
+  it('does not show an experimental-area banner while retaining the general disclaimer', async () => {
+    const today = todayPkt()
+    const experimentalArea = { ...AREAS[0], experimental: true, highSusceptibilitySharePct: 12.2 }
+    const days = makeWeek(today).map((day) => ({ ...day, discharge: null, baseline: null, ratio: null }))
+    const dashboard = makeDashboard(today)
+    dashboard.discharge = { ...dashboard.discharge, status: 'UNAVAILABLE', points: [] }
+    vi.spyOn(api, 'areas').mockResolvedValue([experimentalArea])
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(days)
+    vi.spyOn(api, 'dashboard').mockResolvedValue(dashboard)
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'I-9, Islamabad' })).toBeTruthy()
+    expect(screen.queryByText(/Experimental area:/i)).toBeNull()
+    expect(screen.getByText(/Modeled forecasts for learning only/)).toBeTruthy()
+    expect(screen.getByText(/Long-term flood susceptibility hotspots: 12.2%/)).toBeTruthy()
+    expect(screen.getByText(/0% mapped share does not mean the area is flood-safe/i)).toBeTruthy()
+    expect(screen.getByText(/GloFAS river mapping is unverified; river-flow data is excluded/i)).toBeTruthy()
+  })
+
+  it('omits unknown risk, rain, and stream values while keeping available readings', async () => {
+    const today = todayPkt()
+    const days = makeWeek(today).map((day) => ({
+      ...day,
+      level: null,
+      discharge: null,
+      baseline: null,
+      ratio: null,
+      rainMm: null,
+    }))
+    const forecast = makeDashboard(today, 'SAMPLE')
+    forecast.rain.points = [{
+      time: `${today}T12:00:00+05:00`,
+      value: null,
+      probability: 14,
+      temperatureC: null,
+      weatherCode: 2,
+    }]
+    forecast.discharge.points = [{ time: `${today}T00:00:00+05:00`, value: null, probability: null }]
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(days)
+    vi.spyOn(api, 'dashboard').mockResolvedValue(forecast)
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText(/shows sample data/i)).toBeTruthy()
+    expect(screen.getByText("We can't work out the flood risk right now")).toBeTruthy()
+    expect(screen.queryByText('Unknown')).toBeNull()
+    expect(screen.queryByText('Not known')).toBeNull()
+    expect(container.querySelector('.fw-outlook-metrics')?.textContent).toContain('14%')
+    expect(screen.queryByText('Rain today')).toBeNull()
+    expect(screen.queryByText('Stream level')).toBeNull()
+    expect(container.querySelector('.fw-status-circle')).toBeNull()
+    expect(container.querySelectorAll('.fw-day-level')).toHaveLength(0)
+    expect(container.querySelectorAll('.fw-day-rain')).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: /View Full Details/i }))
+    expect(screen.queryByText('Unavailable')).toBeNull()
   })
 
   it('allows retrying when the risk forecast fails to load', async () => {

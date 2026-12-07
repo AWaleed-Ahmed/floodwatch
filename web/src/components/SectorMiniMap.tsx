@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Area } from '../api/types'
-import { areaLabel } from '../api/areaLabel'
+import { areaLabel, areaPlaceLabel } from '../api/areaLabel'
 import { osmTileCoords } from '../lib/weather'
 
 const TILE_TEMPLATE = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -26,7 +26,7 @@ export function SectorMiniMap({ area }: { area: Area }) {
   }
 
   return (
-    <div className="fw-mini-map" aria-label={t('home.place', { sector: label })}>
+    <div className="fw-mini-map" aria-label={areaPlaceLabel(area, t)}>
       {!failed ? (
         <div className="fw-mini-map-tiles" style={gridStyle} aria-hidden="true">
           {[-1, 0, 1].map((dy) =>

@@ -12,6 +12,7 @@ import com.floodwatch.model.Area;
 import com.floodwatch.model.ForecastSeries;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,7 @@ public class CachingRiverProxy implements RiverDataProvider {
     private final OpenMeteoFloodAdapter real;
     private final SampleDataProvider samples;
     private final SeriesCache cache;
+    private final Clock clock;
 
     /**
      * Creates the proxy.
@@ -51,6 +53,7 @@ public class CachingRiverProxy implements RiverDataProvider {
     ) {
         this.real = real;
         this.samples = samples;
+        this.clock = clock;
         this.cache = new SeriesCache(Duration.ofMinutes(props.cache().forecastTtlMinutes()), clock);
     }
 
@@ -67,6 +70,12 @@ public class CachingRiverProxy implements RiverDataProvider {
     (
         Area area
     ) {
+        if (!area.hasVerifiedRiverFlow())
+        {
+            return ForecastSeries.unavailable(
+                    area.id(), OpenMeteoFloodAdapter.SOURCE, OpenMeteoFloodAdapter.UNIT, Instant.now(clock)
+            );
+        }
         return cache.get(area.id(), () -> real.dailyDischarge(area), () -> samples.sampleDischarge(area));
     }
 }

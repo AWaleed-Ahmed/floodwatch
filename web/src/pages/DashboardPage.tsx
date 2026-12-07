@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
-import { areaLabel } from '../api/areaLabel'
+import { areaHasVerifiedRiverFlow, areaLabel, areaPlaceLabel } from '../api/areaLabel'
 import type { Area, Dashboard, DataStatus, RiskAssessment, RiskLevel } from '../api/types'
+import { AreaSusceptibilityContext } from '../components/AreaSusceptibilityContext'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { DashIcon, levelIcon } from '../components/DashIcon'
 import { Banner } from '../components/Banner'
@@ -64,8 +65,8 @@ function useDateFormats() {
 }
 
 /** The stream compared with its usual monsoon flow, in plain language. */
-function streamWord(ratio: number | null | undefined) {
-  if (ratio == null) return 'unknown'
+function streamWord(ratio: number | null | undefined): 'below' | 'normal' | 'above' | 'farAbove' | null {
+  if (ratio == null) return null
   if (ratio < 0.8) return 'below'
   if (ratio <= 1.3) return 'normal'
   if (ratio <= 2) return 'above'
@@ -93,7 +94,7 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
   const levelLabel = t('risk.level.' + level)
 
   return (
-    <section className="fw-dash-hero" aria-label={t('home.place', { sector: areaLabel(area, t) })}>
+    <section className="fw-dash-hero" aria-label={areaPlaceLabel(area, t)}>
       {/* Only decoration: phones get the 32 KB size, and 2G or data saver skips it (the scrim colour shows instead). */}
       {!slowNetwork() && (
         <img
@@ -110,27 +111,31 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
       <div className="fw-dash-hero-scrim" aria-hidden="true" />
       <div className="fw-dash-hero-content">
         <div className="fw-dash-hero-left">
-          <span className="fw-hero-risk-pill" data-level={level}>
-            <DashIcon name={levelIcon(level)} size={16} strokeWidth={2.2} />
-            <span>{t('home.riskBadge', { level: levelLabel })}</span>
-          </span>
-          <h1 className="fw-dash-hero-title">{t('home.place', { sector: areaLabel(area, t) })}</h1>
+          {level !== 'unknown' && (
+            <span className="fw-hero-risk-pill" data-level={level}>
+              <DashIcon name={levelIcon(level)} size={16} strokeWidth={2.2} />
+              <span>{t('home.riskBadge', { level: levelLabel })}</span>
+            </span>
+          )}
+          <h1 className="fw-dash-hero-title">{areaPlaceLabel(area, t)}</h1>
           <div className="fw-dash-hero-location">
             <DashIcon name="pin" size={16} />
             <LocationLine area={area} homeArea={homeArea} here={Boolean(fromYou)} context="outlook" onBack={onBack} />
           </div>
         </div>
 
-        <div className="fw-hero-conditions">
-          <span className="fw-hero-conditions-label">{t('home.currentConditions')}</span>
-          <div className="fw-hero-conditions-row">
-            <WeatherIcon kind={weather.icon} size={42} />
-            <div className="fw-hero-conditions-val">
-              <strong>{weather.temperatureC !== null ? `${Math.round(weather.temperatureC)}°C` : '–'}</strong>
-              <span>{t('home.weather.' + weather.conditionKey)}</span>
+        {(weather.temperatureC !== null || weather.conditionKey !== 'unavailable') && (
+          <div className="fw-hero-conditions">
+            <span className="fw-hero-conditions-label">{t('home.currentConditions')}</span>
+            <div className="fw-hero-conditions-row">
+              <WeatherIcon kind={weather.icon} size={42} />
+              <div className="fw-hero-conditions-val">
+                {weather.temperatureC !== null && <strong>{`${Math.round(weather.temperatureC)}°C`}</strong>}
+                {weather.conditionKey !== 'unavailable' && <span>{t('home.weather.' + weather.conditionKey)}</span>}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   )
@@ -162,10 +167,10 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
   const asOf = fetchedAt ? t(status === 'CACHED' ? 'home.asOfSaved' : 'home.asOf', { time: formats.time(fetchedAt) }) : null
 
   return (
-    <section className="fw-outlook-card" id="home-now" aria-labelledby="home-now-title" aria-live="polite" data-level={level}>
+    <section className="fw-outlook-card" id="home-now" aria-labelledby="home-now-title" aria-live="polite" data-level={level === 'unknown' ? undefined : level}>
       <div className="fw-outlook-main">
 
-        <StatusCircle level={level} />
+        {level !== 'unknown' && <StatusCircle level={level} />}
 
         <div className="fw-outlook-copy">
           <p className="fw-outlook-meta">
@@ -177,15 +182,15 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
               i18nKey={textKey + '.title'}
               values={params}
               components={{
-                now: <span className="fw-outlook-word" data-level={level} />,
-                peak: <span className="fw-outlook-word" data-level={summary.peakDay?.level ?? 'unknown'} />,
+                now: <span className="fw-outlook-word" data-level={level === 'unknown' ? undefined : level} />,
+                peak: <span className="fw-outlook-word" data-level={summary.peakDay?.level ?? undefined} />,
               }}
             />
           </h2>
           <p className="fw-outlook-action">{t(textKey + '.action', params)}</p>
 
           <div className="fw-outlook-buttons">
-            <Link to={'/alerts?' + new URLSearchParams({ area: area.id })} className="fw-alerts-pill" data-level={level}>
+            <Link to={'/alerts?' + new URLSearchParams({ area: area.id })} className="fw-alerts-pill" data-level={level === 'unknown' ? undefined : level}>
               <DashIcon name="bell" size={16} />
               <span>{t('home.getAlerts')}</span>
               <AtlasArrow />
@@ -204,31 +209,35 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
       </div>
 
       <dl className="fw-outlook-metrics">
-        <div>
-          <dt>
-            <span className="fw-icon-chip"><DashIcon name="rain" size={18} /></span>
-            <span>{t(isToday ? 'home.reading.rain' : 'home.reading.rainDay')}</span>
-          </dt>
-          <dd>{selected?.rainMm == null ? '–' : number.format(selected.rainMm)} <small>mm</small></dd>
-        </div>
+        {selected?.rainMm != null && (
+          <div>
+            <dt>
+              <span className="fw-icon-chip"><DashIcon name="rain" size={18} /></span>
+              <span>{t(isToday ? 'home.reading.rain' : 'home.reading.rainDay')}</span>
+            </dt>
+            <dd>{number.format(selected.rainMm)} <small>mm</small></dd>
+          </div>
+        )}
 
-        <div>
-          <dt>
-            <span className="fw-icon-chip"><DashIcon name="droplet" size={18} /></span>
-            <span>{t('home.reading.chance')}</span>
-          </dt>
-          <dd>{chance == null ? '–' : number.format(chance)}<small>%</small></dd>
-        </div>
+        {chance != null && (
+          <div>
+            <dt>
+              <span className="fw-icon-chip"><DashIcon name="droplet" size={18} /></span>
+              <span>{t('home.reading.chance')}</span>
+            </dt>
+            <dd>{number.format(chance)}<small>%</small></dd>
+          </div>
+        )}
 
-        <div>
-          <dt>
-            <span className="fw-icon-chip"><DashIcon name="waves" size={18} /></span>
-            <span>{t('home.reading.stream')}</span>
-          </dt>
-          <dd>
-            <span className="fw-stream-pill" data-stream={stream}>{t('home.stream.' + stream)}</span>
-          </dd>
-        </div>
+        {stream && (
+          <div>
+            <dt>
+              <span className="fw-icon-chip"><DashIcon name="waves" size={18} /></span>
+              <span>{t('home.reading.stream')}</span>
+            </dt>
+            <dd><span className="fw-stream-pill" data-stream={stream}>{t('home.stream.' + stream)}</span></dd>
+          </div>
+        )}
       </dl>
     </section>
   )
@@ -262,14 +271,14 @@ function WeekStrip({ days, rainSeries, areaId, selected, onSelect }: {
       <ol className="fw-week-grid">
         {days.map((day) => {
           const isToday = day.date === today
-          const level = day.level ?? 'unknown'
+          const level = day.level
           const weather = dayWeather(rainSeries, day.date, day.rainMm, isToday)
           return (
             <li key={day.date}>
               <button
                 type="button"
                 className="fw-day-card"
-                data-level={level}
+                data-level={level ?? undefined}
                 aria-pressed={day.date === selected}
                 aria-controls="home-now"
                 data-today={isToday ? 'true' : undefined}
@@ -285,8 +294,8 @@ function WeekStrip({ days, rainSeries, areaId, selected, onSelect }: {
                   </span>
                 </div>
 
-                <span className="fw-day-level">{t('risk.level.' + level)}</span>
-                <span className="fw-day-rain">{day.rainMm === null ? '–' : number.format(day.rainMm)} mm</span>
+                {level != null && <span className="fw-day-level">{t('risk.level.' + level)}</span>}
+                {day.rainMm != null && <span className="fw-day-rain">{number.format(day.rainMm)} mm</span>}
               </button>
             </li>
           )
@@ -326,28 +335,33 @@ function AreaDetailsCard({ area, level, updatedAt }: {
               <DashIcon name="pin" size={16} />
               <span>{t('home.locationLabel')}</span>
             </dt>
-            <dd>{t('home.place', { sector: areaLabel(area, t) })}</dd>
+            <dd>{areaPlaceLabel(area, t)}</dd>
           </div>
 
-          <div>
-            <dt>
-              <DashIcon name="droplet" size={16} />
-              <span>{t('home.riskLevelLabel')}</span>
-            </dt>
-            <dd>
-              <span className="fw-risk-pill" data-level={level}>{t('risk.level.' + level)}</span>
-            </dd>
-          </div>
+          {level !== 'unknown' && (
+            <div>
+              <dt>
+                <DashIcon name="droplet" size={16} />
+                <span>{t('home.riskLevelLabel')}</span>
+              </dt>
+              <dd>
+                <span className="fw-risk-pill" data-level={level}>{t('risk.level.' + level)}</span>
+              </dd>
+            </div>
+          )}
 
-          <div>
-            <dt>
-              <DashIcon name="clock" size={16} />
-              <span>{t('home.lastUpdatedLabel')}</span>
-            </dt>
-            <dd>{updatedAt ? formats.dateTime(updatedAt) : t('risk.unavailable')}</dd>
-          </div>
+          {updatedAt && (
+            <div>
+              <dt>
+                <DashIcon name="clock" size={16} />
+                <span>{t('home.lastUpdatedLabel')}</span>
+              </dt>
+              <dd>{formats.dateTime(updatedAt)}</dd>
+            </div>
+          )}
         </dl>
       </div>
+      <AreaSusceptibilityContext area={area} />
     </section>
   )
 }
@@ -397,7 +411,6 @@ function TechnicalSummaryCard({ area, now, peakChance, data, status }: {
 }) {
   const { t, i18n } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const level: RiskLevel | 'unknown' = now?.level ?? 'unknown'
   const fmt = (value: number | null | undefined, digits = 2) => (value == null ? t('risk.unavailable') : value.toFixed(digits))
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
   const updated = data?.rain.fetchedAt
@@ -428,34 +441,49 @@ function TechnicalSummaryCard({ area, now, peakChance, data, status }: {
       </div>
 
       <div className="fw-tech-grid">
-        <div className="fw-tech-col">
-          <h3>{t('tech.values')}</h3>
-          <dl>
-            <div>
-              <dt>{t('tech.riskToday')}</dt>
-              <dd><span className="fw-risk-pill" data-level={level}>{t('risk.level.' + level)}</span></dd>
-            </div>
-            <div>
-              <dt>{t('tech.rainToday')}</dt>
-              <dd><bdi dir="ltr">{fmt(now?.rainMm, 1)} <small>mm</small></bdi></dd>
-            </div>
-          </dl>
-        </div>
+        {(now?.level != null || now?.rainMm != null) && (
+          <div className="fw-tech-col">
+            <h3>{t('tech.values')}</h3>
+            <dl>
+              {now?.level != null && (
+                <div>
+                  <dt>{t('tech.riskToday')}</dt>
+                  <dd><span className="fw-risk-pill" data-level={now.level}>{t('risk.level.' + now.level)}</span></dd>
+                </div>
+              )}
+              {now?.rainMm != null && (
+                <div>
+                  <dt>{t('tech.rainToday')}</dt>
+                  <dd><bdi dir="ltr">{fmt(now.rainMm, 1)} <small>mm</small></bdi></dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        )}
 
         <div className="fw-tech-col">
           <h3>{t('home.flowInformation')}</h3>
           <dl>
-            <div>
-              <dt>{t('tech.typicalFlow')}</dt>
-              <dd><bdi dir="ltr">{fmt(now?.baseline)} <small>m³/s</small></bdi></dd>
-            </div>
-            <div>
-              <dt>{t('tech.flowRatio')}</dt>
-              <dd><bdi dir="ltr">{fmt(now?.ratio)} <small>×</small></bdi></dd>
-            </div>
+            {now?.baseline != null && (
+              <div>
+                <dt>{t('tech.typicalFlow')}</dt>
+                <dd><bdi dir="ltr">{fmt(now.baseline)} <small>m³/s</small></bdi></dd>
+              </div>
+            )}
+            {now?.ratio != null && (
+              <div>
+                <dt>{t('tech.flowRatio')}</dt>
+                <dd><bdi dir="ltr">{fmt(now.ratio)} <small>×</small></bdi></dd>
+              </div>
+            )}
             <div>
               <dt>{t('tech.stream')}</dt>
-              <dd>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</dd>
+              <dd>{areaHasVerifiedRiverFlow(area)
+                ? <>
+                    <bdi>{t('atlas.rivers.' + area.riverName, { defaultValue: area.riverName })}</bdi>
+                    {area.experimental && <small className="atlas-river-credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer noopener">© OpenStreetMap contributors</a></small>}
+                  </>
+                : t('location.riverFlowUnverified')}</dd>
             </div>
             <div>
               <dt>{t('tech.sectorCentre')}</dt>
@@ -466,25 +494,31 @@ function TechnicalSummaryCard({ area, now, peakChance, data, status }: {
 
         <div className="fw-tech-col">
           <h3>{t('tech.modelReason')}</h3>
-          <p className="fw-tech-reason">{now?.reason ?? t('risk.unavailable')}</p>
+          {now?.reason && <p className="fw-tech-reason">{now.reason}</p>}
         </div>
       </div>
 
       {expanded && (
         <div className="fw-tech-expanded">
-          <div>
-            <h4>{t('tech.values')}</h4>
-            <dl>
-              <div>
-                <dt>{t('tech.peakChance')}</dt>
-                <dd><bdi dir="ltr">{peakChance === null ? t('risk.unavailable') : `${peakChance}%`}</bdi></dd>
-              </div>
-              <div>
-                <dt>{t('tech.riverFlow')}</dt>
-                <dd><bdi dir="ltr">{fmt(now?.discharge)} <small>m³/s</small></bdi></dd>
-              </div>
-            </dl>
-          </div>
+          {(peakChance !== null || now?.discharge != null) && (
+            <div>
+              <h4>{t('tech.values')}</h4>
+              <dl>
+                {peakChance !== null && (
+                  <div>
+                    <dt>{t('tech.peakChance')}</dt>
+                    <dd><bdi dir="ltr">{`${peakChance}%`}</bdi></dd>
+                  </div>
+                )}
+                {now?.discharge != null && (
+                  <div>
+                    <dt>{t('tech.riverFlow')}</dt>
+                    <dd><bdi dir="ltr">{fmt(now.discharge)} <small>m³/s</small></bdi></dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
 
           <div>
             <h4>{t('tech.source')}</h4>
@@ -570,7 +604,10 @@ function Outlook({ area, homeArea, fromYou, onBack }: {
   const today = pktDayKey(new Date())
   const date = picked && days.some((day) => day.date === picked) ? picked : today
   const now = days.find((day) => day.date === date)
-  const status = worstStatus([...days.map((day) => day.dataStatus), ...(data ? [data.rain.status, data.discharge.status] : [])])
+  const status = worstStatus([
+    ...days.map((day) => day.dataStatus),
+    ...(data ? [data.rain.status, ...(areaHasVerifiedRiverFlow(area) ? [data.discharge.status] : [])] : []),
+  ])
   const chances = (data?.rain.points ?? [])
     .filter((point) => pktDayKey(point.time) === date)
     .map((point) => point.probability)
@@ -645,13 +682,15 @@ export function DashboardPage() {
   return (
     <div className="atlas-enter fw-dashboard">
       {area ? (
-        <Outlook
-          key={area.id}
-          area={area}
-          homeArea={homeArea}
-          fromYou={fromYou}
-          onBack={() => homeArea && select(homeArea.id)}
-        />
+        <>
+          <Outlook
+            key={area.id}
+            area={area}
+            homeArea={homeArea}
+            fromYou={fromYou}
+            onBack={() => homeArea && select(homeArea.id)}
+          />
+        </>
       ) : loading ? (
         <div className="fw-dash-loading" role="status">
           <div className="fw-skeleton-hero" aria-hidden="true" />

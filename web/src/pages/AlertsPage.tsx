@@ -69,6 +69,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
 
   const requestedArea = query.get('area')
   const areaId = selectedArea ?? (areas.some((area) => area.id === requestedArea) ? requestedArea : savedArea)
+  const selectedAreaDetails = areas.find((area) => area.id === areaId)
   const existing = subscriptions.items?.find((item) => item.areaId === areaId)
   const level = threshold ?? existing?.minLevel ?? 'MEDIUM'
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
@@ -78,7 +79,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
     return area ? areaLabel(area, t) : id
   }
   const validArea = areaId !== null && areas.some((area) => area.id === areaId)
-  const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea
+  const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea || Boolean(selectedAreaDetails?.experimental)
   const readIds = new Set(readAlerts)
   const unreadCount = inbox.items?.filter((alert) => !readIds.has(alert.id)).length ?? 0
 
@@ -189,6 +190,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
           </div>
           {areasError && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
           {!areasLoading && !areasError && areas.length === 0 && <p>{t('risk.noAreas')}</p>}
+          {selectedAreaDetails?.experimental && <Banner tone="info">{t('location.experimentalAlertsUnavailable')}</Banner>}
           <form className="atlas-alert-form" onSubmit={save} aria-busy={pending === 'save'}>
             <fieldset disabled={pending !== null}>
               <AreaPicker areas={areas} areaId={validArea ? areaId : null} onChange={(id) => {
