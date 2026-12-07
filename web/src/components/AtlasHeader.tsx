@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../api/session'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { prepareLanguage, switchLanguage } from '../lib/language'
-import { locate, useUserLocation } from '../lib/location'
-import { CityAreaPicker } from './AreaPicker'
+import { useUserLocation } from '../lib/location'
+import { LocationPicker } from './LocationPicker'
 import { WeatherIcon } from './WeatherIcon'
 import { Wordmark } from './Wordmark'
 
@@ -53,35 +53,9 @@ function TopLocationPill() {
   const { t } = useTranslation()
   const { areas, areaId, setAreaId } = useSelectedArea()
   const location = useUserLocation()
+  const fallback = location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating') : t('atlas.region')
 
-  return (
-    <div className="fw-location-pill" data-state={location.status}>
-      <button
-        type="button"
-        className="fw-location-pin-btn"
-        title={t('location.chipTitle')}
-        aria-label={t('location.chipTitle')}
-        onClick={locate}
-      >
-        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-          <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
-          <circle cx="10" cy="8" r="2.3" fill="#ffffff" />
-        </svg>
-      </button>
-      {areas.length > 0 ? (
-        <CityAreaPicker
-          areas={areas}
-          areaId={areaId}
-          onChange={setAreaId}
-          className="fw-header-city-area-picker"
-        />
-      ) : (
-        <span className="fw-location-fallback">
-          {location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating') : t('atlas.region')}
-        </span>
-      )}
-    </div>
-  )
+  return <LocationPicker areas={areas} areaId={areaId} onChange={setAreaId} fallback={fallback} />
 }
 
 /**
@@ -95,26 +69,36 @@ export function AtlasHeader() {
   const { areaId } = useSelectedArea()
   const headerWeather = useHeaderWeather(areaId)
   const [menuOpen, setMenuOpen] = useState(false)
+  // Escape closes the phone menu; following a link closes it too.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [menuOpen])
 
   const { community, staff } = roleLinks(session?.role)
   const nextLang = i18n.language === 'ur' ? 'en' : 'ur'
   const link = (key: string) => (
     <NavLink key={key} to={'/' + key} className="fw-nav-link" onClick={() => setMenuOpen(false)}>
-      <NavIcon name={key} />
-      <span>{t('nav.' + key)}</span>
+      <span className="fw-nav-icon"><NavIcon name={key} /></span>
+      <span className="fw-nav-text">
+        <span>{t('nav.' + key)}</span>
+        {i18n.exists('menu.hints.' + key) && <small className="fw-nav-hint">{t('menu.hints.' + key)}</small>}
+      </span>
     </NavLink>
   )
 
   return (
     <>
-      {menuOpen && (
-        <button
-          type="button"
-          className="fw-nav-backdrop"
-          aria-label={t('menu.close')}
-          onClick={() => setMenuOpen(false)}
-        />
-      )}
+      <div
+        className="fw-nav-backdrop"
+        data-open={menuOpen ? 'true' : undefined}
+        aria-hidden="true"
+        onClick={() => setMenuOpen(false)}
+      />
 
       <header className="fw-topbar">
         <a className="atlas-skip" href="#atlas-main">{t('atlas.skip')}</a>

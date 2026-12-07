@@ -91,10 +91,3 @@ export function DashIcon({ name, size = 20, strokeWidth = 1.8 }: { name: DashIco
     </svg>
   )
 }
-
-/** The icon for a risk level: a tick for low, a warning for medium or high, a question mark when unknown. */
-export function levelIcon(level: string): DashIconName {
-  if (level === 'LOW') return 'shieldCheck'
-  if (level === 'MEDIUM' || level === 'HIGH') return 'alert'
-  return 'question'
-}

@@ -168,7 +168,7 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'I-9, Islamabad' })).toBeTruthy()
     expect(screen.getByText('Low Risk')).toBeTruthy()
-    expect(screen.getByText('Current Conditions')).toBeTruthy()
+    expect(screen.getByLabelText('Current Conditions')).toBeTruthy()
     expect(screen.getByText('24°C')).toBeTruthy()
     expect(screen.getByText('Light Rain')).toBeTruthy()
 
@@ -177,8 +177,8 @@ describe('DashboardPage', () => {
     expect(alertLinks).toHaveLength(2)
     alertLinks.forEach((link) => expect(link.getAttribute('href')).toBe('/alerts?area=i-9'))
 
-    const weekList = screen.getByRole('list')
-    const weekButtons = within(weekList).getAllByRole('button')
+    const weekSection = screen.getByRole('region', { name: 'Next 7 days' })
+    const weekButtons = within(weekSection).getAllByRole('button')
     expect(weekButtons).toHaveLength(7)
 
     // Clicking the Medium risk day updates the conditions card and reveals Back to today
@@ -195,15 +195,23 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /Safety steps/i }).getAttribute('href')).toBe('/safety')
     expect(screen.getByRole('link', { name: /Request help/i }).getAttribute('href')).toBe('/request-help')
 
-    // Technical details summary & expansion
-    expect(screen.getByText('Flow Information')).toBeTruthy()
+    // River flow chart: one column per day, each a button that picks its day
+    const flowCard = screen.getByRole('region', { name: 'River flow this week' })
+    const columns = within(flowCard).getAllByRole('button', { pressed: false }).concat(within(flowCard).getAllByRole('button', { pressed: true }))
+    expect(columns).toHaveLength(7)
+    expect(within(flowCard).getByRole('button', { pressed: true }).getAttribute('aria-label')).toMatch(/^Today: .*×, Low risk$/)
+    fireEvent.click(within(flowCard).getAllByRole('button')[5])
+    expect(screen.getByRole('button', { name: 'Back to today' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
+
+    // The rest of the technical detail is folded away under "Sources and details"
+    const details = flowCard.querySelector('details')!
+    expect(details.open).toBe(false)
+    fireEvent.click(screen.getByText('Sources and details'))
+    expect(details.open).toBe(true)
     expect(screen.getByText('Nearest named river or stream')).toBeTruthy()
     expect(screen.getByText('Nullah Lai')).toBeTruthy()
     expect(screen.getByText('33.6575, 73.0556')).toBeTruthy()
-    const detailsToggle = screen.getByRole('button', { name: /View Full Details/i })
-    expect(detailsToggle.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(detailsToggle)
-    expect(detailsToggle.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Open-Meteo Forecast API')).toBeTruthy()
   })
 
@@ -285,7 +293,9 @@ describe('DashboardPage', () => {
     expect(container.querySelector('.fw-status-circle')).toBeNull()
     expect(container.querySelectorAll('.fw-day-level')).toHaveLength(0)
     expect(container.querySelectorAll('.fw-day-rain')).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: /View Full Details/i }))
+    expect(screen.getByText('There are no readings for this week yet.')).toBeTruthy()
+    expect(container.querySelector('.fw-chart')).toBeNull()
+    fireEvent.click(screen.getByText('Sources and details'))
     expect(screen.queryByText('Unavailable')).toBeNull()
   })
 
