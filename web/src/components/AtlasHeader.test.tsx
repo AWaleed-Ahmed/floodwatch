@@ -64,18 +64,34 @@ describe('AtlasHeader navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Call 1122' }).getAttribute('href')).toBe('tel:1122')
 
-    const citySelect = await screen.findByLabelText('City') as HTMLSelectElement
-    const areaSelect = screen.getByLabelText('Area') as HTMLSelectElement
-    expect(citySelect.value).toBe('Peshawar')
-    expect(areaSelect.value).toBe('town-ii')
-    expect(Array.from(citySelect.options).map((option) => option.value).sort()).toEqual(['Islamabad', 'Peshawar'])
-    expect(Array.from(areaSelect.options).map((option) => option.value)).toEqual(['town-i', 'town-ii'])
+    const place = await screen.findByRole('button', { name: /Town II.*Peshawar.*Change area/ })
+    expect(place.getAttribute('aria-expanded')).toBe('false')
     expect(localStorage.getItem('floodwatch.areaId')).toBe('town-ii')
     expect(screen.getByText('24°C')).toBeTruthy()
     expect(screen.getByText('Light Rain')).toBeTruthy()
 
-    fireEvent.change(areaSelect, { target: { value: 'town-i' } })
-    expect(areaSelect.value).toBe('town-i')
+    fireEvent.click(place)
+    expect(place.getAttribute('aria-expanded')).toBe('true')
+    const panel = screen.getByRole('dialog', { name: 'Choose your area' })
+    const cities = within(panel).getByRole('list', { name: 'Cities' })
+    expect(within(cities).getAllByRole('button').map((city) => city.textContent)).toEqual(['Islamabad2', 'Peshawar2'])
+    expect(within(panel).getByRole('button', { name: 'Town II' }).getAttribute('aria-pressed')).toBe('true')
+
+    // Another city's areas show without changing the selection; tapping one picks it and closes the panel.
+    fireEvent.click(within(cities).getByRole('button', { name: /Islamabad/ }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'F-10' }))
+    expect(localStorage.getItem('floodwatch.areaId')).toBe('f-10')
+    expect(place.getAttribute('aria-expanded')).toBe('false')
+
+    // Search ignores case and hyphens, across every city.
+    fireEvent.click(place)
+    fireEvent.change(within(panel).getByRole('searchbox', { name: 'Search areas or cities' }), { target: { value: 'i9' } })
+    expect(within(panel).getAllByRole('button').map((button) => button.textContent)).toEqual(['Use my location', 'I-9'])
+    fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'karachi' } })
+    expect(within(panel).getByText('No area matches “karachi”.')).toBeTruthy()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(place.getAttribute('aria-expanded')).toBe('false')
   })
 })
 
@@ -94,6 +110,9 @@ describe('AtlasHeader top bar', () => {
     expect(screen.getByRole('navigation').getAttribute('data-open')).toBe('true')
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(toggle)
+    expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
+    fireEvent.click(toggle)
+    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
   })
 })

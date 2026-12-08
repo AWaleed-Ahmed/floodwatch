@@ -7,7 +7,7 @@ export function AreaSusceptibilityContext({ area }: { area: Area }) {
   if (share == null) return null
 
   return (
-    <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-slate-700">
+    <p className="fw-susceptibility">
       <strong>{t('location.highSusceptibilityShare')}: {share.toFixed(1)}%</strong>
       <br />
       <span>{t('location.highSusceptibilityNote')}</span>

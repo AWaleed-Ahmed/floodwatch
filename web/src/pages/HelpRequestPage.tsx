@@ -8,6 +8,7 @@ import type { HelpNeed, HelpRequestSummary } from '../api/types'
 import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
+import { HelpTracking } from '../components/HelpTracking'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { forecastDrill } from '../lib/floodDecision'
 
@@ -31,7 +32,7 @@ function Pin({ point, choose }: { point: Point | null; choose: (point: Point) =>
 }
 
 export function HelpRequestPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const [search] = useSearchParams()
   const forecastPractice = search.get('practice') === 'forecast'
   const { areas, areaId } = useSelectedArea()
@@ -48,9 +49,6 @@ export function HelpRequestPage() {
   const coordinates: Point = [Number(latitude), Number(longitude)]
   const point = latitude.trim() && longitude.trim() && allowed(coordinates) ? coordinates : null
   const active = latest && latest.status !== 'RESOLVED'
-  const format = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi',
-  })
 
   useEffect(() => {
     if (busy) return
@@ -132,17 +130,7 @@ export function HelpRequestPage() {
         <button type="button" className="atlas-alert-link-button" onClick={() => setAttempt((value) => value + 1)}>{t('risk.retry')}</button>
       </Banner>}
       {latest === undefined && !failed && <p role="status" className="atlas-incident-note">{t('common.loading')}</p>}
-      {latest && (
-        <section className="atlas-relief-section" aria-labelledby="help-status">
-          <div className="atlas-relief-row">
-            <h2 id="help-status">{t('helpRequest.tracking')}</h2>
-            <button type="button" className="atlas-alert-link-button" onClick={() => setAttempt((value) => value + 1)}>{t('helpRequest.refresh')}</button>
-          </div>
-          <p aria-live="polite"><strong>{t('helpRequest.status.' + latest.status)}</strong> · {t('helpRequest.need.' + latest.need)} · {t('helpRequest.peopleCount', { count: latest.people })}</p>
-          <p>{t('helpRequest.reference')}: <bdi>{latest.id}</bdi></p>
-          <p>{t('common.updated')}: <time dateTime={latest.updatedAt}>{format.format(new Date(latest.updatedAt))} · <bdi>PKT</bdi></time></p>
-        </section>
-      )}
+      {latest && <HelpTracking request={latest} onRefresh={() => setAttempt((value) => value + 1)} />}
       {!active && latest !== undefined && (
         <section className="atlas-relief-section" aria-labelledby="help-form-title">
           <h2 id="help-form-title">{t('helpRequest.formTitle')}</h2>
