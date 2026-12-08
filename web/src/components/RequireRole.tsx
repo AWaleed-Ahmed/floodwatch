@@ -5,10 +5,11 @@ import { useAuth, type Role } from '../api/session'
 import { Banner } from './Banner'
 
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  const { session, expired } = useAuth()
+  const { session, expired, ready } = useAuth()
   const { t } = useTranslation()
   const { pathname, search } = useLocation()
 
+  if (!ready) return <Banner tone="info">{t('common.loading')}</Banner>
   if (!session) {
     return (
       <Banner tone="info">

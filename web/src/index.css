@@ -437,6 +437,7 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .atlas-auth-form input:disabled { background: var(--atlas-surface); }
 .atlas-auth-form .atlas-primary, .atlas-auth-profile .atlas-primary { margin-block-start: 3px; }
 .atlas-auth-text-link { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 44px; margin-block-start: 8px; color: var(--atlas-blue); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.atlas-auth-text-link:where(button) { border: 0; padding: 0; background: transparent; font: inherit; cursor: pointer; }
 .atlas-demo-list { margin-block-start: 16px; border-block-start: 1px solid var(--atlas-rule); }
 .atlas-demo-list li { border-block-end: 1px solid var(--atlas-rule); }
 .atlas-demo-list button { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto; align-items: center; gap: 8px; min-height: 46px; padding-block: 6px; padding-inline: 6px; text-align: start; cursor: pointer; }

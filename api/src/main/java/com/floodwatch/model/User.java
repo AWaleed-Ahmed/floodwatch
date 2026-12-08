@@ -1,7 +1,7 @@
 /*
  * File:    User.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: A login account with its role and, for responders, its team.
+ * Purpose: An authenticated application user with its role and, for responders, its team.
  */
 
 
@@ -9,11 +9,10 @@ package com.floodwatch.model;
 
 
 /**
- * A login account. The password is never stored, only its BCrypt hash.
+ * A user resolved from a verified Supabase access token.
  *
  * @param id           unique user id
  * @param username     login name, compared without case
- * @param passwordHash BCrypt hash of the password
  * @param displayName  name shown in the app
  * @param role         what the user may do
  * @param teamId       responder team id, or null when the user is not in a team
@@ -23,7 +22,7 @@ package com.floodwatch.model;
 
 public record User
 (
-    String id, String username, String passwordHash, String displayName,
+    String id, String username, String displayName,
     Role role,
     String teamId
 ) {

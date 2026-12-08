@@ -1,7 +1,7 @@
 /*
  * File:    StartupDataCheck.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Reads every data file at startup and refuses to start on a damaged file.
+ * Purpose: Checks every Supabase table repository at startup and logs readability.
  */
 
 
@@ -16,9 +16,8 @@ import org.springframework.stereotype.Component;
 
 
 /**
- * Reads every data file once at startup. A damaged file stops the application with a clear message,
- * so it is never served or overwritten; storage that cannot be reached only logs a warning, because
- * the files are read again on the first request.
+ * Reads every table once at startup. If the database cannot be reached at boot
+ * time a warning is logged and the repository retries on the first request.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -30,18 +29,18 @@ public class StartupDataCheck implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(StartupDataCheck.class);
 
-    private final List<JsonFileRepository<?>> repositories;
+    private final List<SupabaseRepository<?>> repositories;
 
     /**
      * Creates the check.
      *
-     * @param repositories every JSON-file repository in the application
+     * @param repositories every table repository in the application
      */
 
 
     public StartupDataCheck
     (
-        List<JsonFileRepository<?>> repositories
+        List<SupabaseRepository<?>> repositories
     ) {
         this.repositories = List.copyOf(repositories);
     }
@@ -50,7 +49,6 @@ public class StartupDataCheck implements ApplicationRunner {
      * Runs the check after the application has started.
      *
      * @param args application arguments, not used
-     * @throws CorruptDataException when any data file is damaged
      */
 
 
@@ -63,33 +61,28 @@ public class StartupDataCheck implements ApplicationRunner {
     }
 
     /**
-     * Loads every repository once.
+     * Queries every repository once to confirm table access.
      *
-     * @return how many files were read successfully
-     * @throws CorruptDataException when any data file is damaged
+     * @return how many tables were read successfully
      */
 
 
     int checkAll() {
         int readable = 0;
-        for (JsonFileRepository<?> repository : repositories)
+        for (SupabaseRepository<?> repository : repositories)
         {
             try
             {
                 repository.findAll();
                 readable++;
             }
-            catch (CorruptDataException e)
-            {
-                LOG.error(e.getMessage());
-                throw e;
-            }
             catch (RuntimeException e)
             {
-                LOG.warn("Could not read {} at startup ({}); it will be read again on first use.", repository.fileName(), e.getMessage());
+                LOG.warn("Could not read table {} at startup ({}); it will be read again on first use.",
+                        repository.tableName(), e.getMessage());
             }
         }
-        LOG.info("Startup data check: {} of {} data files readable", readable, repositories.size());
+        LOG.info("Startup data check: {} of {} tables readable", readable, repositories.size());
         return readable;
     }
 }

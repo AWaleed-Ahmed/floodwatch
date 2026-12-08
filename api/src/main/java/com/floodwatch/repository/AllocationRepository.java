@@ -1,42 +1,40 @@
 /*
  * File:    AllocationRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores allocation records in allocations.json.
+ * Purpose: Stores allocation records in the allocations table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Allocation;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Allocation records in allocations.json.
+ * Stores Allocation records in the allocations table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class AllocationRepository extends JsonFileRepository<Allocation> {
+public class AllocationRepository extends SupabaseRepository<Allocation> {
 
 
-    private static final String FILE_NAME = "allocations.json";
+    private static final String TABLE_NAME = "allocations";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public AllocationRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Allocation.class, Allocation::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Allocation.class);
     }
 }

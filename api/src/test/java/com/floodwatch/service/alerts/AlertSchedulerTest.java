@@ -27,8 +27,8 @@ import com.floodwatch.model.RiskLevel;
 import com.floodwatch.repository.AlertRepository;
 import com.floodwatch.repository.AlertRuleRepository;
 import com.floodwatch.repository.AreaRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.service.risk.RiskAssessmentService;
-import com.floodwatch.support.InMemoryJsonStorage;
 import com.floodwatch.support.MutableClock;
 import com.floodwatch.support.TestProperties;
 import java.time.Duration;
@@ -37,7 +37,6 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -54,7 +53,7 @@ class AlertSchedulerTest {
     private static final Instant START = Instant.parse("2026-11-23T06:00:00Z");
     private static final String DISCLAIMER = "Educational only, not an official warning.";
 
-    private InMemoryJsonStorage storage;
+    private InMemoryTableStorage storage;
     private AlertRuleRepository rules;
     private AlertRepository alerts;
     private AreaRepository areas;
@@ -68,11 +67,10 @@ class AlertSchedulerTest {
 
     @BeforeEach
     void setUp() {
-        storage = new InMemoryJsonStorage();
-        JsonMapper json = JsonMapper.builder().build();
-        rules = new AlertRuleRepository(storage, json);
-        alerts = new AlertRepository(storage, json);
-        areas = new AreaRepository(storage, json);
+        storage = new InMemoryTableStorage();
+        rules = new AlertRuleRepository(storage);
+        alerts = new AlertRepository(storage);
+        areas = new AreaRepository(storage);
         areas.save(new Area("mingora", "Mingora (Swat)", 34.7717, 72.3602, "Swat River"));
         areas.save(new Area("charsadda", "Charsadda", 34.1482, 71.7406, "Swat River"));
         risk = mock(RiskAssessmentService.class);

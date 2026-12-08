@@ -18,8 +18,8 @@ import com.floodwatch.model.Baseline;
 import com.floodwatch.model.DataStatus;
 import com.floodwatch.model.ForecastSeries;
 import com.floodwatch.repository.BaselineRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.support.FakeRiverHistory;
-import com.floodwatch.support.InMemoryJsonStorage;
 import com.floodwatch.support.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -47,7 +46,7 @@ class HistoricalBaselineServiceTest {
     private static final LocalDate TODAY = LocalDate.of(2026, Month.NOVEMBER, 23);
 
     private MutableClock clock;
-    private InMemoryJsonStorage storage;
+    private InMemoryTableStorage storage;
     private FakeRiverHistory history;
     private BaselineRepository baselines;
     private HistoricalBaselineService service;
@@ -61,8 +60,8 @@ class HistoricalBaselineServiceTest {
     void setUp() {
         clock = new MutableClock(START_TIME);
         history = new FakeRiverHistory();
-        storage = new InMemoryJsonStorage();
-        baselines = new BaselineRepository(storage, JsonMapper.builder().build());
+        storage = new InMemoryTableStorage();
+        baselines = new BaselineRepository(storage);
         service = new HistoricalBaselineService(baselines, history, clock);
     }
 
@@ -134,7 +133,7 @@ class HistoricalBaselineServiceTest {
     void storedBaselineSurvivesARestart() {
         history.respondWith(monsoonHistory(DataStatus.LIVE, 100.0));
         service.baselineFor(AREA, TODAY);
-        BaselineRepository reloaded = new BaselineRepository(storage, JsonMapper.builder().build());
+        BaselineRepository reloaded = new BaselineRepository(storage);
         HistoricalBaselineService restarted = new HistoricalBaselineService(reloaded, history, clock);
         assertTrue(restarted.baselineFor(AREA, TODAY).isPresent());
         assertEquals(1, history.calls());
@@ -194,7 +193,7 @@ class HistoricalBaselineServiceTest {
         LocalDate today
     ) {
         history.respondWith(monsoonHistory(DataStatus.LIVE, 100.0));
-        BaselineRepository empty = new BaselineRepository(new InMemoryJsonStorage(), JsonMapper.builder().build());
+        BaselineRepository empty = new BaselineRepository(new InMemoryTableStorage());
         return new HistoricalBaselineService(empty, history, clock).baselineFor(AREA, today).orElseThrow().lastYear();
     }
 

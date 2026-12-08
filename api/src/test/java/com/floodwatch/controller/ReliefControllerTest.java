@@ -21,6 +21,7 @@ import com.floodwatch.repository.AllocationRepository;
 import com.floodwatch.repository.SupplyRepository;
 import com.floodwatch.service.relief.ReliefInvariants;
 import com.floodwatch.service.relief.ReliefTestConfig;
+import com.floodwatch.support.TestLogins;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -81,11 +82,7 @@ class ReliefControllerTest {
     (
         String username, String password
     ) throws Exception {
-        MvcResult result = mvc.perform(post(LOGIN).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return "Bearer " + JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+        return "Bearer " + TestLogins.tokenFor(mvc, username, password);
     }
 
     /**

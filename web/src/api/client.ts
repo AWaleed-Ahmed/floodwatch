@@ -1,8 +1,22 @@
 import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer, ShelterFields } from './types'
-import { endSession, getSession } from './session'
+import { endSession, getAccessToken } from './session'
 import type { HelpRequestSubmission, HelpRequestSummary } from './types'
 
-const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api' : 'http://localhost:8090/api')
+const BASE = import.meta.env.VITE_API_BASE_URL?.trim() || '/api'
+
+interface AuthUser {
+  id: string
+  username: string
+  displayName: string
+  role: 'RESIDENT' | 'RESPONDER' | 'COORDINATOR' | 'ADMIN'
+  teamId: string | null
+}
+
+export interface AuthResponse {
+  token: string
+  expiresAt: string
+  user: AuthUser
+}
 
 export class ApiError extends Error {
   readonly status: number
@@ -134,13 +148,13 @@ async function send<T>(
   authenticated: boolean | undefined,
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
-  const token = authenticated ? getSession()?.token : undefined
+  const token = authenticated ? await getAccessToken() : undefined
   if (authenticated && !token) throw new ApiError(401, 'Sign in required')
   if (token) headers.set('Authorization', 'Bearer ' + token)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   const res = await fetch(BASE + path, { method, headers, body: JSON.stringify(body) })
   if (!res.ok) {
-    if (res.status === 401 && token && getSession()?.token === token) endSession('expired')
+    if (res.status === 401 && token) endSession('expired')
     const body = await res.json().catch(() => ({}))
     throw new ApiError(res.status, body.error ?? res.statusText)
   }
@@ -151,6 +165,10 @@ async function send<T>(
 const get = request
 
 export const api = {
+  login: (body: { email: string; password: string }) =>
+    request<AuthResponse>('/auth/login', { method: 'POST', body }),
+  register: (body: { email: string; password: string; displayName: string }) =>
+    request<AuthResponse>('/auth/register', { method: 'POST', body }),
   areas: () => get<Area[]>('/areas'),
   dashboard: (areaId: string) => get<Dashboard>(`/dashboard?areaId=${encodeURIComponent(areaId)}`),
   risk: (areaId: string) => get<RiskAssessment>(`/risk?areaId=${encodeURIComponent(areaId)}`),
@@ -218,4 +236,8 @@ export const api = {
     request<AlertRule>(`/admin/alert-rules/${encodeURIComponent(areaId)}`, { authenticated: true, method: 'PUT', body: { minLevel, enabled } }),
   sendDemoAlert: (areaId: string, level: RiskLevel) =>
     request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
+  createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR' }) =>
+    request<{ id: string; username: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId: string | null }>(
+      '/admin/users', { authenticated: true, method: 'POST', body },
+    ),
 }

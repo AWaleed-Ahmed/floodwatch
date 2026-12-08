@@ -19,10 +19,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param http      outgoing HTTP settings
  * @param cache     forecast cache settings
  * @param alerts    alert scheduler settings
- * @param storage   JSON storage settings
+ * @param storage   Supabase PostgreSQL settings
  * @param cors      browser origins allowed to call the API
- * @param auth      login settings
  * @param support   public support contact
+ * @param auth      Java token signing settings
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
@@ -36,26 +36,9 @@ public record AppProperties
     Alerts alerts,
     Storage storage,
     Cors cors,
-    Auth auth,
-    Support support
+    Support support,
+    Auth auth
 ) {
-
-
-    /**
-     * Login settings.
-     *
-     * @param tokenTtlHours hours a login token stays valid after it is issued
-     * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
-     */
-
-
-    public record Auth
-    (
-        int tokenTtlHours
-    ) {
-
-
-    }
 
 
     /**
@@ -138,31 +121,30 @@ public record AppProperties
 
 
     /**
-     * Where JSON files are stored.
+     * Supabase project and PostgREST settings.
      *
-     * @param localDir    folder used when Supabase is not configured
-     * @param supabaseUrl Supabase project URL, empty when not used
-     * @param supabaseKey Supabase secret key, empty when not used
-     * @param bucket      Supabase Storage bucket name
+     * @param supabaseUrl Supabase project URL used by PostgreSQL
+     * @param supabaseKey Supabase secret key, empty when running in-memory
      * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
      */
 
 
     public record Storage
     (
-        String localDir, String supabaseUrl, String supabaseKey, String bucket
+        String supabaseUrl, String supabaseKey
     ) {
 
 
         /**
          * Tells whether both Supabase settings are filled in.
          *
-         * @return true when the Supabase bucket should be used
+         * @return true when Supabase PostgreSQL should be used
          */
 
 
         public boolean useSupabase() {
-            return supabaseUrl != null && !supabaseUrl.isBlank() && supabaseKey != null && !supabaseKey.isBlank();
+            return supabaseUrl != null && !supabaseUrl.isBlank()
+                    && supabaseKey != null && !supabaseKey.isBlank();
         }
     }
 
@@ -216,5 +198,22 @@ public record AppProperties
                 throw new IllegalArgumentException("floodwatch.support.email must be a valid email address, such as name@example.com. Check SUPPORT_EMAIL.");
             }
         }
+    }
+
+
+    /**
+     * Settings for Java-issued authentication tokens.
+     *
+     * @param secret optional HMAC signing secret
+     * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
+     */
+
+
+    public record Auth
+    (
+        String secret
+    ) {
+
+
     }
 }

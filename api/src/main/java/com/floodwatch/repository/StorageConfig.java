@@ -1,7 +1,7 @@
 /*
  * File:    StorageConfig.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Chooses Supabase or local folder storage at startup.
+ * Purpose: Chooses Supabase PostgreSQL or in-memory table storage at startup.
  */
 
 
@@ -16,7 +16,8 @@ import org.springframework.web.client.RestClient;
 
 
 /**
- * Chooses the storage at startup: Supabase when both settings are filled in, otherwise the local data folder.
+ * Chooses the table backend at startup: Supabase PostgreSQL when both settings
+ * are filled in, otherwise an in-memory store.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -29,24 +30,24 @@ public class StorageConfig {
     private static final Logger LOG = LoggerFactory.getLogger(StorageConfig.class);
 
     /**
-     * Creates the single JsonStorage used by every repository.
+     * Creates the single TableStorage used by every repository.
      *
      * @param props application settings
      * @param http  shared HTTP client
-     * @return Supabase storage or local folder storage
+     * @return Supabase PostgreSQL storage or in-memory storage
      */
 
 
     @Bean
-    public JsonStorage jsonStorage
+    public TableStorage tableStorage
     (
         AppProperties props,
         RestClient http
     ) {
         AppProperties.Storage settings = props.storage();
-        JsonStorage storage = settings.useSupabase()
-                ? new SupabaseStorageClient(http, settings.supabaseUrl(), settings.bucket(), settings.supabaseKey())
-                : new LocalFileStorage(settings.localDir());
+        TableStorage storage = settings.useSupabase()
+                ? new SupabaseTableStorage(http, settings.supabaseUrl(), settings.supabaseKey())
+                : new InMemoryTableStorage();
         LOG.info("FloodWatch storage: {}", storage.describe());
         return storage;
     }

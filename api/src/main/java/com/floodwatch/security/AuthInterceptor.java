@@ -9,7 +9,6 @@ package com.floodwatch.security;
 
 import com.floodwatch.model.Role;
 import com.floodwatch.model.User;
-import com.floodwatch.service.AuthService;
 import com.floodwatch.service.ForbiddenException;
 import com.floodwatch.service.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,20 +38,20 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final String MISSING_LOGIN = "Missing, invalid or expired login token.";
     private static final String WRONG_ROLE = "Your role is not allowed to use this.";
 
-    private final AuthService auth;
+    private final AccessTokenVerifier tokens;
 
     /**
      * Creates the interceptor.
      *
-     * @param auth the service that resolves tokens to users
+     * @param tokens the service that validates access tokens
      */
 
 
     public AuthInterceptor
     (
-        AuthService auth
+        AccessTokenVerifier tokens
     ) {
-        this.auth = auth;
+        this.tokens = tokens;
     }
 
     /**
@@ -84,7 +83,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         Optional<String> token = BearerToken.parse(request.getHeader(HttpHeaders.AUTHORIZATION));
-        User user = token.flatMap(auth::userForToken)
+        User user = token.flatMap(tokens::userForToken)
                 .orElseThrow(() -> new UnauthorizedException(MISSING_LOGIN));
         List<Role> allowed = List.of(rule.get().value());
         if (!allowed.isEmpty() && !allowed.contains(user.role()))
