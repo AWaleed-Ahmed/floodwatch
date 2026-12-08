@@ -2238,7 +2238,7 @@ a.fw-todo-item:focus-visible { outline: 2px solid var(--fw-accent); outline-offs
 .atlas-site .atlas-route-scene > :not(.fw-dashboard) :is(h1, .atlas-dashboard-title) { font-size: clamp(1.75rem, 3.2vw, 2.5rem); }
 .atlas-site .atlas-route-scene > :not(.fw-dashboard) h2 { font-size: 1.25rem; }
 
-/* ---------- Resident help request: arrival countdown and request steps ---------- */
+/* ---------- Resident help request: recorded practice status ---------- */
 .fw-help-track {
   margin-block: 18px 6px;
   padding: clamp(16px, 3vw, 24px);
@@ -2248,9 +2248,9 @@ a.fw-todo-item:focus-visible { outline: 2px solid var(--fw-accent); outline-offs
 }
 .fw-help-track-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .atlas-site .fw-help-track h2 { font-family: var(--fw-font-sans); font-size: 1rem; font-weight: 700; letter-spacing: normal; color: var(--fw-ink); }
-.fw-help-arrival {
+.fw-help-state {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 12px 14px;
   margin-block-start: 14px;
@@ -2259,29 +2259,16 @@ a.fw-todo-item:focus-visible { outline: 2px solid var(--fw-accent); outline-offs
   background: var(--fw-accent-soft);
   color: var(--fw-accent-strong);
 }
-.fw-help-arrival-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fw-surface); color: var(--fw-accent); }
-.fw-help-track[data-arrived] .fw-help-arrival-icon { background: var(--fw-accent); color: #fff; }
-.fw-help-arrival-label { font-weight: 700; font-size: 1.05rem; color: var(--fw-ink); }
-.fw-help-arrival-sub { margin-block-start: 2px; font-size: .88rem; color: var(--fw-ink-2); overflow-wrap: anywhere; }
-.fw-help-arrival-timer { font-size: clamp(1.6rem, 6vw, 2.1rem); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--fw-accent-strong); line-height: 1; }
-.fw-help-bar { height: 4px; margin-block-start: 10px; border-radius: 4px; background: var(--fw-subtle); overflow: hidden; }
-.fw-help-bar > span { display: block; height: 100%; background: var(--fw-accent); transform-origin: left; transition: transform 1s linear; }
-[dir="rtl"] .fw-help-bar > span { transform-origin: right; }
-.fw-help-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
-.fw-help-steps li { display: grid; justify-items: start; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--fw-faint); }
-.fw-help-steps li[data-done] { color: var(--fw-ink); }
-.fw-help-step-dot { width: 100%; height: 4px; border-radius: 4px; background: var(--fw-line); }
-.fw-help-steps li[data-done] .fw-help-step-dot { background: var(--fw-accent); }
+.fw-help-state-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--fw-surface); color: var(--fw-accent); }
+.fw-help-track[data-status="RESOLVED"] .fw-help-state-icon { background: var(--fw-accent); color: #fff; }
+.fw-help-state-label { font-weight: 700; font-size: 1.05rem; color: var(--fw-ink); }
+.fw-help-state-note { margin-block-start: 2px; font-size: .88rem; color: var(--fw-ink-2); overflow-wrap: anywhere; }
 .fw-help-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; margin-block-start: 16px; padding-block-start: 14px; border-block-start: 1px solid var(--fw-line-soft); }
 .fw-help-facts dt { font-size: .76rem; color: var(--fw-muted); }
 .fw-help-facts dd { margin: 2px 0 0; font-size: .9rem; font-weight: 600; color: var(--fw-ink); overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .fw-help-bar > span { transition: none; } }
 
-/* Phones: the countdown moves under the text, steps go two by two, facts stack. */
+/* Stack the request facts on phones. */
 @media (max-width: 40rem) {
-  .fw-help-arrival { grid-template-columns: auto minmax(0, 1fr); }
-  .fw-help-arrival-timer { grid-column: 1 / -1; }
-  .fw-help-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .fw-help-facts { grid-template-columns: 1fr; }
 }
 

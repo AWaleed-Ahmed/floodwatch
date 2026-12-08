@@ -38,11 +38,12 @@ describe('RiskPage', () => {
   it('explains the picked day in plain words and moves with the day tabs', async () => {
     vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
     vi.spyOn(api, 'riskWeek').mockResolvedValue(WEEK)
-    renderAt('/risk?area=i-9')
+    vi.spyOn(api, 'shelters').mockResolvedValue([])
+    renderAt('/risk?area=i-9&date=2026-12-07')
 
     expect(await screen.findByRole('heading', { name: 'High flood risk' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'How big is the stream?: Much higher than usual, About 2.2 times its usual size' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Why it’s High' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /River gauge: today 2\.2 cubic metres a second.*2\.2 times usual/ })).toBeTruthy()
+    expect(screen.getByText('River flow is 2.2x the normal monsoon level.')).toBeTruthy()
     const todo = within(screen.getByRole('region', { name: 'What to do now' }))
     expect(todo.getByText('Move away from nullahs, underpasses and low ground')).toBeTruthy()
     expect(todo.getByRole('link', { name: /Call 1122/ }).getAttribute('href')).toBe('tel:1122')
@@ -52,13 +53,11 @@ describe('RiskPage', () => {
     fireEvent.click(tabs[1])
     expect(screen.getByRole('heading', { name: 'Medium flood risk' })).toBeTruthy()
     expect(tabs[1].getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText('Water is higher than usual. Flooding is possible, so be ready to act.')).toBeTruthy()
+    expect(screen.getByText('At least one modeled reading exceeded this app’s medium-risk threshold. Check official updates.')).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'What to do now' })).getByText('Check this page again later today')).toBeTruthy()
 
-    // The raw numbers stay available, folded away.
-    const numbers = screen.getByRole('region', { name: 'The numbers behind this' })
-    expect(numbers.querySelector('details')?.open).toBe(false)
-    expect(within(numbers).getByText('Modeled river flow')).toBeTruthy()
+    const numbers = screen.getByRole('region', { name: 'Forecast readings' })
+    expect(within(numbers).getByText('River gauge')).toBeTruthy()
 
     expect(screen.getByRole('region', { name: 'How flood-prone this area is' })).toBeTruthy()
     expect(screen.getByText('12.5%')).toBeTruthy()
@@ -68,10 +67,27 @@ describe('RiskPage', () => {
   it('judges an unverified river on rain alone', async () => {
     vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
     vi.spyOn(api, 'riskWeek').mockResolvedValue([day('2026-12-07', { areaId: 'town-i', level: 'LOW', discharge: null, baseline: null, ratio: null, rainMm: 4 })])
+    vi.spyOn(api, 'shelters').mockResolvedValue([])
     renderAt('/risk?area=town-i')
 
-    expect(await screen.findByRole('img', { name: 'How much rain is coming?: A little rain, 4 mm expected' })).toBeTruthy()
-    expect(screen.getByText('Not measured here, so we go by rain')).toBeTruthy()
-    expect(screen.queryByText('Modeled river flow')).toBeNull()
+    expect(await screen.findByRole('img', { name: /Rain gauge: 4 mm expected/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Rainfall-only assessment' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Low flood risk' })).toBeNull()
+    expect(screen.queryByText('Carry on as normal')).toBeNull()
+    expect(screen.queryByText('River gauge', { exact: true })).toBeNull()
   })
+  it('does not recommend directions to an unconfirmed shelter', async () => {
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(WEEK)
+    vi.spyOn(api, 'shelters').mockResolvedValue([{
+      id: 'school', areaId: 'i-9', name: 'Mapped school candidate',
+      latitude: 33.66, longitude: 73.05, status: 'UNCONFIRMED',
+      contact: '', capacity: 0, sample: false, statusUpdatedAt: null,
+    }])
+    renderAt('/risk?area=i-9')
+
+    expect(await screen.findByText('No confirmed-open shelter is listed near this area.')).toBeTruthy()
+    expect(screen.queryByText('Mapped school candidate')).toBeNull()
+  })
+
 })

@@ -144,6 +144,8 @@
     },
     "dayTitle": "<level>{{level}}</level> flood risk",
     "dayUnknown": "Risk unknown for this day",
+    "rainOnlyTitle": "Rainfall-only assessment",
+    "rainOnlyVerdict": "Reliable modeled flow and a baseline are needed to assess river flood risk. Check the official PMD bulletins.",
     "gauge": {
       "zone": {
         "LOW": "Normal",
@@ -153,9 +155,9 @@
     },
     "plain": {
       "summary": {
-        "HIGH": "The stream is far bigger than usual. Low streets and homes near nullahs could flood.",
-        "MEDIUM": "Water is higher than usual. Flooding is possible, so be ready to act.",
-        "LOW": "Water levels look normal. Flooding is not expected."
+        "HIGH": "Modeled river flow exceeded this app’s high-risk threshold. Check official flood guidance.",
+        "MEDIUM": "At least one modeled reading exceeded this app’s medium-risk threshold. Check official updates.",
+        "LOW": "The modeled readings did not cross this app’s thresholds. This does not rule out flooding."
       },
       "proneTitle": "How flood-prone this area is",
       "prone": "About {{share}}% of this area sits in places that have flooded easily in the past.",
@@ -175,7 +177,7 @@
       "pmd": "Follow the official PMD flood bulletins"
     },
     "numbers": {
-      "title": "Today’s readings",
+      "title": "Forecast readings",
       "riverTitle": "River gauge",
       "rainTitle": "Rain gauge",
       "ratio": "{{ratio}}× its usual size",
@@ -192,11 +194,11 @@
       "noFlow": "No river reading for this day."
     },
     "shelter": {
-      "title": "Your nearest shelter",
-      "fromYou": "about {{minutes}} min walk from you",
-      "fromCentre": "about {{minutes}} min walk from the area centre",
-      "none": "No shelter is listed near this area yet.",
-      "note": "Straight-line distance. Call 1122 before you travel to check it is open."
+      "title": "Nearest confirmed-open shelter",
+      "none": "No confirmed-open shelter is listed near this area.",
+      "fromYou": "from your location",
+      "fromCentre": "from the area centre",
+      "note": "Distances are straight-line, not a route. Check official guidance before travelling."
     },
     "bag": {
       "title": "Your go-bag",
@@ -476,20 +478,10 @@
       "ASSIGNED": "Team assigned",
       "RESOLVED": "Closed"
     },
-    "arrival": {
-      "onTheWay": "Help is on the way",
-      "eta": "Estimated arrival {{time}} PKT",
-      "timeLeft": "Time until help arrives",
-      "arrived": "Help has arrived",
-      "reliefGiven": "Relief has been given: {{need}}, {{people}}.",
-      "done": "done",
-      "pending": "not yet",
-      "steps": {
-        "received": "Request received",
-        "onTheWay": "Team on the way",
-        "arrived": "Help arrived",
-        "relief": "Relief given"
-      }
+    "statusNote": {
+      "OPEN": "Staff have not assigned this practice request to a team yet.",
+      "ASSIGNED": "A team is assigned in the exercise. This is not a dispatch notice.",
+      "RESOLVED": "The practice request is closed."
     }
   },
   "dashboard": {

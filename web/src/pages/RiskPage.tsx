@@ -21,8 +21,6 @@ type Level = RiskLevel | 'unknown'
 const HIGH_RATIO = 2
 const MEDIUM_RATIO = 1.3
 const HEAVY_RAIN_MM = 50
-/** Walking pace for the shelter estimate, in km per hour. */
-const WALK_KMH = 4.5
 
 function useFormats() {
   const { i18n } = useTranslation()
@@ -82,22 +80,24 @@ function RiskVerdict({ day, area }: { day: RiskAssessment; area: Area }) {
   const { t } = useTranslation()
   const formats = useFormats()
   const level: Level = day.level ?? 'unknown'
+  const rainOnly = day.rainMm != null && (!areaHasVerifiedRiverFlow(area) || day.discharge == null || day.baseline == null)
+  const actions = rainOnly ? ACTIONS.unknown : ACTIONS[level]
 
   return (
-    <section id="risk-detail" className="fw-outlook-card fw-verdict" data-level={level} aria-labelledby="risk-day">
+    <section id="risk-detail" className="fw-outlook-card fw-verdict" data-level={rainOnly ? 'unknown' : level} aria-labelledby="risk-day">
       <div className="fw-outlook-main" aria-live="polite">
-        <span className="fw-status-circle" data-level={level} aria-hidden="true">
-          <DashIcon name={levelIcon(level)} size={28} strokeWidth={2} />
+        <span className="fw-status-circle" data-level={rainOnly ? 'unknown' : level} aria-hidden="true">
+          <DashIcon name={levelIcon(rainOnly ? 'unknown' : level)} size={28} strokeWidth={2} />
         </span>
         <div className="fw-outlook-copy">
           <p className="fw-outlook-meta"><time dateTime={day.date}>{formats.long(day.date)}</time></p>
           <h2 id="risk-day">
-            {level === 'unknown'
+            {rainOnly ? t('risk.rainOnlyTitle') : level === 'unknown'
               ? t('risk.dayUnknown')
               : <Trans i18nKey="risk.dayTitle" values={{ level: t('risk.level.' + level) }} components={{ level: <span className="fw-outlook-word" data-level={level} /> }} />}
           </h2>
           <p className="fw-outlook-action">
-            {level === 'unknown'
+            {rainOnly ? t('risk.rainOnlyVerdict') : level === 'unknown'
               ? t(day.discharge == null ? 'risk.missingFlow' : 'risk.missingComparison')
               : t('risk.plain.summary.' + level)}
           </p>
@@ -121,10 +121,10 @@ function RiskVerdict({ day, area }: { day: RiskAssessment; area: Area }) {
         </div>
       </div>
 
-      <div className="fw-todo" data-level={level}>
-        <h3 className="fw-todo-title">{t('risk.todo.title')}</h3>
+      <section className="fw-todo" data-level={rainOnly ? 'unknown' : level} aria-labelledby="risk-next-actions">
+        <h3 id="risk-next-actions" className="fw-todo-title">{t('risk.todo.title')}</h3>
         <ul className="fw-todo-list">
-          {ACTIONS[level].map((item) => {
+          {actions.map((item) => {
             const body = (
               <>
                 <span className="fw-todo-mark" aria-hidden="true"><DashIcon name="check" size={14} strokeWidth={2.6} /></span>
@@ -141,7 +141,7 @@ function RiskVerdict({ day, area }: { day: RiskAssessment; area: Area }) {
             )
           })}
         </ul>
-      </div>
+      </section>
     </section>
   )
 }
@@ -321,9 +321,8 @@ function NearestShelter({ area, urgent }: { area: Area; urgent: boolean }) {
   }, [key])
 
   const shelters = result.key === key ? result.shelters : null
-  const shelter = shelters?.find((item) => item.status === 'OPEN') ?? shelters?.[0]
+  const shelter = shelters?.find((item) => item.status === 'OPEN' && !item.sample)
   const km = shelter ? distanceKm(from, { lat: shelter.latitude, lon: shelter.longitude }) : null
-  const minutes = km == null ? null : Math.max(1, Math.round((km / WALK_KMH) * 60))
 
   return (
     <section className="fw-card fw-shelter" data-urgent={urgent ? 'true' : undefined} aria-labelledby="risk-shelter-title">
@@ -333,7 +332,7 @@ function NearestShelter({ area, urgent }: { area: Area; urgent: boolean }) {
       </div>
       {shelters === null && <div className="fw-shelter-skeleton" aria-hidden="true" />}
       {shelters !== null && !shelter && <p className="fw-card-note">{t('risk.shelter.none')}</p>}
-      {shelter && km != null && minutes != null && (
+      {shelter && km != null && (
         <div className="fw-shelter-body">
           <div className="fw-shelter-walk" aria-hidden="true">
             <span className="fw-shelter-dot" data-end="from" />
@@ -348,7 +347,7 @@ function NearestShelter({ area, urgent }: { area: Area; urgent: boolean }) {
             </p>
             <p className="fw-shelter-distance">
               <strong><bdi dir="ltr">{formats.one(km)} km</bdi></strong>
-              <span>{t(here ? 'risk.shelter.fromYou' : 'risk.shelter.fromCentre', { minutes: formats.number(minutes) })}</span>
+              <span>{t(here ? 'risk.shelter.fromYou' : 'risk.shelter.fromCentre')}</span>
             </p>
             <div className="fw-shelter-actions">
               <DirectionsMenu shelter={shelter} from={here} />
