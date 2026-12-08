@@ -1,42 +1,40 @@
 /*
  * File:    VolunteerRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores volunteer records in volunteers.json.
+ * Purpose: Stores volunteer records in the volunteers table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Volunteer;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Volunteer records in volunteers.json.
+ * Stores Volunteer records in the volunteers table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class VolunteerRepository extends JsonFileRepository<Volunteer> {
+public class VolunteerRepository extends SupabaseRepository<Volunteer> {
 
 
-    private static final String FILE_NAME = "volunteers.json";
+    private static final String TABLE_NAME = "volunteers";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public VolunteerRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Volunteer.class, Volunteer::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Volunteer.class);
     }
 }

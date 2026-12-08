@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.floodwatch.support.IncidentTestConfig;
+import com.floodwatch.support.TestLogins;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,11 +71,7 @@ class IncidentControllerTest {
     (
         String username, String password
     ) throws Exception {
-        MvcResult result = mvc.perform(post(LOGIN).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
-                .andExpect(status().isOk())
-                .andReturn();
-        return JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+        return TestLogins.tokenFor(mvc, username, password);
     }
 
     /**

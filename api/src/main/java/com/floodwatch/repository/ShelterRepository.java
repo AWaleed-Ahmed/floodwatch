@@ -1,42 +1,40 @@
 /*
  * File:    ShelterRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores shelters in shelters.json.
+ * Purpose: Stores emergency shelters in the shelters table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Shelter;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Shelter records in shelters.json.
+ * Stores Shelter records in the shelters table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class ShelterRepository extends JsonFileRepository<Shelter> {
+public class ShelterRepository extends SupabaseRepository<Shelter> {
 
 
-    private static final String FILE_NAME = "shelters.json";
+    private static final String TABLE_NAME = "shelters";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public ShelterRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Shelter.class, Shelter::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Shelter.class);
     }
 }

@@ -12,9 +12,10 @@
 !web/src/**
 !web/public/
 !web/public/**
-!data/
-!data/*.json
+!web/sw/
+!web/sw/**
 !deploy/
 !deploy/class-gate.mjs
+!deploy/storage-env.mjs
 !Dockerfile.render
 !Dockerfile.render.dockerignore

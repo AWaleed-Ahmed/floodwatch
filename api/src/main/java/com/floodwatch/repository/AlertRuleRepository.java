@@ -1,42 +1,40 @@
 /*
  * File:    AlertRuleRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores the administrator's alert rules in alert-rules.json.
+ * Purpose: Stores the administrator's alert rules in the alert_rules table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.AlertRule;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores AlertRule records in alert-rules.json. The area id is the key.
+ * Stores AlertRule records in the alert_rules table. The area id is the primary key.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class AlertRuleRepository extends JsonFileRepository<AlertRule> {
+public class AlertRuleRepository extends SupabaseRepository<AlertRule> {
 
 
-    private static final String FILE_NAME = "alert-rules.json";
+    private static final String TABLE_NAME = "alert_rules";
+    private static final String ID_COLUMN = "area_id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public AlertRuleRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, AlertRule.class, AlertRule::areaId);
+        super(storage, TABLE_NAME, ID_COLUMN, AlertRule.class);
     }
 }

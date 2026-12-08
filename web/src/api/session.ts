@@ -10,62 +10,87 @@ export interface Session {
   role: Role
 }
 
-type AuthState = { session: Session | null; expired: boolean }
-const KEY = 'floodwatch.session'
+type AuthState = { session: Session | null; expired: boolean; ready: boolean }
+const SESSION_KEY = 'fw.session'
+const roles = new Set<Role>(['RESIDENT', 'RESPONDER', 'COORDINATOR', 'ADMIN'])
 const listeners = new Set<() => void>()
-let expiry: ReturnType<typeof setTimeout> | undefined
 
-function restoreSession(): AuthState {
+function readStoredSession(): Session | null {
   try {
-    const saved = sessionStorage.getItem(KEY)
-    if (saved) {
-      const session = JSON.parse(saved) as Session
-      if (session?.token && Date.parse(session.expiresAt) > Date.now()) return { session, expired: false }
-      sessionStorage.removeItem(KEY)
-      return { session: null, expired: true }
+    const raw = localStorage.getItem(SESSION_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<Session>
+    if (
+      typeof parsed.token !== 'string' || !parsed.token
+      || typeof parsed.expiresAt !== 'string'
+      || typeof parsed.username !== 'string'
+      || typeof parsed.displayName !== 'string'
+      || !roles.has(parsed.role as Role)
+    ) {
+      localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    const expiresMs = Date.parse(parsed.expiresAt)
+    if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) {
+      localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return parsed as Session
+  } catch {
+    return null
+  }
+}
+
+function writeStoredSession(session: Session | null) {
+  try {
+    if (session) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    } else {
+      localStorage.removeItem(SESSION_KEY)
     }
   } catch {
-    // The session still works in memory when browser storage is unavailable.
-  }
-  return { session: null, expired: false }
-}
-
-let state = restoreSession()
-
-function scheduleExpiry() {
-  clearTimeout(expiry)
-  if (state.session) {
-    expiry = setTimeout(() => endSession('expired'), Math.max(0, Date.parse(state.session.expiresAt) - Date.now()))
+    /* ignore storage failures */
   }
 }
 
-function update(next: AuthState) {
-  state = next
-  try {
-    if (next.session) sessionStorage.setItem(KEY, JSON.stringify(next.session))
-    else sessionStorage.removeItem(KEY)
-  } catch {
-    // Keep the current tab usable even if storage is blocked.
-  }
-  scheduleExpiry()
+let state: AuthState = { session: readStoredSession(), expired: false, ready: true }
+
+function emit() {
   listeners.forEach((listener) => listener())
 }
 
 export function startSession(session: Session) {
-  update({ session, expired: false })
+  writeStoredSession(session)
+  state = { session, expired: false, ready: true }
+  emit()
 }
 
 export function endSession(reason: 'expired' | 'logout') {
-  update({ session: null, expired: reason === 'expired' })
+  writeStoredSession(null)
+  state = { session: null, expired: reason === 'expired', ready: true }
+  emit()
+}
+
+export async function signOut() {
+  endSession('logout')
+}
+
+export async function getAccessToken(): Promise<string | null> {
+  if (!state.session) return null
+  const expiresMs = Date.parse(state.session.expiresAt)
+  if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) {
+    endSession('expired')
+    return null
+  }
+  return state.session.token
 }
 
 export const getSession = () => state.session
 const snapshot = () => state
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => { listeners.delete(listener) }
 }
 
 export const useAuth = () => useSyncExternalStore(subscribe, snapshot)
-
-scheduleExpiry()

@@ -1,42 +1,40 @@
 /*
  * File:    AreaRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores the seeded areas in areas.json.
+ * Purpose: Stores monitored areas in the areas table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Area;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Area records in areas.json.
+ * Stores Area records in the areas table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class AreaRepository extends JsonFileRepository<Area> {
+public class AreaRepository extends SupabaseRepository<Area> {
 
 
-    private static final String FILE_NAME = "areas.json";
+    private static final String TABLE_NAME = "areas";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public AreaRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Area.class, Area::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Area.class);
     }
 }

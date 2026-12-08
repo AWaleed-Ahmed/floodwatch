@@ -58,10 +58,10 @@ class OpenMeteoWeatherAdapterTest {
                 new AppProperties.Http("test", 1000),
                 new AppProperties.Cache(30),
                 new AppProperties.Alerts(10, 6, false, 30, 10),
-                new AppProperties.Storage("test", "", "", ""),
+                new AppProperties.Storage("", ""),
                 new AppProperties.Cors(List.of()),
-                new AppProperties.Auth(8),
-                new AppProperties.Support(null));
+                new AppProperties.Support(null),
+                new AppProperties.Auth(""));
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient client = builder.build();
@@ -78,6 +78,7 @@ class OpenMeteoWeatherAdapterTest {
     void readsRainTemperatureAndWeatherCode() {
         server.expect(requestTo(Matchers.allOf(
                 Matchers.containsString("hourly=precipitation,precipitation_probability,temperature_2m,weather_code"),
+                Matchers.containsString("forecast_days=8"),
                 Matchers.containsString("latitude=33.6575"))))
                 .andRespond(withSuccess(
                         "{\"hourly\":{\"time\":[\"2026-12-01T12:00\",\"2026-12-01T13:00\"],"

@@ -1,42 +1,40 @@
 /*
  * File:    SupplyRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores supply records in supplies.json.
+ * Purpose: Stores relief supplies in the supplies table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Supply;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Supply records in supplies.json.
+ * Stores Supply records in the supplies table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class SupplyRepository extends JsonFileRepository<Supply> {
+public class SupplyRepository extends SupabaseRepository<Supply> {
 
 
-    private static final String FILE_NAME = "supplies.json";
+    private static final String TABLE_NAME = "supplies";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public SupplyRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Supply.class, Supply::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Supply.class);
     }
 }

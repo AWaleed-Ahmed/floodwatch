@@ -1,42 +1,40 @@
 /*
  * File:    SubscriptionRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores the area subscriptions of residents in subscriptions.json.
+ * Purpose: Stores resident area subscriptions in the subscriptions table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Subscription;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Subscription records in subscriptions.json.
+ * Stores Subscription records in the subscriptions table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class SubscriptionRepository extends JsonFileRepository<Subscription> {
+public class SubscriptionRepository extends SupabaseRepository<Subscription> {
 
 
-    private static final String FILE_NAME = "subscriptions.json";
+    private static final String TABLE_NAME = "subscriptions";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public SubscriptionRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Subscription.class, Subscription::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Subscription.class);
     }
 }

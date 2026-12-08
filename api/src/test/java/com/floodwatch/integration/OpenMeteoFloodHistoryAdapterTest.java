@@ -61,10 +61,10 @@ class OpenMeteoFloodHistoryAdapterTest {
                 new AppProperties.Http("test", 1000),
                 new AppProperties.Cache(30),
                 new AppProperties.Alerts(10, 6, false, 30, 10),
-                new AppProperties.Storage("test", "", "", ""),
+                new AppProperties.Storage("", ""),
                 new AppProperties.Cors(List.of()),
-                new AppProperties.Auth(8),
-                new AppProperties.Support(null));
+                new AppProperties.Support(null),
+                new AppProperties.Auth(""));
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient client = builder.build();
@@ -102,6 +102,21 @@ class OpenMeteoFloodHistoryAdapterTest {
         server.expect(requestTo(Matchers.containsString("start_date=2021-07-01")))
                 .andRespond(withSuccess("{\"daily\":{\"time\":[\"2021-07-01\"],\"river_discharge\":[null]}}", MediaType.APPLICATION_JSON));
         assertEquals(DataStatus.UNAVAILABLE, adapter.dischargeBetween(AREA, FIRST, LAST).status());
+    }
+
+    /**
+     * Confirms unverified areas do not request historical river flow.
+     */
+
+
+    @Test
+    void unverifiedAreaDoesNotRequestHistoricalRiverFlow() {
+        Area experimental = new Area("town-i", "Town I", 34.0, 71.5, "Unverified river", "Peshawar", true);
+
+        ForecastSeries series = adapter.dischargeBetween(experimental, FIRST, LAST);
+
+        assertEquals(DataStatus.UNAVAILABLE, series.status());
+        server.verify();
     }
 
     /**

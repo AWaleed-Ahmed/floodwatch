@@ -15,16 +15,15 @@ import com.floodwatch.model.Role;
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.model.User;
 import com.floodwatch.repository.AreaRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.repository.SubscriptionRepository;
 import com.floodwatch.service.BusinessRuleException;
 import com.floodwatch.service.NotFoundException;
-import com.floodwatch.support.InMemoryJsonStorage;
 import com.floodwatch.support.MutableClock;
 import com.floodwatch.support.TestProperties;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -38,8 +37,8 @@ class SubscriptionServiceTest {
 
 
     private static final int LIMIT = 10;
-    private static final User ALI = new User("user-ali", "ali", "hash", "Ali", Role.RESIDENT, null);
-    private static final User BILAL = new User("user-bilal", "bilal", "hash", "Bilal", Role.RESIDENT, null);
+    private static final User ALI = new User("user-ali", "ali", "Ali", Role.RESIDENT, null);
+    private static final User BILAL = new User("user-bilal", "bilal", "Bilal", Role.RESIDENT, null);
 
     private AreaRepository areas;
     private SubscriptionService service;
@@ -51,14 +50,14 @@ class SubscriptionServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryJsonStorage storage = new InMemoryJsonStorage();
-        JsonMapper json = JsonMapper.builder().build();
-        areas = new AreaRepository(storage, json);
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        areas = new AreaRepository(storage);
         for (int i = 1; i <= 12; i++)
         {
             areas.save(new Area("area-" + i, "Area " + i, 34.0, 71.0, "Kabul River"));
         }
-        SubscriptionRepository subscriptions = new SubscriptionRepository(storage, json);
+        areas.save(new Area("pilot-area", "Town I", 34.0, 71.0, "Unverified nearby river", "Peshawar", true));
+        SubscriptionRepository subscriptions = new SubscriptionRepository(storage);
         service = new SubscriptionService(subscriptions, areas, TestProperties.alerts(false, 6, 30, LIMIT), new MutableClock(Instant.parse("2026-11-23T06:00:00Z")));
     }
 
@@ -103,6 +102,19 @@ class SubscriptionServiceTest {
     @Test
     void unknownAreaIsNotFound() {
         assertThatThrownBy(() -> service.subscribe(ALI, "nowhere", null)).isInstanceOf(NotFoundException.class);
+    }
+
+    /**
+     * Experimental tehsil areas cannot receive alerts until their risk levels are calibrated.
+     */
+
+
+    @Test
+    void experimentalAreaCannotBeFollowed() {
+        assertThatThrownBy(() -> service.subscribe(ALI, "pilot-area", null))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Alerts are unavailable for experimental areas.");
+        assertThat(service.mine(ALI)).isEmpty();
     }
 
     /**

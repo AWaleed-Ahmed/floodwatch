@@ -1,6 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router'
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { ApiError, api } from '../api/client'
 import type { HelpNeed, HelpRequestSummary } from '../api/types'
@@ -8,6 +9,7 @@ import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import { forecastDrill } from '../lib/floodDecision'
 
 const needs: HelpNeed[] = ['RESCUE', 'MEDICAL', 'SUPPLIES', 'SHELTER']
 const tileUrl = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -30,6 +32,8 @@ function Pin({ point, choose }: { point: Point | null; choose: (point: Point) =>
 
 export function HelpRequestPage() {
   const { t, i18n } = useTranslation()
+  const [search] = useSearchParams()
+  const forecastPractice = search.get('practice') === 'forecast'
   const { areas, areaId } = useSelectedArea()
   const area = areas.find((item) => item.id === areaId)
   const [latest, setLatest] = useState<HelpRequestSummary | null | undefined>(undefined)
@@ -122,6 +126,7 @@ export function HelpRequestPage() {
         <a className="atlas-incident-secondary" href="tel:1122">{t('menu.call')} <AtlasArrow diagonal /></a>
       </header>
       <Banner tone="warn">{t('helpRequest.demo')}</Banner>
+      {forecastPractice && <Banner tone="info">{t('floodDecision.drillHelp')}</Banner>}
       {notice && <Banner tone={notice.error ? 'error' : 'info'}>{t('helpRequest.' + notice.key)}</Banner>}
       {failed && <Banner tone="error">{t('helpRequest.loadFailed')}{' '}
         <button type="button" className="atlas-alert-link-button" onClick={() => setAttempt((value) => value + 1)}>{t('risk.retry')}</button>
@@ -143,7 +148,8 @@ export function HelpRequestPage() {
           <h2 id="help-form-title">{t('helpRequest.formTitle')}</h2>
           <p>{t('helpRequest.locationHelp')}</p>
           <div className="atlas-risk-actions">
-            <button className="atlas-incident-secondary" type="button" onClick={locate} disabled={busy || locating}>{t(locating ? 'common.loading' : 'helpRequest.gps')}</button>
+            {forecastPractice && <button className="atlas-incident-secondary" type="button" onClick={() => choose([Number(forecastDrill.latitude), Number(forecastDrill.longitude)])} disabled={busy || locating}>{t('floodDecision.usePracticePoint')}</button>}
+            {!forecastPractice && <button className="atlas-incident-secondary" type="button" onClick={locate} disabled={busy || locating}>{t(locating ? 'common.loading' : 'helpRequest.gps')}</button>}
             <button className="atlas-incident-secondary" type="button" aria-expanded={mapOpen} aria-controls="help-map" onClick={() => setMapOpen(!mapOpen)} disabled={busy || locating}>
               {t(mapOpen ? 'helpRequest.closeMap' : 'helpRequest.map')}
             </button>
@@ -168,7 +174,7 @@ export function HelpRequestPage() {
                 </select><SelectChevron />
               </span></label>
               <label>{t('helpRequest.note')}<textarea name="note" maxLength={500} rows={3} /></label>
-              <label>{t('helpRequest.phone')}<input name="phone" type="tel" maxLength={20} dir="ltr" /></label>
+              {!forecastPractice && <label>{t('helpRequest.phone')}<input name="phone" type="tel" maxLength={20} dir="ltr" /></label>}
               <button className="atlas-primary" type="submit" disabled={!point || busy || failed}>
                 <span>{t(busy ? 'common.loading' : 'helpRequest.send')}</span><span className="atlas-primary-icon"><AtlasArrow /></span>
               </button>

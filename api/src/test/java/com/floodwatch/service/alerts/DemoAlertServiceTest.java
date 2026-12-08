@@ -15,16 +15,15 @@ import com.floodwatch.model.Area;
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.repository.AlertRepository;
 import com.floodwatch.repository.AreaRepository;
+import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.service.NotFoundException;
 import com.floodwatch.service.TooManyRequestsException;
-import com.floodwatch.support.InMemoryJsonStorage;
 import com.floodwatch.support.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -50,12 +49,11 @@ class DemoAlertServiceTest {
 
     @BeforeEach
     void setUp() {
-        InMemoryJsonStorage storage = new InMemoryJsonStorage();
-        JsonMapper json = JsonMapper.builder().build();
-        AreaRepository areas = new AreaRepository(storage, json);
+        InMemoryTableStorage storage = new InMemoryTableStorage();
+        AreaRepository areas = new AreaRepository(storage);
         areas.save(new Area("mingora", "Mingora (Swat)", 34.7717, 72.3602, "Swat River"));
         areas.save(new Area("charsadda", "Charsadda", 34.1482, 71.7406, "Swat River"));
-        alerts = new AlertRepository(storage, json);
+        alerts = new AlertRepository(storage);
         clock = new MutableClock(Instant.parse("2026-11-23T06:00:00Z"));
         AlertService service = new AlertService(List.of(new SubscriberInboxListener(alerts)));
         demo = new DemoAlertService(areas, alerts, service, clock);

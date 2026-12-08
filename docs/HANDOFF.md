@@ -8,9 +8,9 @@ FloodWatch is the Software Construction PBL project (MCS, NUST) of Abdullah Wale
 
 | Area | State |
 |---|---|
-| Backend (`api/`) | **All 7 PBL features built**, plus login, roles, admin, support and storage hardening. 231 tests pass and the style check reports 0 violations. |
-| Frontend (`web/`) | React 19, Vite and Tailwind CSS 4, with the new monochrome theme (white-to-graphite gradient, Clash Display and Manrope, teal accent). Landing page (WebGL contour terrain, morphing Menu pill with EN/Urdu switch), Dashboard, Shelter map and Safety Info are built. Risk, Alerts, Incidents, Relief and Login are placeholders. There is no Support button or admin screens yet. The old `web/` app was retired once its pages moved here. |
-| Storage | Supabase Storage bucket `floodwatch-data` (private) when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set; otherwise the local `data/` folder. |
+| Backend (`api/`) | PBL features, Java HMAC JWT verification (`JavaTokenService` / `AccessTokenVerifier`), role enforcement, admin account provisioning, support and Supabase PostgreSQL storage. |
+| Frontend (`web/`) | React 19, Vite and Tailwind CSS 4. Email/username and password sign-in and Resident sign-up via Java `/api/auth/*`; Admin can create Responder and Coordinator accounts. The current UI includes dashboard, shelter, risk, alerts, incidents, relief and admin pages. |
+| Storage | Supabase PostgreSQL (`public.*` tables via PostgREST `/rest/v1`) when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set; otherwise `InMemoryTableStorage`. |
 | CI | GitHub Actions on every PR and on `main`: Java style check, `./mvnw test`, frontend type check and build. |
 | Deployment | Not done yet (see section 6). |
 
@@ -26,11 +26,11 @@ python3 scripts/check-style.py          # must print "0 violations"
 - Settings come from the root `.env`. It is ignored by git; copy `.env.example` to make one. The backend reads it through `spring.config.import`, and Vite only exposes variables that start with `VITE_`.
 - The backend runs on **port 8090**, because 8080 was already taken on the development machine.
 - Demo accounts are listed in `README.md` under "Demo accounts": `resident1`, `resident2`, `responder1`, `coordinator1` and `admin1`.
-- To run without touching Supabase: `SUPABASE_URL= LOCAL_DATA_DIR=<copy of data/> ./mvnw spring-boot:run`.
+- To run without touching Supabase: `SUPABASE_URL= ./mvnw spring-boot:run` (uses `InMemoryTableStorage`).
 
 ## 3. Architecture
 
-A hybrid of three styles: **client–server** (browser to API), **MVC** (React views, Spring controllers, Java models plus JSON files) and **layered** inside the backend. Each layer only calls the one below it: `controller → service → integration / repository`.
+A hybrid of three styles: **client–server** (browser to API), **MVC** (React views, Spring controllers, Java models plus Supabase PostgreSQL tables) and **layered** inside the backend. Each layer only calls the one below it: `controller → service → integration / repository`.
 
 | Package (`api/src/main/java/com/floodwatch/`) | Contents |
 |---|---|
@@ -38,8 +38,8 @@ A hybrid of three styles: **client–server** (browser to API), **MVC** (React v
 | `controller` | REST endpoints, request/response records, and `ApiExceptionHandler` with the single `ApiError` format |
 | `service` | Business logic, grouped as `alerts/`, `incidents/`, `relief/`, `risk/` and `admin/`. Also `AuthService`, `FloodDataFacade`, `ShelterService`, `SupportService`, and the `ApiException` hierarchy (400/401/403/404/409/413/422/429/503) |
 | `integration` | Open-Meteo adapters, caching proxies, `SampleDataProvider` and `JsonValidator` |
-| `repository` | `JsonFileRepository<T>` plus one repository per entity; `LocalFileStorage` / `SupabaseStorageClient`; `StartupDataCheck` |
-| `security` | `@RequiresRole`, `AuthInterceptor`, `BearerToken`, `CurrentUser` |
+| `repository` | `SupabaseRepository<T>` plus one repository per entity; `TableStorage`, `SupabaseTableStorage`, `InMemoryTableStorage`; `StartupDataCheck` |
+| `security` | `@RequiresRole`, `AuthInterceptor`, `BearerToken`, `CurrentUser`, `AccessTokenVerifier`, `JavaTokenService` |
 | `model` | Records and enums (`Area`, `ForecastSeries`, `RiskAssessment`, `Alert`, `Incident`, `Supply`, ...) |
 
 **Design patterns in the code** (these match the Phase 2 report):
@@ -52,19 +52,18 @@ A hybrid of three styles: **client–server** (browser to API), **MVC** (React v
 | Chain of Responsibility | `RiskRule`, `HighDischargeRule`, `HeavyRainRule`, `BaselineDefaultRule` |
 | Observer | `AlertService` with `AlertListener`; `IncidentService` with `IncidentListener` (`ReliefReleaseListener`) |
 | Builder | `Incident.Builder` |
-| Singleton | `SupabaseStorageClient` and every Spring bean |
-| Repository | `Repository<T, ID>`, `JsonFileRepository<T>` |
+| Singleton | `TableStorage` (`SupabaseTableStorage` / `InMemoryTableStorage`) and every Spring bean |
+| Repository | `Repository<T, ID>`, `SupabaseRepository<T>` |
 | State machine | `IncidentStatus.canMoveTo` |
 
 ## 4. API (37 endpoints)
 
-All JSON. Errors are always `{error, status, path, timestamp, details}`. Protected endpoints need `Authorization: Bearer <token>` from `POST /api/auth/login`.
+All JSON. Errors are always `{error, status, path, timestamp, details}`. Protected endpoints need `Authorization: Bearer <Supabase access token>`.
 
 | Method | Path | Who |
 |---|---|---|
 | GET | `/api/health`, `/api/areas`, `/api/dashboard?areaId=`, `/api/shelters?areaId=`, `/api/support` | public |
 | GET | `/api/risk?areaId=&date=`, `/api/risk/week?areaId=` | public |
-| POST | `/api/auth/login`, `/api/auth/logout` | public |
 | GET | `/api/auth/me` | any logged-in user |
 | POST, GET, DELETE | `/api/subscriptions`, `/api/subscriptions/mine`, `/api/subscriptions/{id}` | RESIDENT, ADMIN |
 | GET | `/api/alerts/mine?since=` | RESIDENT, ADMIN |
@@ -75,6 +74,7 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 | DELETE | `/api/supplies/{id}` | ADMIN |
 | GET, PUT | `/api/admin/alert-rules`, `/api/admin/alert-rules/{areaId}` | ADMIN |
 | POST | `/api/admin/alerts/demo` | ADMIN |
+| POST | `/api/admin/users` | ADMIN (creates RESPONDER or COORDINATOR only) |
 | POST, PUT, DELETE | `/api/admin/areas`, `/api/admin/areas/{id}`, `/api/admin/shelters`, `/api/admin/shelters/{id}` | ADMIN |
 
 ## 5. What has been done (PR history)
@@ -83,9 +83,9 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 |---|---|
 | #1 | Team Java style applied everywhere, `scripts/check-style.py`, CI workflow |
 | #2 | Shared error format, validation, 64 KB request limit, injectable `Clock`, a test profile that never touches Supabase |
-| #3 | Login and roles: seeded BCrypt accounts, tokens (8 h), `@RequiresRole`, a 429 after 5 failed logins, the same 401 for an unknown user or a wrong password |
+| #3 | Supabase Auth email/password sign-in and Resident sign-up, server-verified JWT roles, Admin-created Responder and Coordinator accounts, and `@RequiresRole` |
 | #5 | `docs/CONTEXT_AND_PLAN.md`, the theming context for the designer |
-| #6 | Risk levels: monsoon baseline (median of the last 5 complete Jul–Sep seasons, cached for 30 days), the rule chain, PKT day boundaries, and "never guess on sample or unavailable data" (replaced #4) |
+| #6 | Risk levels: monsoon baseline (median of positive flow from the last 5 complete Jul–Sep seasons, cached for 30 days), the rule chain, PKT day boundaries, and "never guess on sample or unavailable data" (replaced #4) |
 | #7 | Alerts: subscriptions, a 15-minute scheduler with a 6 h cooldown and immediate escalation, DEMO alerts (1 per area per minute), 30-day retention, Observer listeners |
 | #8 | Incidents: Builder, teams, the Open → Assigned → Resolved state machine, admin-only false-alarm resolve, optimistic locking (409), append-only history, the listener hook |
 | #9 | Relief: supplies, allocations (reserve, deliver, release on resolve), atomic stock checks, undo of a half-finished write, a repair job for stuck reservations, phone privacy |
@@ -94,19 +94,9 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 
 Live checks were run against the real Open-Meteo APIs before each merge. (The areas moved from the Swat–Kabul corridor to the Islamabad sectors on 1 December 2026; see migration `0002_islamabad_sectors`.)
 
-## 6. What is left
+## 6. Remaining work
 
-**Frontend (needs the designer's theme first):**
-1. API client: login and token storage, the Bearer header, POST/PATCH/PUT/DELETE helpers, and handling 401 (log in again) and 403 (wrong role).
-2. Pages:
-   - Risk: the badge, the reason, the 7-day strip and the FFD link.
-   - Alerts: subscribe, the inbox, and browser notifications by polling `/api/alerts/mine` every 60 s.
-   - Incidents board.
-   - Relief.
-   - Login.
-   - Admin screens: shelters, areas, alert rules and the demo alert.
-   - The Support button, which reads `/api/support`.
-3. Apply the theme to every page: light and dark mode, the Urdu right-to-left layout and font.
+The core screens and Supabase-backed authentication are implemented. Remaining project work is deployment setup, keeping the Supabase Auth redirect allowlist and resident email delivery configured for each site, and preparing the Phase 3 report and screenshots.
 
 **Testing extras:**
 - JaCoCo coverage report.
@@ -115,14 +105,14 @@ Live checks were run against the real Open-Meteo APIs before each merge. (The ar
 
 **Deployment:**
 1. Hosting: a Dockerfile for the backend on Render (or Railway), the frontend on Vercel, and CORS set to the Vercel domain.
-2. Upload every `data/*.json` seed file to the Supabase bucket. Only `areas.json` and `shelters.json` are there today, so **login will not work against Supabase until `users.json` is uploaded**.
-3. Rotate the Supabase secret key before deploying, then set the environment variables on the host.
+2. Set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` (server-only; never expose the service key to the browser), plus optional `AUTH_SECRET` for signing Java JWTs (falls back to `SUPABASE_SERVICE_KEY` when blank).
+3. Ensure `supabase/schema.sql` and `supabase/seed.sql` have been applied to your Supabase PostgreSQL project.
 
 **Phase 3 report (due 3 Dec):** screenshots of every feature, a user manual (install, set up, run in the IDE and outside it), and the test results.
 
 ## 7. Known limitations (by design for a prototype)
 
-- Tokens live in memory, so a backend restart logs everyone out. There is a single backend instance.
+- Supabase manages login sessions and refreshes tokens in the browser. A single backend instance is used.
 - Notifications only arrive while the site is open (polling plus the browser Notifications API). There is no Web Push.
 - Free hosting tiers sleep when idle, so the first request after a pause is slow.
 - Risk levels are educational comparisons with the monsoon baseline, not official warnings.
@@ -199,3 +189,9 @@ Branch `optimization`, pushed to `origin` and **not merged into `main` yet**: op
 - **First visit is still large:** about 125 KB of gzipped JavaScript, mostly React, which is about 50 s at 20 kbps. The loading screen covers that wait. Swapping React for Preact was considered but not tried.
 - **Old folder:** the old `frontend/` folder (build output and `node_modules` only) was deleted. `frontend/` and `.claude/` are in `.gitignore`.
 - **Not re-checked in this pass:** the Risk, Alerts, Incidents, Relief, Admin, Help Request and Login pages were built in later PRs. This branch only recoloured them, so the frontend row in section 1 and the frontend list in section 6 are out of date.
+
+## 10. City and area selectors
+
+The area seed contains 512 named areas: 42 Islamabad sectors, 11 earlier city pilot centers, 176 Union Councils across Charsadda, Nowshera and Peshawar, and 283 named Union Councils across Dera Ismail Khan, Jhang, Muzaffargarh, Sukkur, Dadu and Hyderabad. The 44 boundary records without usable names are omitted. Experimental areas use automatic rainfall and modeled river-flow assessments where the GloFAS feed returns data; historical modeled-flow baselines are calculated when history is available. These estimates are preliminary and not locally calibrated, so automated alerts remain disabled for experimental areas. Coverage, river-name sources, dataset attribution and limitations are in [`CITY_AREA_SELECTOR.md`](CITY_AREA_SELECTOR.md).
+
+No separate pilot page or historical map is included.

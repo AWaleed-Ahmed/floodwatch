@@ -208,22 +208,24 @@ export function ShelterMapPage() {
   const located = location.status === 'ready' ? location.point : null
   const homeArea = located ? nearest(located, areas) : undefined
   const area = areas.find((item) => item.id === areaId)
+  const city = area?.city?.trim() || 'Islamabad'
+  const cityLabel = area?.city?.trim() || t('atlas.defaultCity')
   /** Distances are from the user while they look at their own sector, otherwise from the chosen sector's centre. */
   const from = located && area && homeArea?.id === area.id ? located : null
   const origin = from ?? (area ? { lat: area.latitude, lon: area.longitude } : null)
-  const key = origin ? pointKey(origin) + '#' + attempt : null
+  const key = origin ? city + '#' + pointKey(origin) + '#' + attempt : null
 
   useEffect(() => {
     if (!origin || !key) return
     let current = true
-    api.shelters(undefined, origin)
+    api.shelters(undefined, origin, city)
       .then((shelters) => current && setLoaded({ key, shelters }))
       .catch(() => current && setLoaded({ key, failed: true }))
     return () => {
       current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
+  }, [key, city])
 
   const fresh = loaded && loaded.key === key ? loaded : null
   const all = useMemo(() => (fresh && 'shelters' in fresh ? fresh.shelters : []), [fresh])
@@ -290,7 +292,7 @@ export function ShelterMapPage() {
             <div className="atlas-shelter-filters">
               <div className="atlas-segmented" role="group" aria-label={t('shelters.view')}>
                 <button type="button" aria-pressed={mode === 'nearest'} onClick={() => switchMode('nearest')}><ShelterIcon name="map" />{t('shelters.nearest')}</button>
-                <button type="button" aria-pressed={mode === 'all'} onClick={() => switchMode('all')}>{t('shelters.allIslamabad', { count: all.length })}</button>
+                <button type="button" aria-pressed={mode === 'all'} onClick={() => switchMode('all')}>{t('shelters.allCity', { city: cityLabel, count: all.length })}</button>
               </div>
               <label className="atlas-check">
                 <input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)} />
@@ -308,7 +310,7 @@ export function ShelterMapPage() {
             <section aria-labelledby="shelter-map-title" className="atlas-shelter-map-section atlas-shelter-panel">
               <div className="atlas-shelter-panel-heading">
                 <ShelterIcon name="map" />
-                <h2 id="shelter-map-title" ref={mapHeading} tabIndex={-1}>{t(mode === 'nearest' ? 'shelters.mapNearest' : 'shelters.mapAll')}</h2>
+                <h2 id="shelter-map-title" ref={mapHeading} tabIndex={-1}>{t(mode === 'nearest' ? 'shelters.mapNearest' : 'shelters.mapAll', { city: cityLabel })}</h2>
                 {focused && <button type="button" className="atlas-alert-link-button" onClick={() => setFocusedId(null)}>{t('shelters.showAllOnMap')}</button>}
               </div>
               <MapContainer center={[area.latitude, area.longitude]} zoom={14} className="atlas-shelter-map" scrollWheelZoom={false}>
@@ -338,20 +340,20 @@ export function ShelterMapPage() {
               </div>
               {mode === 'nearest' ? (
                 <>
-                  {!nearestShelters.length && <p className="atlas-shelter-empty">{t(search ? 'shelters.noResults' : openOnly ? 'shelters.noneOpen' : 'shelters.empty')}</p>}
+                  {!nearestShelters.length && <p className="atlas-shelter-empty">{all.length === 0 ? t('shelters.empty', { city: cityLabel }) : t(search ? 'shelters.noResults' : openOnly ? 'shelters.noneOpen' : 'shelters.empty', { city: cityLabel })}</p>}
                   <ol className="atlas-shelter-list">
                     {nearestShelters.map((shelter, index) => (
                       <li key={shelter.id}><ShelterCard shelter={shelter} number={index + 1} from={from} origin={origin} areas={areas} onShow={() => showOnMap(shelter)} /></li>
                     ))}
                   </ol>
                   {matches.length > NEAREST_COUNT && (
-                    <button type="button" className="atlas-alert-link-button atlas-shelter-see-all" onClick={() => switchMode('all')}>{t('shelters.seeAll', { count: matches.length })}</button>
+                    <button type="button" className="atlas-alert-link-button atlas-shelter-see-all" onClick={() => switchMode('all')}>{t('shelters.seeAll', { city: cityLabel, count: matches.length })}</button>
                   )}
                 </>
               ) : (
                 <>
                   <p className="atlas-shelter-note" role="status">{t('shelters.showing', { count: matches.length })}</p>
-                  {!matches.length && <p className="atlas-shelter-empty">{t('shelters.noResults')}</p>}
+                  {!matches.length && <p className="atlas-shelter-empty">{all.length === 0 ? t('shelters.empty', { city: cityLabel }) : t('shelters.noResults')}</p>}
                   {groups.map(([sectorId, items]) => {
                     const sector = areas.find((item) => item.id === sectorId)
                     return (

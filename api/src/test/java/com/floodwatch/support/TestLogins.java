@@ -1,23 +1,18 @@
 /*
  * File:    TestLogins.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Logs in through the real login endpoint so Spring tests can call protected endpoints.
+ * Purpose: Creates deterministic test tokens so Spring tests can call protected endpoints offline.
  */
 
 
 package com.floodwatch.support;
 
-import com.jayway.jsonpath.JsonPath;
-import org.springframework.http.MediaType;
+import java.util.Locale;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 
 /**
- * Helper that returns a login token for a seeded demo account.
+ * Helper that returns a test-only token for a seeded demo account.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -35,13 +30,13 @@ public final class TestLogins {
     }
 
     /**
-     * Logs in and returns the token.
+     * Creates a test token for a seeded account.
      *
-     * @param mvc      the MockMvc used to send the request
+     * @param mvc      unused compatibility parameter retained for existing test callers
      * @param username the demo account name
      * @param password the demo account password
-     * @return the login token
-     * @throws Exception when the login request fails
+     * @return the test-only token
+     * @throws IllegalArgumentException when the account or password is not a seeded test identity
      */
 
 
@@ -49,11 +44,13 @@ public final class TestLogins {
     (
         MockMvc mvc,
         String username, String password
-    ) throws Exception {
-        String body = "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
-        MvcResult result = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isOk())
-                .andReturn();
-        return JsonPath.read(result.getResponse().getContentAsString(), "$.token");
+    ) {
+        String normalized = username.trim().toLowerCase(Locale.ROOT);
+        if (!normalized.matches("(?:resident[12]|responder1|coordinator1|admin1)")
+                || !password.equals(normalized + "-demo"))
+        {
+            throw new IllegalArgumentException("Unknown test account or password.");
+        }
+        return "test." + normalized;
     }
 }

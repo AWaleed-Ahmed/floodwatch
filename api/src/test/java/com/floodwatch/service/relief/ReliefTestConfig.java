@@ -1,15 +1,17 @@
 /*
  * File:    ReliefTestConfig.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Test wiring for relief: in-memory storage seeded from test-data and a fixed clock.
+ * Purpose: Test wiring for relief: in-memory table storage seeded from test-data and a fixed clock.
  */
 
 
 package com.floodwatch.service.relief;
 
+import com.floodwatch.model.Supply;
+import com.floodwatch.model.Team;
+import com.floodwatch.model.Volunteer;
 import com.floodwatch.support.MutableClock;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -17,6 +19,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.json.JsonMapper;
 
 
 /**
@@ -32,23 +35,31 @@ public class ReliefTestConfig {
 
 
     private static final String SEED_FOLDER = "test-data/";
-    private static final String[] SEED_FILES = {"users.json", "teams.json", "supplies.json", "volunteers.json"};
     private static final Instant START = Instant.parse("2026-09-01T06:00:00Z");
 
     /**
-     * Creates in-memory storage holding a copy of the seed files, which tests can make fail on chosen writes.
+     * Creates in-memory table storage holding a copy of the seed fixtures, which tests can make fail on chosen writes.
      *
-     * @return storage that keeps every file in memory
+     * @return storage that keeps every table in memory
      */
 
 
     @Bean
     @Primary
-    public FailingJsonStorage reliefInMemoryStorage() {
-        FailingJsonStorage storage = new FailingJsonStorage();
-        for (String file : SEED_FILES)
+    public FailingTableStorage reliefInMemoryStorage() {
+        FailingTableStorage storage = new FailingTableStorage();
+        JsonMapper json = JsonMapper.builder().build();
+        for (Team team : readArray(json, "teams.json", Team[].class))
         {
-            storage.write(file, seed(file));
+            storage.upsert("teams", "id", team);
+        }
+        for (Supply supply : readArray(json, "supplies.json", Supply[].class))
+        {
+            storage.upsert("supplies", "id", supply);
+        }
+        for (Volunteer volunteer : readArray(json, "volunteers.json", Volunteer[].class))
+        {
+            storage.upsert("volunteers", "id", volunteer);
         }
         return storage;
     }
@@ -69,19 +80,25 @@ public class ReliefTestConfig {
     /**
      * Reads one seed file from the test classpath.
      *
+     * @param json JSON mapper
      * @param file the file name, such as supplies.json
-     * @return the file text
+     * @param type target array type
+     * @param <T>  element type
+     * @return parsed fixture elements
      * @throws UncheckedIOException when the seed file cannot be read
      */
 
 
-    private static String seed
+    private static <T> T[] readArray
     (
-        String file
+        JsonMapper json,
+        String file,
+        Class<T[]> type
     ) {
-        try (InputStream in = new ClassPathResource(SEED_FOLDER + file).getInputStream())
+        try
         {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String text = new ClassPathResource(SEED_FOLDER + file).getContentAsString(StandardCharsets.UTF_8);
+            return json.readValue(text, type);
         }
         catch (IOException e)
         {

@@ -1,42 +1,40 @@
 /*
  * File:    IncidentRepository.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Stores incidents in incidents.json.
+ * Purpose: Stores incidents in the incidents table.
  */
 
 
 package com.floodwatch.repository;
 
 import com.floodwatch.model.Incident;
-import tools.jackson.databind.json.JsonMapper;
 
 
 /**
- * Stores Incident records in incidents.json.
+ * Stores Incident records in the incidents table.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
 
 @org.springframework.stereotype.Repository
-public class IncidentRepository extends JsonFileRepository<Incident> {
+public class IncidentRepository extends SupabaseRepository<Incident> {
 
 
-    private static final String FILE_NAME = "incidents.json";
+    private static final String TABLE_NAME = "incidents";
+    private static final String ID_COLUMN = "id";
 
     /**
      * Creates the repository.
      *
-     * @param storage where the JSON file lives
-     * @param json    JSON parser and writer
+     * @param storage table persistence backend
      */
 
 
     public IncidentRepository
     (
-        JsonStorage storage,
-        JsonMapper json
+        TableStorage storage
     ) {
-        super(storage, json, FILE_NAME, Incident.class, Incident::id);
+        super(storage, TABLE_NAME, ID_COLUMN, Incident.class);
     }
 }

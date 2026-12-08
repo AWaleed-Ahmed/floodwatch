@@ -3,6 +3,7 @@ import { createServer, request } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
+import { classApiEnvironment, verifyClassDatabase } from './storage-env.mjs';
 
 const root = resolve(process.env.DEMO_WEB_ROOT || './public');
 const port = Number(process.env.PORT || 10000);
@@ -80,8 +81,14 @@ const server = createServer(async (req,res)=>{
   } catch { if (!res.headersSent) return send(res,400,'Invalid request'); res.end(); }
 });
 if (process.argv[2]) {
+  let backendEnv;
+  try {
+    backendEnv = classApiEnvironment(process.env);
+    await verifyClassDatabase(backendEnv);
+  }
+  catch (error) { console.error(error.message); process.exit(1); }
   const child = spawn('java',['-Xmx240m','-XX:MaxMetaspaceSize=140m','-jar',process.argv[2],'--server.address=127.0.0.1','--server.port='+apiPort],{
-    stdio:'inherit', env:{...process.env,SUPABASE_URL:'',SUPABASE_SERVICE_KEY:'',SUPABASE_PUBLISHABLE_KEY:''}
+    stdio:'inherit', env:backendEnv
   });
   child.on('error',()=>process.exit(1));
   child.on('exit',(code)=>process.exit(code || 0));

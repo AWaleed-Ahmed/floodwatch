@@ -7,7 +7,7 @@ Design: see the Phase 2 report. Java (Spring Boot) backend + React/TypeScript fr
 floodwatch/
 ├── .env            shared settings (API URLs, ports, Supabase keys) – never commit
 ├── .env.example    same file without secrets – safe to commit
-├── data/           JSON storage used until Supabase is configured
+├── supabase/       PostgreSQL schema.sql and seed.sql for Supabase
 ├── api/            Spring Boot 4.2, Java 17  (controller → service → integration / repository)
 └── web/            React 19 + TypeScript + Vite + Tailwind CSS 4
 ```
@@ -18,7 +18,8 @@ floodwatch/
 - [`CODING_RULE.md`](CODING_RULE.md) – Java style, engineering and testing rules
 - [`AGENT.md`](AGENT.md) – rules for AI agents and automation (no agent credit, no agent branch prefixes)
 - [`docs/CONTEXT_AND_PLAN.md`](docs/CONTEXT_AND_PLAN.md) – product context and theming plan for the UI
-- [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md) – how to change the Supabase data with `scripts/migrate.py`
+- [`docs/CITY_AREA_SELECTOR.md`](docs/CITY_AREA_SELECTOR.md) – city/area selector coverage, attribution and limitations
+- [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md) – how the Supabase PostgreSQL schema and seed files are managed
 
 ## Run it (two terminals)
 
@@ -50,26 +51,26 @@ Every Java file follows the team rules, enforced by `scripts/check-style.py` and
 | 1. Dashboard (live Open-Meteo rain + GloFAS discharge, cache, sample fallback) | Working | Rehan / Faheem |
 | 4. Shelter map (Leaflet + OSM, 93 Islamabad model schools, nearest first, Google/Apple Maps directions) | Working | Faheem |
 | 7. Urdu / English safety info (RTL) | Working – Urdu needs a fluent review | Faheem |
-| 2. Risk levels (RiskRule chain) | To build | Abdullah |
-| 3. Alerts + browser notifications | To build | Abdullah / Faheem |
-| 5. Incidents (state machine, Builder) – `IncidentStatus` done | To build | Ehtisham |
-| 6. Relief & volunteers | To build | Ehtisham |
-| Login with seeded demo accounts | To build | Ehtisham |
+| 2. Risk levels (RiskRule chain) | Working | Abdullah |
+| 3. Alerts + browser notifications | Working | Abdullah / Faheem |
+| 5. Incidents (state machine, Builder) – `IncidentStatus` done | Working | Ehtisham |
+| 6. Relief & volunteers | Working | Ehtisham |
+| Java JWT auth login, Resident sign-up and role-aware demo accounts | Working | Ehtisham |
 
 ## Storage
-With `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` empty in `.env`, the backend reads and writes `data/*.json`.
-Fill both in (and create the private bucket `floodwatch-data`, then upload the files from `data/`) to switch to Supabase.
+The backend persists all 12 tables in Supabase PostgreSQL via PostgREST (`/rest/v1`) when `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set (run `supabase/schema.sql` and `supabase/seed.sql` once). When those settings are blank, it falls back to `InMemoryTableStorage`.
 
 ## Demo accounts
-Log in with `POST /api/auth/login`. Usernames are not case-sensitive. Passwords are case-sensitive.
+Sign in with email or username and password through the Java backend (`POST /api/auth/login` and `POST /api/auth/register`), backed by `public.users`. New public sign-ups always receive the `RESIDENT` role; administrators can create `RESPONDER` and `COORDINATOR` accounts from the Admin page.
 
-| Username | Password | Role |
+| Email | Password | Role |
 |---|---|---|
-| resident1 | resident1-demo | RESIDENT |
-| responder1 | responder1-demo | RESPONDER (team-01) |
-| coordinator1 | coordinator1-demo | COORDINATOR |
-| admin1 | admin1-demo | ADMIN |
-| resident2 | resident2-demo | RESIDENT |
+| resident1@example.com | resident1-demo | RESIDENT |
+| responder1@example.com | responder1-demo | RESPONDER (team-01) |
+| coordinator1@example.com | coordinator1-demo | COORDINATOR |
+| admin1@example.com | admin1-demo | ADMIN |
+
+The `example.com` addresses are confirmed demo identities and cannot receive email. The Java API verifies and signs HMAC JWTs using `AUTH_SECRET` (falling back to `SUPABASE_SERVICE_KEY` when blank) and uses `SUPABASE_SERVICE_KEY` only on the server. Public sign-ups are Residents; an Admin creates Responder and Coordinator accounts from **Admin → Users**.
 
 ## Notes
 - Port 8090 is used because 8080 is often taken; change `SERVER_PORT` and `VITE_API_BASE_URL` in `.env` together.
