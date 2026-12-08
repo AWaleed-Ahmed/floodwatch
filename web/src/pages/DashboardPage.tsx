@@ -93,7 +93,7 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
   data: Dashboard | null
 }) {
   const { t } = useTranslation()
-  const weather = currentHourWeather(data?.rain ?? null)
+  const weather = currentHourWeather(data?.rain.status === 'LIVE' ? data.rain : null)
   const levelLabel = t('risk.level.' + level)
 
   return (
@@ -141,14 +141,15 @@ function HeroBanner({ area, homeArea, fromYou, onBack, level, data }: {
   )
 }
 
-function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status, onToday }: {
+function ConditionsCard({ days, area, selected, date, chance, fetchedAt, rainStatus, statuses, onToday }: {
   days: RiskAssessment[]
   area: Area
   selected: RiskAssessment | undefined
   date: string
   chance: number | null
   fetchedAt: string | null
-  status: DataStatus | null
+  rainStatus: DataStatus | null
+  statuses: DataStatus[]
   onToday: () => void
 }) {
   const { t } = useTranslation()
@@ -159,12 +160,18 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
   const params = {
     day: isToday ? (summary.peakDay ? formats.weekday(summary.peakDay.date) : '') : formats.weekday(date),
     sector: areaLabel(area, t),
+    peakLevel: t('risk.level.' + (summary.peakDay?.level ?? 'unknown')),
   }
   const level: RiskLevel | 'unknown' = (isToday ? summary.today : selected?.level) ?? 'unknown'
-  const textKey = isToday ? 'home.summary.' + summary.key : 'home.day.' + level
+  const rainOnly = level === 'unknown' && selected?.rainMm != null
+  const textKey = isToday && level === 'unknown' && summary.peakDay
+    ? 'home.unknownWithPeak'
+    : rainOnly ? 'home.rainOnly'
+    : isToday ? 'home.summary.' + summary.key : 'home.day.' + level
   const number = new Intl.NumberFormat(formats.locale, { maximumFractionDigits: 1 })
   const stream = streamWord(selected?.ratio)
-  const asOf = fetchedAt ? t(status === 'CACHED' ? 'home.asOfSaved' : 'home.asOf', { time: formats.time(fetchedAt) }) : null
+  const asOf = fetchedAt && (rainStatus === 'LIVE' || rainStatus === 'CACHED')
+    ? t(rainStatus === 'CACHED' ? 'home.asOfSaved' : 'home.asOf', { time: formats.time(fetchedAt) }) : null
 
   return (
     <section className="fw-outlook-card" id="home-now" aria-labelledby="home-now-title" aria-live="polite" data-level={level === 'unknown' ? undefined : level}>
@@ -202,9 +209,8 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
             )}
           </div>
 
-          {(status === 'SAMPLE' || status === 'UNAVAILABLE') && (
-            <p className="fw-outlook-sample-warn">{t('home.fresh.sample')}</p>
-          )}
+          {statuses.includes('SAMPLE') && <p className="fw-outlook-sample-warn">{t('home.fresh.sample')}</p>}
+          {statuses.includes('UNAVAILABLE') && <p className="fw-outlook-sample-warn">{t('home.fresh.unavailable')}</p>}
         </div>
       </div>
 
@@ -223,7 +229,7 @@ function ConditionsCard({ days, area, selected, date, chance, fetchedAt, status,
           <div>
             <dt>
               <DashIcon name="droplet" size={18} />
-              <span>{t('home.reading.chance')}</span>
+              <span>{t(rainStatus === 'SAMPLE' ? 'home.reading.sampleChance' : 'home.reading.chance')}</span>
             </dt>
             <dd>{number.format(chance)}<small>%</small></dd>
           </div>
@@ -452,7 +458,7 @@ function Outlook({ area, homeArea, fromYou, onBack }: {
       setHeaderWeather(null)
       return
     }
-    setHeaderWeather({ areaId: area.id, summary: currentHourWeather(data.rain) })
+    setHeaderWeather({ areaId: area.id, summary: currentHourWeather(data.rain.status === 'LIVE' ? data.rain : null) })
   }, [area.id, data])
 
   if (week.state === 'loading') {
@@ -474,14 +480,17 @@ function Outlook({ area, homeArea, fromYou, onBack }: {
     )
   }
 
-  const days = week.data
+  const riverVerified = areaHasVerifiedRiverFlow(area)
+  // The API can assign a rain-only level. Do not present it as a river risk verdict.
+  const days = week.data.map((day) => riverVerified && day.ratio != null ? day : { ...day, level: null })
   const today = pktDayKey(new Date())
   const date = picked && days.some((day) => day.date === picked) ? picked : today
   const now = days.find((day) => day.date === date)
-  const status = worstStatus([
+  const statuses = [
     ...days.map((day) => day.dataStatus),
-    ...(data ? [data.rain.status, ...(areaHasVerifiedRiverFlow(area) ? [data.discharge.status] : [])] : []),
-  ])
+    ...(data ? [data.rain.status, ...(riverVerified ? [data.discharge.status] : [])] : []),
+  ]
+  const status = worstStatus(statuses)
   const chances = (data?.rain.points ?? [])
     .filter((point) => pktDayKey(point.time) === date)
     .map((point) => point.probability)
@@ -509,7 +518,8 @@ function Outlook({ area, homeArea, fromYou, onBack }: {
         date={date}
         chance={peakChance}
         fetchedAt={data?.rain.fetchedAt ?? null}
-        status={status}
+        rainStatus={data?.rain.status ?? null}
+        statuses={statuses}
         onToday={() => setPicked(null)}
       />
 
@@ -540,12 +550,18 @@ export function DashboardPage() {
   const location = useUserLocation()
   const [search, setSearch] = useSearchParams()
   const searchArea = search.get('area')
+  const linkedArea = areas.find((item) => item.id === searchArea)
+  // Consume the deep link once. Subsequent location-picker changes must win.
   useEffect(() => {
-    if (searchArea && areas.some((item) => item.id === searchArea) && areaId !== searchArea) {
-      setAreaId(searchArea)
-    }
-  }, [searchArea, areas, areaId, setAreaId])
-  const area = areas.find((item) => item.id === searchArea) ?? areas.find((item) => item.id === areaId)
+    if (!linkedArea) return
+    if (areaId !== linkedArea.id) setAreaId(linkedArea.id)
+    setSearch((previous) => {
+      const next = new URLSearchParams(previous)
+      next.delete('area')
+      return next
+    }, { replace: true })
+  }, [linkedArea, areaId, setAreaId, setSearch])
+  const area = linkedArea ?? areas.find((item) => item.id === areaId)
   const located = location.status === 'ready' ? location.point : null
   const homeArea = located ? nearest(located, areas) : undefined
   const fromYou = located && area && homeArea?.id === area.id ? located : null

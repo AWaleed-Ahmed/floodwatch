@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { Area, Dashboard, RiskAssessment } from '../api/types'
 import { setHeaderWeather } from '../hooks/useHeaderWeather'
-import { resetSelectedArea } from '../hooks/useSelectedArea'
+import { resetSelectedArea, useSelectedArea } from '../hooks/useSelectedArea'
 import { resetLocation } from '../lib/location'
 import { DashboardPage } from './DashboardPage'
 
@@ -322,4 +322,59 @@ describe('DashboardPage', () => {
       expect(screen.getByText('Low Risk')).toBeTruthy()
     })
   })
+  it('consumes the linked area once and lets a later header location selection win', async () => {
+    const today = todayPkt()
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    const riskWeek = vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(makeDashboard(today))
+    function LocationControl() {
+      const { setAreaId } = useSelectedArea()
+      const location = useLocation()
+      return <><button onClick={() => setAreaId('f-10')}>Change to F-10</button><output>{location.search || 'No area query'}</output></>
+    }
+
+    render(<MemoryRouter initialEntries={['/dashboard?area=i-9']} useTransitions={false}>
+      <LocationControl /><DashboardPage />
+    </MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'I-9, Islamabad' })).toBeTruthy()
+    await screen.findByText('No area query')
+    fireEvent.click(screen.getByRole('button', { name: 'Change to F-10' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'F-10, Islamabad' })).toBeTruthy()
+    expect(riskWeek).toHaveBeenCalledWith('f-10')
+  })
+
+  it('shows live rain without a river verdict when the modeled flow is unavailable', async () => {
+    const today = todayPkt()
+    const week = makeWeek(today).map((day) => ({
+      ...day, discharge: null, baseline: null, ratio: null, rainMm: 4, level: 'LOW', dataStatus: 'UNAVAILABLE',
+    } as const))
+    const forecast = makeDashboard(today)
+    forecast.discharge = { ...forecast.discharge, status: 'UNAVAILABLE', points: [] }
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(week)
+    vi.spyOn(api, 'dashboard').mockResolvedValue(forecast)
+
+    render(<MemoryRouter initialEntries={['/dashboard']}><DashboardPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: 'Rainfall-only assessment' })).toBeTruthy()
+    expect(await screen.findByText('Some forecast data is unavailable. Available readings can still be shown.')).toBeTruthy()
+    expect(screen.queryByText(/shows sample data|No flood risk expected|Low Risk/i)).toBeNull()
+    expect(screen.getByRole('region', { name: 'Rain this week' })).toBeTruthy()
+  })
+
+  it('does not describe unknown current river risk as low when a later day is elevated', async () => {
+    const today = todayPkt()
+    const days = makeWeek(today)
+    days[0] = { ...days[0], level: 'LOW', discharge: null, baseline: null, ratio: null, rainMm: 4 }
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(days)
+    vi.spyOn(api, 'dashboard').mockResolvedValue(makeDashboard(today))
+
+    render(<MemoryRouter initialEntries={['/dashboard']}><DashboardPage /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: /Today’s river risk is unknown; Medium risk on/ })).toBeTruthy()
+    expect(screen.queryByText('Low Risk')).toBeNull()
+  })
+
 })

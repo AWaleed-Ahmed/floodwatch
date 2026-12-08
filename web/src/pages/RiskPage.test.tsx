@@ -61,6 +61,7 @@ describe('RiskPage', () => {
 
     expect(screen.getByRole('region', { name: 'How flood-prone this area is' })).toBeTruthy()
     expect(screen.getByText('12.5%')).toBeTruthy()
+    expect(screen.getByText(/falls in the model’s high-susceptibility category/)).toBeTruthy()
     expect(localStorage.getItem('floodwatch.areaId')).toBe('i-9')
   })
 
