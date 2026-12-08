@@ -29,6 +29,16 @@
     "drillHelp": "You opened this form from the forecast drill. Use the fictional practice location and omit real contact details. Nothing is sent until you submit.",
     "usePracticePoint": "Use the practice location"
   },
+  "riverEvidence": {
+    "title": "Real river example: Kabul River at Nowshera",
+    "context": "Historical example from Pakistan’s Flood Forecasting Division. It does not change with your selected area and is not a live warning.",
+    "forecast": "Official forecast issued",
+    "forecastLink": "Open the forecast bulletin (PDF)",
+    "observation": "Gauge reading taken",
+    "observationLink": "Open the next day’s observation (PDF)",
+    "check": "Find the Kabul–Nowshera row on page 4 of both reports. Compare the first bulletin’s 24-hour forecast range with the 6 a.m. inflow in the second.",
+    "limit": "The gauge value is a snapshot, not a 24-hour mean. This example shows how to read the evidence; it does not measure FloodWatch’s forecast accuracy."
+  },
   "atlas": {
     "skip": "Skip to content",
     "primaryNav": "Main navigation",

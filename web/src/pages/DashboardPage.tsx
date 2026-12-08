@@ -11,6 +11,7 @@ import { FlowChart } from '../components/FlowChart'
 import { chartMode, levelIcon } from '../lib/dashboardChart'
 import { Banner } from '../components/Banner'
 import { FloodDecisionCard, ForecastDrillCard } from '../components/FloodDecisionCard'
+import { RiverEvidenceCard } from '../components/RiverEvidenceCard'
 import { LocationLine } from '../components/LocationLine'
 import { SectorMiniMap } from '../components/SectorMiniMap'
 import { SafetyResourcesCard } from '../components/SafetyResources'
@@ -605,6 +606,7 @@ export function DashboardPage() {
       ) : (
         <Banner tone="warn">{t(error ? 'risk.areasFailed' : 'risk.noAreas')}</Banner>
       )}
+      <RiverEvidenceCard />
       <ForecastDrillCard />
       <p className="fw-dash-disclaimer">{t('common.disclaimer')}</p>
     </div>
