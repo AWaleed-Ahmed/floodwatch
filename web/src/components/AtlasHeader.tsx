@@ -21,7 +21,7 @@ function roleLinks(role: string | undefined): { community: string[]; staff: stri
 }
 
 function NavIcon({ name }: { name: string }) {
-  const common = { viewBox: '0 0 24 24', width: 18, height: 18, 'aria-hidden': true as const, fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  const common = { viewBox: '0 0 24 24', width: 21, height: 21, 'aria-hidden': true as const, fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   if (name === 'dashboard') {
     return <svg {...common}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" stroke="none" /></svg>
   }
@@ -63,7 +63,7 @@ function TopLocationPill() {
         aria-label={t('location.chipTitle')}
         onClick={locate}
       >
-        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
           <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
           <circle cx="10" cy="8" r="2.3" fill="#ffffff" />
         </svg>
@@ -74,6 +74,7 @@ function TopLocationPill() {
           areaId={areaId}
           onChange={setAreaId}
           className="fw-header-city-area-picker"
+          hideLabels
         />
       ) : (
         <span className="fw-location-fallback">
@@ -129,7 +130,7 @@ export function AtlasHeader() {
               aria-controls="fw-nav"
               onClick={() => setMenuOpen((open) => !open)}
             >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 {menuOpen
                   ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                   : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
@@ -146,7 +147,7 @@ export function AtlasHeader() {
             {headerWeather && (
               <>
                 <div className="fw-topbar-weather" aria-label={t('home.currentConditions')}>
-                  <WeatherIcon kind={headerWeather.icon} size={26} />
+                  <WeatherIcon kind={headerWeather.icon} size={32} />
                   <div>
                     <strong>
                       {headerWeather.temperatureC !== null ? `${Math.round(headerWeather.temperatureC)}°C` : '–'}
@@ -170,7 +171,7 @@ export function AtlasHeader() {
             </button>
 
             <a href="tel:1122" className="fw-call-btn">
-              <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                 <path
                   d="M4.2 3.2h2.7c.4 0 .8.3.9.7l.7 2.6c.1.4 0 .8-.3 1L6.9 8.8a11.3 11.3 0 0 0 4.3 4.3l1.3-1.3c.3-.3.7-.4 1-.3l2.6.7c.4.1.7.5.7.9v2.7c0 .5-.4.9-.9.9A13.8 13.8 0 0 1 3.3 4.1c0-.5.4-.9.9-.9Z"
                   fill="currentColor"
@@ -181,7 +182,7 @@ export function AtlasHeader() {
             </a>
 
             <NavLink to="/login" className="fw-account-link">
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
                 <circle cx="10" cy="6.8" r="3.2" fill="currentColor" />
                 <path d="M4.2 16.5c.6-2.7 3-4.3 5.8-4.3s5.2 1.6 5.8 4.3" fill="currentColor" />
               </svg>

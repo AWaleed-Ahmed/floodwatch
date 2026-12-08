@@ -154,7 +154,7 @@ describe('DashboardPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders hero conditions, outlook summary, 7-day strip, area details, safety resources, and technical details', async () => {
+  it('renders hero conditions, outlook summary, 7-day strip, area details, and safety resources', async () => {
     const today = todayPkt()
     vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
     vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
@@ -174,8 +174,15 @@ describe('DashboardPage', () => {
 
     expect(screen.getByText('Below normal')).toBeTruthy()
     const alertLinks = screen.getAllByRole('link', { name: /Get Alerts/i })
-    expect(alertLinks).toHaveLength(2)
-    alertLinks.forEach((link) => expect(link.getAttribute('href')).toBe('/alerts?area=i-9'))
+    expect(alertLinks).toHaveLength(1)
+    expect(alertLinks[0].getAttribute('href')).toBe('/alerts?area=i-9')
+
+    // Interactive preparedness checklist renders for mediumLater summary and toggles on click
+    const checkboxes = screen.getAllByRole('checkbox')
+    expect(checkboxes.length).toBeGreaterThanOrEqual(2)
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(checkboxes[0])
+    expect((checkboxes[0] as HTMLInputElement).checked).toBe(true)
 
     const weekList = screen.getByRole('list')
     const weekButtons = within(weekList).getAllByRole('button')
@@ -195,16 +202,9 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /Safety steps/i }).getAttribute('href')).toBe('/safety')
     expect(screen.getByRole('link', { name: /Request help/i }).getAttribute('href')).toBe('/request-help')
 
-    // Technical details summary & expansion
-    expect(screen.getByText('Flow Information')).toBeTruthy()
-    expect(screen.getByText('Nearest named river or stream')).toBeTruthy()
-    expect(screen.getByText('Nullah Lai')).toBeTruthy()
-    expect(screen.getByText('33.6575, 73.0556')).toBeTruthy()
-    const detailsToggle = screen.getByRole('button', { name: /View Full Details/i })
-    expect(detailsToggle.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(detailsToggle)
-    expect(detailsToggle.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByText('Open-Meteo Forecast API')).toBeTruthy()
+    // Technical details card and dashboard disclaimer are omitted
+    expect(screen.queryByText('Technical details')).toBeNull()
+    expect(screen.queryByText(/Modeled forecasts for learning only/)).toBeNull()
   })
 
   it('shows sample warning when forecast status is SAMPLE', async () => {
@@ -222,7 +222,7 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/shows sample data/i)).toBeTruthy()
   })
 
-  it('does not show an experimental-area banner while retaining the general disclaimer', async () => {
+  it('does not show an experimental-area banner or dashboard disclaimer while retaining susceptibility context', async () => {
     const today = todayPkt()
     const experimentalArea = { ...AREAS[0], experimental: true, highSusceptibilitySharePct: 12.2 }
     const days = makeWeek(today).map((day) => ({ ...day, discharge: null, baseline: null, ratio: null }))
@@ -240,10 +240,10 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'I-9, Islamabad' })).toBeTruthy()
     expect(screen.queryByText(/Experimental area:/i)).toBeNull()
-    expect(screen.getByText(/Modeled forecasts for learning only/)).toBeTruthy()
+    expect(screen.queryByText(/Modeled forecasts for learning only/)).toBeNull()
     expect(screen.getByText(/Long-term flood susceptibility hotspots: 12.2%/)).toBeTruthy()
     expect(screen.getByText(/0% mapped share does not mean the area is flood-safe/i)).toBeTruthy()
-    expect(screen.getByText(/GloFAS river mapping is unverified; river-flow data is excluded/i)).toBeTruthy()
+    expect(screen.getByText(/Modeled river discharge is hidden for this area until local river channel mapping is verified/i)).toBeTruthy()
   })
 
   it('omits unknown risk, rain, and stream values while keeping available readings', async () => {
@@ -285,7 +285,6 @@ describe('DashboardPage', () => {
     expect(container.querySelector('.fw-status-circle')).toBeNull()
     expect(container.querySelectorAll('.fw-day-level')).toHaveLength(0)
     expect(container.querySelectorAll('.fw-day-rain')).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: /View Full Details/i }))
     expect(screen.queryByText('Unavailable')).toBeNull()
   })
 
@@ -311,5 +310,87 @@ describe('DashboardPage', () => {
       expect(riskSpy).toHaveBeenCalledTimes(2)
       expect(screen.getByText('Low Risk')).toBeTruthy()
     })
+  })
+
+  it('renders 7-day rain probability and river discharge trend cards without hourly toggle', async () => {
+    const today = todayPkt()
+    const forecast = makeDashboard(today)
+    forecast.rain.points = [
+      { time: `${today}T06:00:00+05:00`, value: 2.5, probability: 45, temperatureC: 24, weatherCode: 61 },
+      { time: `${today}T09:00:00+05:00`, value: 4.0, probability: 80, temperatureC: 23, weatherCode: 63 },
+    ]
+    forecast.discharge.points = [
+      { time: `${today}T00:00:00Z`, value: 1.06, probability: null },
+      { time: makeWeek(today)[1].date + 'T00:00:00Z', value: 1.45, probability: null },
+    ]
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(forecast)
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Rainfall & Probability' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'River Discharge' })).toBeTruthy()
+    expect(container.querySelectorAll('.recharts-responsive-container')).toHaveLength(2)
+
+    expect(screen.getByText('Rain probability (%)')).toBeTruthy()
+    expect(screen.getByText('Rainfall (mm)')).toBeTruthy()
+    expect(screen.getByText('Typical monsoon flow (3.79 m³/s)')).toBeTruthy()
+
+    expect(screen.queryByRole('button', { name: 'Hourly' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '7 days' })).toBeNull()
+    expect(screen.queryByText(/7-day total/i)).toBeNull()
+    expect(screen.queryByText(/View values table/i)).toBeNull()
+  })
+
+  it('shows a clear warning and retry button when the trend feed fails to load', async () => {
+    const today = todayPkt()
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    const dashSpy = vi
+      .spyOn(api, 'dashboard')
+      .mockRejectedValueOnce(new Error('Forecast down'))
+      .mockResolvedValueOnce(makeDashboard(today))
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    const warnings = await screen.findAllByText('Weather and river trend feeds could not be loaded right now.')
+    expect(warnings.length).toBeGreaterThanOrEqual(1)
+
+    fireEvent.click(within(warnings[0].closest('div')!).getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => {
+      expect(dashSpy).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText('Weather and river trend feeds could not be loaded right now.')).toBeNull()
+    })
+  })
+
+  it('shows explicit per-feed warnings when river discharge is unavailable and omits cached notice text', async () => {
+    const today = todayPkt()
+    const forecast = makeDashboard(today)
+    forecast.rain = { ...forecast.rain, status: 'CACHED' }
+    forecast.discharge = { ...forecast.discharge, status: 'UNAVAILABLE', points: [] }
+    vi.spyOn(api, 'areas').mockResolvedValue(AREAS)
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(makeWeek(today))
+    vi.spyOn(api, 'dashboard').mockResolvedValue(forecast)
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <DashboardPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('The river discharge feed is currently unavailable for this area.')).toBeTruthy()
+    expect(screen.getByText('Modeled river discharge readings are currently unavailable from the flood feed.')).toBeTruthy()
+    expect(screen.queryByText(/Live feed did not respond/i)).toBeNull()
+    expect(screen.queryByText(/older saved forecast/i)).toBeNull()
   })
 })

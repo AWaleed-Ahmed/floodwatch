@@ -67,13 +67,18 @@
   "common": {
     "city": "City",
     "area": "Area",
+    "searchCity": "Search city…",
+    "searchArea": "Search area…",
+    "noMatchingCities": "No matching cities",
+    "noMatchingAreas": "No matching areas",
+    "clearSearch": "Clear search",
     "source": "Source",
     "unit": "Unit",
     "updated": "Updated",
     "loading": "Loading…",
     "backendDown": "Cannot reach the FloodWatch server. Is the backend running?",
     "disclaimer": "Modeled forecasts for learning only. This is not an official warning. Check PMD Flood Forecasting Division bulletins and call 1122 in an emergency.",
-    "footer": "FloodWatch – educational prototype (PBL, MCS NUST). Not an official warning service."
+    "footer": "FloodWatch – educational prototype by Ehtisham, Rehan, Faheem & Waleed"
   },
   "status": {
     "LIVE": "LIVE",
@@ -648,7 +653,7 @@
     "eyebrow": "Flood outlook",
     "today": "Today",
     "week": "Next 7 days",
-    "why": "Why? See the details",
+    "why": "Learn more",
     "summary": {
       "calm": {
         "title": "<now>No flood risk</now> expected this week",
@@ -656,23 +661,47 @@
       },
       "mediumToday": {
         "title": "<now>Some flood risk</now> today",
-        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses",
+          "Keep your phone charged",
+          "Know your nearest shelter"
+        ]
       },
       "highToday": {
         "title": "<now>High flood risk</now> today",
-        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you."
+        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you.",
+        "steps": [
+          "Stay away from nullahs, underpasses and low ground",
+          "Be ready to move to a shelter",
+          "Call 1122 if water is rising around you"
+        ]
       },
       "mediumTodayHighLater": {
         "title": "<now>Some risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "highLater": {
         "title": "<now>Low risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "mediumLater": {
         "title": "<now>Low risk</now> today, <peak>some risk</peak> on {{day}}",
-        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day."
+        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day.",
+        "steps": [
+          "Check again before {{day}}",
+          "Avoid nullah banks that day"
+        ]
       },
       "unknownToday": {
         "title": "Today's risk isn't known yet",
@@ -680,7 +709,11 @@
       },
       "unknown": {
         "title": "We can't work out the flood risk right now",
-        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency."
+        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency.",
+        "steps": [
+          "Check the PMD flood bulletins",
+          "Call 1122 in an emergency"
+        ]
       }
     },
     "actionsLabel": "What you can do",
@@ -743,7 +776,7 @@
     "riskLevelLabel": "Risk Level",
     "lastUpdatedLabel": "Last Updated",
     "safetyResources": "Safety Resources",
-    "quickActions": "Quick Actions",
+    "quickActions": "Learn more",
     "flowInformation": "Flow Information",
     "viewFullDetails": "View Full Details",
     "hideFullDetails": "Hide Full Details",
@@ -760,6 +793,37 @@
       "storm": "Thunderstorm",
       "unavailable": "Forecast"
     },
+    "trends": {
+      "rainTitle": "Rainfall & Probability",
+      "riverTitle": "River Discharge",
+      "sevenDay": "7 days",
+      "hourly": "Hourly",
+      "sevenDayTotal": "7-day total",
+      "dayTotal": "Day total",
+      "peakChance": "Peak chance",
+      "sevenDayPeak": "7-day peak",
+      "selectedDay": "Selected day",
+      "rainLegend": "Rainfall (mm)",
+      "probLegend": "Rain probability (%)",
+      "dischargeLegend": "Modeled flow (m³/s)",
+      "baselineLegend": "Typical monsoon flow ({{value}} m³/s)",
+      "baselineShort": "Typical: {{value}} m³/s",
+      "viewTable": "View values table",
+      "timeCol": "Time",
+      "rainCol": "Rainfall (mm)",
+      "probCol": "Rain chance (%)",
+      "flowCol": "Flow (m³/s)",
+      "feedLoadFailed": "Weather and river trend feeds could not be loaded right now.",
+      "bothMissing": "Both the rainfall and river discharge feeds are currently unavailable for this area.",
+      "rainMissing": "The rainfall forecast feed is currently unavailable for this area.",
+      "riverMissing": "The river discharge feed is currently unavailable for this area.",
+      "rainCardMissing": "Rainfall and rain probability readings are currently unavailable from the weather feed.",
+      "riverCardMissing": "Modeled river discharge readings are currently unavailable from the flood feed.",
+      "riverUnverified": "Modeled river discharge is hidden for this area until local river channel mapping is verified.",
+      "cachedNotice": "Live feed did not respond — showing the last saved forecast.",
+      "sampleNotice": "Live feed unavailable — showing sample data for display only.",
+      "noHourlyForDay": "Hourly breakdown is not available for this day."
+    },
     "day": {
       "LOW": {
         "title": "<now>Low flood risk</now> on {{day}}",
@@ -767,11 +831,20 @@
       },
       "MEDIUM": {
         "title": "<now>Some flood risk</now> on {{day}}",
-        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses that day",
+          "Know your nearest shelter"
+        ]
       },
       "HIGH": {
         "title": "<now>High flood risk</now> on {{day}}",
-        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "unknown": {
         "title": "{{day}}'s risk isn't known yet",
