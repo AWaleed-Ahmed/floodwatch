@@ -44,7 +44,7 @@ describe('AtlasHeader navigation', () => {
   it('changes Log in to Account once signed in', () => {
     signIn('COORDINATOR')
     render(<MemoryRouter><AtlasHeader /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: 'Account' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Account' })).toBeTruthy()
   })
 
   it('offers experimental city areas and preserves a saved area selection', async () => {

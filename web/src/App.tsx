@@ -15,7 +15,8 @@ import PageTransition from './components/PageTransition'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
 import { whenIdle } from './Landing/whenIdle'
 import { slowNetwork } from './lib/network'
-import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadLogin, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, prefetchPage } from './pageLoaders'
+import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, prefetchPage } from './pageLoaders'
+import { AuthModal } from './components/AuthModal'
 
 /** Each page loads in its own chunk, so the landing page never downloads the chart or map libraries. */
 const DashboardPage = lazy(() => loadDashboard().then((m) => ({ default: m.DashboardPage })))
@@ -23,7 +24,6 @@ const AlertsPage = lazy(() => loadAlerts().then((m) => ({ default: m.AlertsPage 
 const HelpRequestPage = lazy(() => loadHelpRequest().then((m) => ({ default: m.HelpRequestPage })))
 const IncidentsPage = lazy(() => loadIncidents().then((m) => ({ default: m.IncidentsPage })))
 const RiskPage = lazy(() => loadRisk().then((m) => ({ default: m.RiskPage })))
-const LoginPage = lazy(() => loadLogin().then((m) => ({ default: m.LoginPage })))
 const ShelterMapPage = lazy(() => loadShelters().then((m) => ({ default: m.ShelterMapPage })))
 const SafetyInfoPage = lazy(() => loadSafety().then((m) => ({ default: m.SafetyInfoPage })))
 const ReliefPage = lazy(() => loadRelief().then((m) => ({ default: m.ReliefPage })))
@@ -78,6 +78,7 @@ export default function App() {
           <HelpLine />
         </Background>
         <Menu />
+        <AuthModal />
         <PageTransition />
       </div>
     )
@@ -101,13 +102,13 @@ export default function App() {
               <Route path="/incidents" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><IncidentsPage key={session?.token} /></RequireRole>} />
               <Route path="/relief" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><ReliefPage key={session?.token} /></RequireRole>} />
               <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminPage key={session?.token} /></RequireRole>} />
-              <Route path="/login" element={<LoginPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </div>
         </Suspense>
       </PageShell>
       <AtlasFooter />
+      <AuthModal />
       <PageTransition />
     </div>
   )

@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router'
 import { useAuth } from '../../api/session'
 import { loadUrdu, loadUrduFontCss } from '../../i18n'
 import { transitionTo } from '../../components/PageTransition'
+import { openAuthModal } from '../../hooks/useAuthModal'
 import { whenIdle } from '../whenIdle.ts'
 
 /** `key` names both the label (nav.<key>) and the hint (menu.hints.<key>) in the locale files. */
@@ -257,13 +258,16 @@ export default function Menu() {
                 </svg>
                 <span data-lang-fade>{t('menu.call')}</span>
               </a>
-              <Link
-                to="/login"
-                onClick={go('/login')}
-                className="flex h-11 items-center rounded-full border border-ink-100 px-5 text-sm font-semibold outline-none transition-colors hover:border-ink-200 hover:bg-ink-50 focus-visible:ring-2 focus-visible:ring-teal-600"
+              <button
+                type="button"
+                onClick={() => {
+                  close()
+                  openAuthModal()
+                }}
+                className="flex h-11 cursor-pointer items-center rounded-full border border-ink-100 px-5 text-sm font-semibold outline-none transition-colors hover:border-ink-200 hover:bg-ink-50 focus-visible:ring-2 focus-visible:ring-teal-600"
               >
                 <span data-lang-fade>{t(session ? 'auth.account' : 'menu.login')}</span>
-              </Link>
+              </button>
               <div
                 role="group"
                 aria-label={t('menu.language')}
