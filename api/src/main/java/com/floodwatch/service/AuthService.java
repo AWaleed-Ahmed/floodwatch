@@ -254,7 +254,7 @@ public class AuthService {
                     clock.instant(),
                     acceptedTerms ? TermsOfService.CURRENT_VERSION : null,
                     acceptedTerms ? clock.instant() : null,
-                    acceptedTerms
+                    false
             );
             return users.save(account);
         }

@@ -1075,7 +1075,7 @@
     },
     "emails": {
       "title": "Flood alerts by email",
-      "body": "When you sign up you choose an Islamabad sector, and FloodWatch follows it for you. When the risk for an area you follow reaches your chosen level, an alert is emailed to the address you signed up with and also shown in the app. Repeat alerts for the same area are limited to one every six hours. Areas in other cities are experimental and do not send alerts."
+      "body": "When you sign up you choose an Islamabad sector, and FloodWatch follows it for you. When the risk for an area you follow reaches your chosen level, the alert appears in the app. Emails are off by default. You can turn them on separately on the Alerts page. Repeat alerts for the same area are limited to one every six hours. Areas in other cities are experimental and do not send alerts."
     },
     "stop": {
       "title": "How to stop email alerts",
@@ -1083,7 +1083,7 @@
     },
     "data": {
       "title": "Your data",
-      "body": "FloodWatch stores your name, email address, a secure hash of your password, the areas you follow and when you accepted these terms. Your email address is used only to sign you in and to send the alerts you asked for. It is never sold or shared, and it is not written to the server logs."
+      "body": "FloodWatch stores your name, email address, a secure hash of your password, the areas you follow and when you accepted these terms. Your email address is used only to sign you in and to send the alerts you asked for. If you turn on email alerts, FloodWatch sends your address to its delivery provider to deliver those alerts. Your email address is not sold or written to the server logs."
     },
     "changes": {
       "title": "Changes to these terms",

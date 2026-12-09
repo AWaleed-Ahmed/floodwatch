@@ -20,7 +20,7 @@ FloodWatch stores all application data in 12 PostgreSQL tables in Supabase (`pub
 ## Migration log
 
 ### 2026-12-09: email flood alerts and Terms of Service acceptance (`users` table)
-Adds three columns to `public.users`. The change is additive and safe to run more than once: existing rows keep their data, and existing accounts get `email_alerts = false`, so nobody is emailed until they sign up again or turn emails on from the Alerts page.
+Adds three columns to `public.users`. The change is additive and safe to run more than once: existing rows keep their data, and existing accounts get `email_alerts = false`, so nobody is emailed unless they turn emails on from the Alerts page. New registrations also default to email alerts off.
 
 ```sql
 alter table public.users add column if not exists terms_version text;

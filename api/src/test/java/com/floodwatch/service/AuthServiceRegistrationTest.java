@@ -99,7 +99,7 @@ class AuthServiceRegistrationTest {
     }
 
     /**
-     * A valid sign-up records the terms version and time, turns alert emails on, and follows the sign-up area
+     * A valid sign-up records the terms version and time, leaves alert emails off until explicitly enabled, and follows the sign-up area
      * with the default MEDIUM minimum level.
      */
 
@@ -114,8 +114,8 @@ class AuthServiceRegistrationTest {
         assertThat(account.email()).isEqualTo("ali@example.com");
         assertThat(account.termsVersion()).isEqualTo(TermsOfService.CURRENT_VERSION);
         assertThat(account.termsAcceptedAt()).isEqualTo(NOW);
-        assertThat(account.emailAlerts()).isTrue();
-        assertThat(account.wantsEmailAlerts()).isTrue();
+        assertThat(account.emailAlerts()).isFalse();
+        assertThat(account.wantsEmailAlerts()).isFalse();
         assertThat(response.user().id()).isEqualTo(account.id());
 
         List<Subscription> follows = subscriptions.findAll();

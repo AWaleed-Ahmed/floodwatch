@@ -57,7 +57,7 @@ class EmailControllerTest {
     private UnsubscribeTokens tokens;
 
     /**
-     * A new resident has emails on; the signed link turns them off with one POST, twice is harmless, a forged
+     * A new resident starts opted out. After opting in, a signed link turns emails off with one POST; a repeated POST is harmless, a forged
      * or missing token gives 400, and the resident can turn emails back on.
      *
      * @throws Exception when a request cannot be performed
@@ -77,12 +77,18 @@ class EmailControllerTest {
 
         mvc.perform(get(PREFERENCES).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.enabled").value(false))
                 .andExpect(jsonPath("$.email").value("mailtest@example.com"));
         mvc.perform(get("/api/subscriptions/mine").header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].areaId").value("mingora"))
                 .andExpect(jsonPath("$[0].minLevel").value("MEDIUM"));
+
+        mvc.perform(put(PREFERENCES).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true));
 
         String token = tokens.tokenFor(userId);
         mvc.perform(post(UNSUBSCRIBE).param("token", tokens.tokenFor("user-someone-else") + "x"))
