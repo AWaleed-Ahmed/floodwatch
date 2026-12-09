@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../api/session'
+import { openAuthModal } from '../hooks/useAuthModal'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { prepareLanguage, switchLanguage } from '../lib/language'
@@ -182,13 +183,20 @@ export function AtlasHeader() {
               <span className="fw-call-short" aria-hidden="true">1122</span>
             </a>
 
-            <NavLink to="/login" className="fw-account-link">
+            <button
+              type="button"
+              className="fw-account-link"
+              onClick={() => {
+                setMenuOpen(false)
+                openAuthModal()
+              }}
+            >
               <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
                 <circle cx="10" cy="6.8" r="3.2" fill="currentColor" />
                 <path d="M4.2 16.5c.6-2.7 3-4.3 5.8-4.3s5.2 1.6 5.8 4.3" fill="currentColor" />
               </svg>
               <span>{t(session ? 'auth.account' : 'menu.login')}</span>
-            </NavLink>
+            </button>
           </div>
 
         <nav id="fw-nav" className="fw-nav" data-open={menuOpen ? 'true' : undefined} aria-label={t('atlas.primaryNav')}>

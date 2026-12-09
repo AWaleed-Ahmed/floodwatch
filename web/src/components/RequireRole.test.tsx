@@ -15,7 +15,7 @@ function renderPage() {
 describe('RequireRole', () => {
   it('asks a signed-out visitor to log in and hides the page', () => {
     renderPage()
-    expect(screen.getByRole('link', { name: 'Log in' }).getAttribute('href')).toBe('/login')
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
     expect(screen.queryByText('Incident board')).toBeNull()
   })
 
