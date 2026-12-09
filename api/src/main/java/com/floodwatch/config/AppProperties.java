@@ -23,6 +23,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param cors      browser origins allowed to call the API
  * @param support   public support contact
  * @param auth      Java token signing settings
+ * @param email     flood alert email settings
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
@@ -37,7 +38,8 @@ public record AppProperties
     Storage storage,
     Cors cors,
     Support support,
-    Auth auth
+    Auth auth,
+    Email email
 ) {
 
 
@@ -215,5 +217,51 @@ public record AppProperties
     ) {
 
 
+    }
+
+
+    /**
+     * Flood alert email settings. Emails go out through an HTTP email API (Brevo by default) only when both the
+     * API key and the sender address are set; otherwise each email is written to the log instead of being sent.
+     *
+     * @param apiKey        email API key, empty to log emails instead of sending them
+     * @param apiUrl        email API endpoint that accepts one message per request
+     * @param from          verified sender address
+     * @param fromName      sender name shown to residents
+     * @param publicBaseUrl public address of the website, used to build unsubscribe links
+     * @param sendDemo      true to email demo alerts as well, marked DEMO
+     * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
+     */
+
+
+    public record Email
+    (
+        String apiKey, String apiUrl, String from, String fromName, String publicBaseUrl,
+        boolean sendDemo
+    ) {
+
+
+        /**
+         * Tells whether real emails can be sent.
+         *
+         * @return true when both the API key and the sender address are set
+         */
+
+
+        public boolean configured() {
+            return apiKey != null && !apiKey.isBlank() && from != null && !from.isBlank();
+        }
+
+        /**
+         * Hides the API key when the settings are printed.
+         *
+         * @return safe summary string
+         */
+
+
+        @Override
+        public String toString() {
+            return "Email[configured=" + configured() + ", apiUrl=" + apiUrl + ", publicBaseUrl=" + publicBaseUrl + ", sendDemo=" + sendDemo + "]";
+        }
     }
 }

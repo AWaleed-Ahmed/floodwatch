@@ -10,6 +10,8 @@ export const loadShelters = () => import('./pages/ShelterMapPage')
 export const loadSafety = () => import('./pages/SafetyInfoPage')
 export const loadPlaceholder = () => import('./pages/PlaceholderPage')
 export const loadNotFound = () => import('./pages/NotFoundPage')
+export const loadTerms = () => import('./pages/TermsPage')
+export const loadUnsubscribe = () => import('./pages/UnsubscribePage')
 
 const BY_PATH: Record<string, () => Promise<unknown>> = {
   '/dashboard': loadDashboard,

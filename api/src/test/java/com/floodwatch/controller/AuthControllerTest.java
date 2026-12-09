@@ -68,7 +68,7 @@ class AuthControllerTest {
     @Test
     void residentCanRegisterAndCallMeAndDuplicateEmailReturnsConflict() throws Exception {
         String body = """
-                {"email":"newresident@example.com","password":"password123","displayName":"New Resident"}
+                {"email":"newresident@example.com","password":"password123","displayName":"New Resident","areaId":"nowshera","termsVersion":"2026-12-09","acceptTerms":true}
                 """;
         MvcResult result = mvc.perform(post(REGISTER)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -92,6 +92,27 @@ class AuthControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
                 .andExpect(status().isConflict());
+    }
+
+    /**
+     * Registration without accepting the Terms of Service is refused with 400, so the web form cannot be bypassed,
+     * and the email stays free for a later sign-up that does accept them.
+     *
+     * @throws Exception when the request cannot be performed
+     */
+
+
+    @Test
+    void registrationWithoutTermsIsRefused() throws Exception {
+        mvc.perform(post(REGISTER)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"noterms@example.com\",\"password\":\"password123\",\"displayName\":\"No Terms\",\"areaId\":\"nowshera\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("You must accept the Terms of Service to sign up."));
+        mvc.perform(post(REGISTER)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"noterms@example.com\",\"password\":\"password123\",\"displayName\":\"No Terms\",\"areaId\":\"nowshera\",\"termsVersion\":\"2026-12-09\",\"acceptTerms\":true}"))
+                .andExpect(status().isCreated());
     }
 
     /**

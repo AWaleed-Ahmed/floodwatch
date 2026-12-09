@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { areaLabel } from '../api/areaLabel'
 import { useAuth } from '../api/session'
-import type { FloodAlert, RiskLevel, Subscription } from '../api/types'
+import type { EmailPreferences, FloodAlert, RiskLevel, Subscription } from '../api/types'
 import { AreaPicker, SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
@@ -50,6 +50,46 @@ function loadReadAlerts(key: string): string[] {
   } catch {
     return []
   }
+}
+
+/** Turns flood alert emails to the sign-up address on or off; each email also has a one-click unsubscribe link. */
+function EmailAlertsControl() {
+  const { t } = useTranslation()
+  const [prefs, setPrefs] = useState<EmailPreferences | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'failed'>('loading')
+
+  useEffect(() => {
+    let active = true
+    api.emailPreferences().then(
+      (value) => { if (active) { setPrefs(value); setState('ready') } },
+      () => { if (active) setState('failed') },
+    )
+    return () => { active = false }
+  }, [])
+
+  async function toggle() {
+    if (!prefs) return
+    setState('saving')
+    try {
+      setPrefs(await api.setEmailPreferences(!prefs.enabled))
+      setState('ready')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  return (
+    <div className="atlas-alert-notifications atlas-alert-email">
+      <p>{prefs ? t(prefs.enabled ? 'alerts.emailOn' : 'alerts.emailOff', { email: prefs.email }) : t('alerts.emailHelp')}</p>
+      {prefs && (
+        <button className="atlas-alert-link-button" type="button" disabled={state === 'saving'} onClick={() => void toggle()}>
+          {t(prefs.enabled ? 'alerts.emailDisable' : 'alerts.emailEnable')}
+        </button>
+      )}
+      {prefs && !prefs.enabled && <p>{t('alerts.emailEnableTerms')}</p>}
+      {state === 'failed' && <p role="status">{t('alerts.emailFailed')}</p>}
+    </div>
+  )
 }
 
 export function AlertsPage({ notifications }: { notifications: AlertNotificationSettings }) {
@@ -287,6 +327,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
             {notifications.enabled && <p role="status">{t('alerts.notificationsOn')}</p>}
             {notifications.failed && <p role="status">{t('alerts.notificationFailed')}</p>}
           </div>
+          <EmailAlertsControl />
           {inbox.failed && <Banner tone="error">{t(inbox.items ? 'alerts.refreshFailed' : 'alerts.inboxFailed')}</Banner>}
           {!inbox.items && !inbox.failed && <p className="atlas-alert-empty" role="status">{t('common.loading')}</p>}
           {inbox.items && inbox.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noAlerts')}</p>}

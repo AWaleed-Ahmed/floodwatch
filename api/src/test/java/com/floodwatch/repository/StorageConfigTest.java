@@ -84,6 +84,7 @@ class StorageConfigTest {
                 new AppProperties.Storage(supabaseUrl, supabaseKey),
                 new AppProperties.Cors(List.of()),
                 new AppProperties.Support(null),
-                new AppProperties.Auth(""));
+                new AppProperties.Auth(""),
+                null);
     }
 }

@@ -38,6 +38,7 @@ public class SubscriptionService {
 
     private static final RiskLevel DEFAULT_LEVEL = RiskLevel.MEDIUM;
     private static final String UNKNOWN_SUBSCRIPTION = "Subscription not found.";
+    private static final String EXPERIMENTAL_AREA = "Alerts are only available for Islamabad sectors. Areas in other cities are experimental and cannot be followed yet.";
 
     private final SubscriptionRepository subscriptions;
     private final AreaRepository areas;
@@ -87,11 +88,7 @@ public class SubscriptionService {
         RiskLevel minLevel
     ) {
         RiskLevel level = minLevel == null ? DEFAULT_LEVEL : minLevel;
-        Area area = areas.findById(areaId).orElseThrow(() -> new NotFoundException("Unknown area: " + areaId));
-        if (Boolean.TRUE.equals(area.experimental()))
-        {
-            throw new BusinessRuleException("Alerts are unavailable for experimental areas.");
-        }
+        requireFollowable(areaId);
         List<Subscription> current = mine(user);
         Optional<Subscription> existing = current.stream().filter(s -> s.areaId().equals(areaId)).findFirst();
         if (existing.isPresent())
@@ -110,6 +107,47 @@ public class SubscriptionService {
         }
         Subscription created = new Subscription(UUID.randomUUID().toString(), user.id(), areaId, level, clock.instant());
         return new Result(subscriptions.save(created), true);
+    }
+
+    /**
+     * Checks that an area exists and supports alerts. Experimental areas in the other cities are not calibrated,
+     * so they cannot be followed yet.
+     *
+     * @param areaId id of the area to check
+     * @return the area
+     * @throws NotFoundException     when the area does not exist
+     * @throws BusinessRuleException when the area is experimental
+     */
+
+
+    public Area requireFollowable
+    (
+        String areaId
+    ) {
+        Area area = areas.findById(areaId).orElseThrow(() -> new NotFoundException("Unknown area: " + areaId));
+        if (Boolean.TRUE.equals(area.experimental()))
+        {
+            throw new BusinessRuleException(EXPERIMENTAL_AREA);
+        }
+        return area;
+    }
+
+    /**
+     * Lists every subscription for one area, oldest first.
+     *
+     * @param areaId id of the area
+     * @return the area's subscriptions, possibly empty
+     */
+
+
+    public List<Subscription> forArea
+    (
+        String areaId
+    ) {
+        return subscriptions.findAll().stream()
+                .filter(s -> s.areaId().equals(areaId))
+                .sorted(Comparator.comparing(s -> s.createdAt()))
+                .toList();
     }
 
     /**
