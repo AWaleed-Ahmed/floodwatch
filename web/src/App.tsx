@@ -15,7 +15,7 @@ import PageTransition from './components/PageTransition'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
 import { whenIdle } from './Landing/whenIdle'
 import { slowNetwork } from './lib/network'
-import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, prefetchPage } from './pageLoaders'
+import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, loadTerms, loadUnsubscribe, prefetchPage } from './pageLoaders'
 import { AuthModal } from './components/AuthModal'
 
 /** Each page loads in its own chunk, so the landing page never downloads the chart or map libraries. */
@@ -28,6 +28,8 @@ const ShelterMapPage = lazy(() => loadShelters().then((m) => ({ default: m.Shelt
 const SafetyInfoPage = lazy(() => loadSafety().then((m) => ({ default: m.SafetyInfoPage })))
 const ReliefPage = lazy(() => loadRelief().then((m) => ({ default: m.ReliefPage })))
 const AdminPage = lazy(() => loadAdmin().then((m) => ({ default: m.AdminPage })))
+const TermsPage = lazy(() => loadTerms().then((m) => ({ default: m.TermsPage })))
+const UnsubscribePage = lazy(() => loadUnsubscribe().then((m) => ({ default: m.UnsubscribePage })))
 const NotFoundPage = lazy(() => loadNotFound().then((m) => ({ default: m.NotFoundPage })))
 
 function RouteLoading() {
@@ -102,6 +104,8 @@ export default function App() {
               <Route path="/incidents" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><IncidentsPage key={session?.token} /></RequireRole>} />
               <Route path="/relief" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><ReliefPage key={session?.token} /></RequireRole>} />
               <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminPage key={session?.token} /></RequireRole>} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/unsubscribe" element={<UnsubscribePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </div>

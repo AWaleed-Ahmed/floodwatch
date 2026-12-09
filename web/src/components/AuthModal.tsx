@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { areaLabel } from '../api/areaLabel'
+import type { Area } from '../api/types'
+import { alertableAreas, TERMS_VERSION } from '../lib/terms'
 import { signOut, startSession, useAuth } from '../api/session'
 import { closeAuthModal, useAuthModal, type AuthModalMode } from '../hooks/useAuthModal'
 import { Banner } from './Banner'
@@ -17,6 +20,9 @@ export function AuthModal() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [areaId, setAreaId] = useState('')
+  const [areas, setAreas] = useState<Area[] | null>(null)
+  const [areasFailed, setAreasFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -26,6 +32,18 @@ export function AuthModal() {
     setError(null)
     setPassword('')
   }, [open, requestedMode])
+
+  /* Sign-up asks for the resident's sector; only Islamabad sectors can send alerts today. */
+  const needAreas = open && mode === 'signup' && areas === null && !areasFailed
+  useEffect(() => {
+    if (!needAreas) return
+    let active = true
+    api.areas().then(
+      (list) => { if (active) setAreas(alertableAreas(list)) },
+      () => { if (active) setAreasFailed(true) },
+    )
+    return () => { active = false }
+  }, [needAreas])
 
   useEffect(() => {
     if (!open) return
@@ -53,11 +71,15 @@ export function AuthModal() {
       setError('invalidInput')
       return
     }
+    if (mode === 'signup' && !areaId) {
+      setError('areaRequired')
+      return
+    }
     setError(null)
     setBusy(true)
     try {
       const response = mode === 'signup'
-        ? await api.register({ email: email.trim(), password, displayName: displayName.trim() })
+        ? await api.register({ email: email.trim(), password, displayName: displayName.trim(), areaId, termsVersion: TERMS_VERSION, acceptTerms: true })
         : await api.login({ email: email.trim(), password })
       startSession({
         token: response.token,
@@ -72,6 +94,8 @@ export function AuthModal() {
       if (err instanceof ApiError) {
         if (err.status === 409) setError('alreadyRegistered')
         else if (err.status === 401) setError('invalidCredentials')
+        else if (err.status === 422) setError('areaUnavailable')
+        else if (err.status === 400 && /terms of service/i.test(err.message)) setError('termsChanged')
         else if (err.status === 400) setError('invalidInput')
         else setError('unavailable')
       } else {
@@ -158,6 +182,24 @@ export function AuthModal() {
                 />
               </div>
             )}
+            {mode === 'signup' && (
+              <div className="fw-field">
+                <label htmlFor="fw-auth-area">{t('auth.area')}</label>
+                <select
+                  id="fw-auth-area"
+                  value={areaId}
+                  onChange={(e) => setAreaId(e.target.value)}
+                  disabled={!areas?.length}
+                  aria-describedby="fw-auth-area-help"
+                >
+                  <option value="">{areas ? t('auth.chooseArea') : areasFailed ? t('auth.areasFailed') : t('common.loading')}</option>
+                  {areas?.map((area) => (
+                    <option key={area.id} value={area.id}>{areaLabel(area, t)}</option>
+                  ))}
+                </select>
+                <p id="fw-auth-area-help" className="fw-help">{t('auth.areaHelp')}</p>
+              </div>
+            )}
             <div className="fw-field">
               <label htmlFor="fw-auth-email">{t('auth.email')}</label>
               <input
@@ -181,9 +223,22 @@ export function AuthModal() {
               />
             </div>
             {error && <Banner tone="warn">{t(`auth.${error}`)}</Banner>}
-            <button type="submit" className="fw-btn fw-btn-primary fw-auth-submit" disabled={busy}>
+            <button
+              type="submit"
+              className="fw-btn fw-btn-primary fw-auth-submit"
+              disabled={busy}
+              aria-describedby={mode === 'signup' ? 'fw-auth-terms' : undefined}
+            >
               {busy ? t(mode === 'signup' ? 'auth.creatingAccount' : 'auth.signingIn') : t(mode === 'signup' ? 'auth.signUp' : 'menu.login')}
             </button>
+            {mode === 'signup' && (
+              <p id="fw-auth-terms" className="fw-help fw-auth-terms">
+                <Trans
+                  i18nKey="auth.termsAgreement"
+                  components={{ terms: <a href="/terms" target="_blank" rel="noopener noreferrer" /> }}
+                />
+              </p>
+            )}
             <button
               type="button"
               className="fw-auth-switch"

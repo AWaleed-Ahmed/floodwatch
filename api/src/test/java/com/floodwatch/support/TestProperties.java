@@ -45,6 +45,24 @@ public final class TestProperties {
         int cooldownHours, int retentionDays, int maxSubscriptions
     ) {
         AppProperties.Alerts alerts = new AppProperties.Alerts(15, cooldownHours, schedulerEnabled, retentionDays, maxSubscriptions);
-        return new AppProperties(null, null, null, alerts, null, null, new AppProperties.Support(null), new AppProperties.Auth(""));
+        return new AppProperties(null, null, null, alerts, null, null, new AppProperties.Support(null), new AppProperties.Auth(""), null);
+    }
+
+    /**
+     * Builds settings for alert email tests: a ten-area subscription limit, a fixed signing secret and the
+     * given demo email switch.
+     *
+     * @param sendDemo true to email demo alerts too
+     * @return application settings
+     */
+
+
+    public static AppProperties email
+    (
+        boolean sendDemo
+    ) {
+        AppProperties.Alerts alerts = new AppProperties.Alerts(15, 6, false, 30, 10);
+        AppProperties.Email email = new AppProperties.Email("", "https://email.invalid/send", "", "FloodWatch", "https://floodwatch.test/", sendDemo);
+        return new AppProperties(null, null, null, alerts, null, null, new AppProperties.Support(null), new AppProperties.Auth("test-signing-secret"), email);
     }
 }

@@ -3287,7 +3287,8 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
   font-weight: 600;
   color: var(--fw-ink);
 }
-.fw-auth-form .fw-field input {
+.fw-auth-form .fw-field input,
+.fw-auth-form .fw-field select {
   width: 100%;
   min-height: 44px;
   padding: 9px 12px;
@@ -3297,7 +3298,8 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
   color: var(--fw-ink);
   font: inherit;
 }
-.fw-auth-form .fw-field input:focus-visible {
+.fw-auth-form .fw-field input:focus-visible,
+.fw-auth-form .fw-field select:focus-visible {
   outline: 2px solid var(--fw-accent);
   outline-offset: 2px;
 }
@@ -3343,6 +3345,17 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
 .fw-auth-dialog .fw-btn:disabled {
   opacity: .6;
   cursor: default;
+}
+.fw-auth-form .fw-auth-terms {
+  margin-block-start: -4px;
+  font-size: .86rem;
+  text-align: center;
+}
+.fw-auth-terms a {
+  color: var(--fw-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .fw-auth-switch {
   justify-self: start;
