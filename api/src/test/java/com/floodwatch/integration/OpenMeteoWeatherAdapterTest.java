@@ -61,7 +61,8 @@ class OpenMeteoWeatherAdapterTest {
                 new AppProperties.Storage("", ""),
                 new AppProperties.Cors(List.of()),
                 new AppProperties.Support(null),
-                new AppProperties.Auth(""));
+                new AppProperties.Auth(""),
+                null);
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient client = builder.build();

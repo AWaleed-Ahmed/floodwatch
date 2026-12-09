@@ -121,8 +121,15 @@ create table if not exists public.users (
     display_name text not null,
     role text not null,
     team_id text,
-    created_at timestamptz not null default now()
+    created_at timestamptz not null default now(),
+    terms_version text,
+    terms_accepted_at timestamptz,
+    email_alerts boolean not null default false
 );
+
+alter table public.users add column if not exists terms_version text;
+alter table public.users add column if not exists terms_accepted_at timestamptz;
+alter table public.users add column if not exists email_alerts boolean not null default false;
 
 alter table public.areas enable row level security;
 alter table public.shelters enable row level security;

@@ -1,6 +1,6 @@
 import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer, ShelterFields } from './types'
 import { endSession, getAccessToken } from './session'
-import type { HelpRequestSubmission, HelpRequestSummary } from './types'
+import type { EmailPreferences, HelpRequestSubmission, HelpRequestSummary } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL?.trim() || '/api'
 
@@ -167,8 +167,15 @@ const get = request
 export const api = {
   login: (body: { email: string; password: string }) =>
     request<AuthResponse>('/auth/login', { method: 'POST', body }),
-  register: (body: { email: string; password: string; displayName: string }) =>
+  /** Signing up accepts the Terms of Service: the form sends acceptTerms with the version it showed. */
+  register: (body: { email: string; password: string; displayName: string; areaId: string; termsVersion: string; acceptTerms: true }) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body }),
+  emailPreferences: () => get<EmailPreferences>('/email/preferences', { authenticated: true }),
+  setEmailPreferences: (enabled: boolean) =>
+    request<EmailPreferences>('/email/preferences', { authenticated: true, method: 'PUT', body: { enabled } }),
+  /** One-click unsubscribe from an alert email link; needs no login. */
+  unsubscribeEmail: (token: string) =>
+    request<void>(`/email/unsubscribe?token=${encodeURIComponent(token)}`, { method: 'POST' }),
   areas: () => get<Area[]>('/areas'),
   dashboard: (areaId: string) => get<Dashboard>(`/dashboard?areaId=${encodeURIComponent(areaId)}`),
   risk: (areaId: string) => get<RiskAssessment>(`/risk?areaId=${encodeURIComponent(areaId)}`),

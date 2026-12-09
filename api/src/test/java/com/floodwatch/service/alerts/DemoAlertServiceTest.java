@@ -70,7 +70,7 @@ class DemoAlertServiceTest {
         assertThat(alert.demo()).isTrue();
         assertThat(alert.level()).isEqualTo(RiskLevel.HIGH);
         assertThat(alert.message()).startsWith(PREFIX);
-        assertThat(alerts.findAll()).extracting(Alert::id).containsExactly(alert.id());
+        assertThat(alerts.findAll()).extracting(stored -> stored.id()).containsExactly(alert.id());
     }
 
     /**

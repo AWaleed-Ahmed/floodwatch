@@ -153,7 +153,7 @@ public class ShelterAdminService {
         }
         Instant statusUpdatedAt = shelters.findById(id)
                 .filter(old -> old.status() == request.status())
-                .map(Shelter::statusUpdatedAt)
+                .map(old -> old.statusUpdatedAt())
                 .orElseGet(() -> Instant.now(clock));
         return new Shelter(id, areaId, name, latitude, longitude, request.status(), contact, capacity, sample, statusUpdatedAt);
     }

@@ -104,13 +104,18 @@
   "common": {
     "city": "City",
     "area": "Area",
+    "searchCity": "Search city…",
+    "searchArea": "Search area…",
+    "noMatchingCities": "No matching cities",
+    "noMatchingAreas": "No matching areas",
+    "clearSearch": "Clear search",
     "source": "Source",
     "unit": "Unit",
     "updated": "Updated",
     "loading": "Loading…",
     "backendDown": "Cannot reach the FloodWatch server. Is the backend running?",
     "disclaimer": "Modeled forecasts for learning only. This is not an official warning. Check PMD Flood Forecasting Division bulletins and call 1122 in an emergency.",
-    "footer": "FloodWatch – educational prototype (PBL, MCS NUST). Not an official warning service."
+    "footer": "FloodWatch – educational prototype by Ehtisham, Rehan, Faheem & Waleed"
   },
   "status": {
     "LIVE": "LIVE",
@@ -120,7 +125,7 @@
   },
   "auth": {
     "loginIntro": "Log in to manage alerts or access response tools.",
-    "signupIntro": "Create a resident account to follow areas and receive flood alerts.",
+    "signupIntro": "Create a resident account to follow your Islamabad sector and get flood alerts in the app and by email.",
     "demoTitle": "Demo accounts",
     "demoIntro": "Choose a demo account to fill in its email and password.",
     "useDemo": "Use {{username}}, {{role}}",
@@ -152,20 +157,46 @@
       "RESPONDER": "Responder",
       "COORDINATOR": "Relief coordinator",
       "ADMIN": "Administrator"
-    }
+    },
+    "area": "Your area (Islamabad sector)",
+    "chooseArea": "Choose your sector",
+    "areasFailed": "Sectors could not load",
+    "areaHelp": "Flood alerts for this sector are emailed to the address you enter. Areas in other cities are experimental and cannot send alerts yet.",
+    "areaRequired": "Choose your Islamabad sector for flood alerts.",
+    "areaUnavailable": "Alerts are only available for Islamabad sectors. Choose a sector in Islamabad.",
+    "termsChanged": "The Terms of Service have changed. Reload the page and review them before signing up.",
+    "termsAgreement": "By signing up you agree to the <terms>Terms of Service</terms>."
   },
   "risk": {
     "assessment": "Risk assessment",
     "missingFlow": "Reliable river flow is unavailable for this day, so the risk level is unknown.",
+    "missingRain": "Reliable rainfall data is unavailable for this day, so the risk level is unknown.",
     "missingComparison": "River flow is available, but a typical monsoon level and reliable rainfall are both missing. Risk is unknown.",
     "cachedHelp": "This assessment uses at least one saved forecast.",
     "sampleHelp": "One or more forecasts use sample data. Sample values are excluded from the assessment.",
-    "title": "Flood Risk",
+    "rainOnlyNote": "River-flow data is excluded for this area until local GloFAS mapping is verified. Risk is assessed from rainfall only.",
+    "title": "Flood Risk Assessment",
     "week": "Seven-day risk forecast",
+    "weekPeak": "7-day peak",
+    "allWeekLow": "Low all week",
+    "noPeakData": "Not enough data",
+    "whyThisLevel": "Why this level",
     "rain": "Rainfall",
     "discharge": "Modeled river flow",
     "baseline": "Typical monsoon flow",
     "ratio": "Compared with typical flow",
+    "rainThreshold": "Medium threshold: {{value}}",
+    "flowThresholds": "Medium > 1.3× · High > 2.0×",
+    "howItWorks": "How risk levels work",
+    "rules": {
+      "HIGH": "River flow exceeds 2.0× typical monsoon.",
+      "MEDIUM": "Flow exceeds 1.3× typical, or rain > 50 mm.",
+      "LOW": "Flow and rainfall stay below thresholds.",
+      "unknown": "Missing, unverified, or sample-only data."
+    },
+    "guidanceTitle": "Official guidance & next steps",
+    "alertsNote": "Get notified when flood risk rises in this area.",
+    "backToDashboard": "View dashboard",
     "unavailable": "Unavailable",
     "loadFailed": "Could not load the risk forecast.",
     "retry": "Try again",
@@ -249,6 +280,33 @@
         "torch": "Torch and spare batteries",
         "papers": "Important papers in a plastic bag"
       }
+    },
+    "instruments": {
+      "riskMeter": "Flood Risk Meter",
+      "riverTubes": "River Flow vs. Normal",
+      "emptyTube": "No rain expected",
+      "forecastShort": "Modeled",
+      "typicalShort": "Typical",
+      "rainStatus": {
+        "none": "Dry",
+        "low": "Light rain",
+        "moderate": "Moderate rain",
+        "heavy": "Heavy rain (> 50 mm)",
+        "unknown": "Unavailable"
+      },
+      "riverStatus": {
+        "below": "Below typical",
+        "normal": "Normal range",
+        "above": "Elevated (> 1.3×)",
+        "high": "Critical (> 2.0×)",
+        "unknown": "Unavailable"
+      },
+      "levelNote": {
+        "LOW": "Rainfall and river flow are within normal seasonal range.",
+        "MEDIUM": "Elevated water levels — keep watch on local drainage and streams.",
+        "HIGH": "Dangerous flood conditions — avoid low-lying crossings and stay alert.",
+        "unknown": "Live hydrological readings are unavailable for this day."
+      }
     }
   },
   "alerts": {
@@ -297,13 +355,22 @@
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
     "demo": "Demo alert · for testing only",
-    "why": "Why this alert was issued"
+    "why": "Why this alert was issued",
+    "emailHelp": "Flood alerts for the areas you follow can also be emailed to your sign-up address.",
+    "emailOn": "Flood alerts for the areas you follow are emailed to {{email}}.",
+    "emailOff": "Email alerts are off. Nothing is emailed to {{email}}.",
+    "emailDisable": "Stop email alerts",
+    "emailEnable": "Email me flood alerts",
+    "emailEnableTerms": "Turning email alerts on means you agree to the Terms of Service.",
+    "emailFailed": "Your email alert setting could not be loaded or saved. Try again shortly."
   },
   "incidents": {
     "viewRelief": "View relief for this incident",
     "reportedAt": "Reported",
     "supplies": "Supplies for this incident",
     "noSupplies": "No supplies have been recorded for this incident.",
+    "noSuppliesShort": "No supplies",
+    "noVolunteersShort": "No volunteers",
     "suppliesFailed": "Could not load the incident’s supplies.",
     "refreshSupplies": "Refresh supplies",
     "teamVolunteers": "View volunteers for this team",
@@ -632,14 +699,16 @@
       "title": "Before a flood",
       "steps": [
         "Follow official flood warnings and know your local evacuation routes.",
-        "Keep drinking water, essential medicines, ID documents, a phone charger and a torch ready."
+        "Keep drinking water, essential medicines, ID documents, a phone charger and a torch ready.",
+        "Move valuables and electrical items to upper floors and know how to shut off gas and power."
       ]
     },
     "after": {
       "title": "After a flood",
       "steps": [
         "Return home only when local authorities say it is safe.",
-        "Stay away from standing water. It can be contaminated or electrically charged."
+        "Stay away from standing water. It can be contaminated or electrically charged.",
+        "Boil or disinfect drinking water and check walls, gas lines and wiring before turning power back on."
       ]
     },
     "resources": "Shelters and official guidance",
@@ -761,7 +830,7 @@
     "riverFlow": "Modelled stream flow",
     "typicalFlow": "Typical monsoon flow",
     "flowRatio": "Flow compared with typical",
-    "stream": "Nearest named river or stream",
+    "stream": "Nearest River/Stream",
     "sectorCentre": "Sector centre",
     "modelReason": "Model reason",
     "riskMethod": "HIGH when the modelled flow is more than 2× the typical monsoon flow. MEDIUM when it is more than 1.3×, or when more than 50 mm of rain is forecast for the day. Otherwise LOW. Sample data never sets a level."
@@ -770,7 +839,7 @@
     "eyebrow": "Flood outlook",
     "today": "Today",
     "week": "Next 7 days",
-    "why": "Why? See the details",
+    "why": "Learn more",
     "summary": {
       "calm": {
         "title": "<now>No elevated river-flow signal</now> for today",
@@ -778,23 +847,47 @@
       },
       "mediumToday": {
         "title": "<now>Some flood risk</now> today",
-        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses",
+          "Keep your phone charged",
+          "Know your nearest shelter"
+        ]
       },
       "highToday": {
         "title": "<now>High flood risk</now> today",
-        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you."
+        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you.",
+        "steps": [
+          "Stay away from nullahs, underpasses and low ground",
+          "Be ready to move to a shelter",
+          "Call 1122 if water is rising around you"
+        ]
       },
       "mediumTodayHighLater": {
         "title": "<now>Some risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "highLater": {
         "title": "<now>Low risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "mediumLater": {
         "title": "<now>Low risk</now> today, <peak>some risk</peak> on {{day}}",
-        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day."
+        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day.",
+        "steps": [
+          "Check again before {{day}}",
+          "Avoid nullah banks that day"
+        ]
       },
       "unknownToday": {
         "title": "Today's risk isn't known yet",
@@ -802,7 +895,11 @@
       },
       "unknown": {
         "title": "We can't work out the flood risk right now",
-        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency."
+        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency.",
+        "steps": [
+          "Check the PMD flood bulletins",
+          "Call 1122 in an emergency"
+        ]
       }
     },
     "actionsLabel": "What you can do",
@@ -875,7 +972,7 @@
     "riskLevelLabel": "Risk Level",
     "lastUpdatedLabel": "Last Updated",
     "safetyResources": "Safety Resources",
-    "quickActions": "Quick Actions",
+    "quickActions": "Learn more",
     "flowInformation": "Flow Information",
     "viewFullDetails": "View Full Details",
     "hideFullDetails": "Hide Full Details",
@@ -892,6 +989,37 @@
       "storm": "Thunderstorm",
       "unavailable": "Forecast"
     },
+    "trends": {
+      "rainTitle": "Rainfall & Probability",
+      "riverTitle": "River Discharge",
+      "sevenDay": "7 days",
+      "hourly": "Hourly",
+      "sevenDayTotal": "7-day total",
+      "dayTotal": "Day total",
+      "peakChance": "Peak chance",
+      "sevenDayPeak": "7-day peak",
+      "selectedDay": "Selected day",
+      "rainLegend": "Rainfall (mm)",
+      "probLegend": "Rain probability (%)",
+      "dischargeLegend": "Modeled flow (m³/s)",
+      "baselineLegend": "Typical monsoon flow ({{value}} m³/s)",
+      "baselineShort": "Typical: {{value}} m³/s",
+      "viewTable": "View values table",
+      "timeCol": "Time",
+      "rainCol": "Rainfall (mm)",
+      "probCol": "Rain chance (%)",
+      "flowCol": "Flow (m³/s)",
+      "feedLoadFailed": "Weather and river trend feeds could not be loaded right now.",
+      "bothMissing": "Both the rainfall and river discharge feeds are currently unavailable for this area.",
+      "rainMissing": "The rainfall forecast feed is currently unavailable for this area.",
+      "riverMissing": "The river discharge feed is currently unavailable for this area.",
+      "rainCardMissing": "Rainfall and rain probability readings are currently unavailable from the weather feed.",
+      "riverCardMissing": "Modeled river discharge readings are currently unavailable from the flood feed.",
+      "riverUnverified": "Modeled river discharge is hidden for this area until local river channel mapping is verified.",
+      "cachedNotice": "Live feed did not respond — showing the last saved forecast.",
+      "sampleNotice": "Live feed unavailable — showing sample data for display only.",
+      "noHourlyForDay": "Hourly breakdown is not available for this day."
+    },
     "day": {
       "LOW": {
         "title": "<now>Low flood risk</now> on {{day}}",
@@ -899,11 +1027,20 @@
       },
       "MEDIUM": {
         "title": "<now>Some flood risk</now> on {{day}}",
-        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses that day",
+          "Know your nearest shelter"
+        ]
       },
       "HIGH": {
         "title": "<now>High flood risk</now> on {{day}}",
-        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "unknown": {
         "title": "{{day}}'s risk isn't known yet",
@@ -927,5 +1064,40 @@
       "details": "Sources and details",
       "none": "There are no readings for this week yet."
     }
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "version": "Version {{version}}",
+    "intro": "These terms apply when you create a FloodWatch resident account. By signing up you agree to them.",
+    "prototype": {
+      "title": "An educational prototype, not an official warning service",
+      "body": "FloodWatch is a university student project built for learning. Its risk levels come from modeled forecasts and simple rules, and they can be late, wrong or missing. It is not an official flood warning service. For official warnings follow the Pakistan Meteorological Department (PMD) and NDMA, and in an emergency call Rescue 1122. Never wait for a FloodWatch alert before acting on official advice."
+    },
+    "emails": {
+      "title": "Flood alerts by email",
+      "body": "When you sign up you choose an Islamabad sector, and FloodWatch follows it for you. When the risk for an area you follow reaches your chosen level, an alert is emailed to the address you signed up with and also shown in the app. Repeat alerts for the same area are limited to one every six hours. Areas in other cities are experimental and do not send alerts."
+    },
+    "stop": {
+      "title": "How to stop email alerts",
+      "body": "Every alert email has a \"Stop these emails\" link that turns email alerts off with one click, without signing in. You can also sign in and choose \"Stop email alerts\" on the Alerts page, or stop following an area there. To have your account removed, write to the Support contact shown on the site."
+    },
+    "data": {
+      "title": "Your data",
+      "body": "FloodWatch stores your name, email address, a secure hash of your password, the areas you follow and when you accepted these terms. Your email address is used only to sign you in and to send the alerts you asked for. It is never sold or shared, and it is not written to the server logs."
+    },
+    "changes": {
+      "title": "Changes to these terms",
+      "body": "If these terms change, the version date above changes too, and new sign-ups must accept the new version."
+    }
+  },
+  "unsubscribe": {
+    "title": "Email alerts",
+    "working": "Turning off email alerts…",
+    "done": "Email alerts are off. You will not get flood alert emails from FloodWatch any more.",
+    "invalid": "This unsubscribe link is not valid or is incomplete.",
+    "failed": "Email alerts could not be turned off right now. Try again in a moment.",
+    "retry": "Try again",
+    "manage": "You can sign in and turn email alerts on or off on the Alerts page.",
+    "toAlerts": "Go to Alerts"
   }
 }

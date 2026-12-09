@@ -112,7 +112,7 @@ public class ShelterService {
         boolean allAreas = areaId == null || areaId.isBlank();
         boolean allCities = city == null || city.isBlank();
         Map<String, Area> areaById = areas.findAll().stream()
-                .collect(Collectors.toMap(Area::id, Function.identity(), (first, ignored) -> first));
+                .collect(Collectors.toMap(area -> area.id(), Function.identity(), (first, ignored) -> first));
         List<Shelter> matching = shelters.findAll().stream()
                 .filter(shelter -> allAreas || shelter.areaId().equals(areaId))
                 .filter(shelter -> allCities || cityMatches(areaById.get(shelter.areaId()), city))
@@ -125,7 +125,7 @@ public class ShelterService {
         double[] point = origin.get();
         return matching.stream()
                 .sorted(Comparator.comparingDouble((Shelter shelter) -> GeoDistance.kilometres(point[0], point[1], shelter.latitude(), shelter.longitude()))
-                        .thenComparing(Shelter::name))
+                        .thenComparing(shelter -> shelter.name()))
                 .toList();
     }
 

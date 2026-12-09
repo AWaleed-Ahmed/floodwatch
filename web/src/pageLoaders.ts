@@ -6,11 +6,12 @@ export const loadHelpRequest = () => import('./pages/HelpRequestPage')
 export const loadRelief = () => import('./pages/ReliefPage')
 export const loadAdmin = () => import('./pages/AdminPage')
 export const loadRisk = () => import('./pages/RiskPage')
-export const loadLogin = () => import('./pages/LoginPage')
 export const loadShelters = () => import('./pages/ShelterMapPage')
 export const loadSafety = () => import('./pages/SafetyInfoPage')
 export const loadPlaceholder = () => import('./pages/PlaceholderPage')
 export const loadNotFound = () => import('./pages/NotFoundPage')
+export const loadTerms = () => import('./pages/TermsPage')
+export const loadUnsubscribe = () => import('./pages/UnsubscribePage')
 
 const BY_PATH: Record<string, () => Promise<unknown>> = {
   '/dashboard': loadDashboard,
@@ -22,7 +23,6 @@ const BY_PATH: Record<string, () => Promise<unknown>> = {
   '/incidents': loadIncidents,
   '/relief': loadRelief,
   '/admin': loadAdmin,
-  '/login': loadLogin,
 }
 
 /** Start loading a page's code; resolves when it is ready (never rejects). */

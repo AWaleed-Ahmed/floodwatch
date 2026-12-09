@@ -113,7 +113,7 @@ class SubscriptionServiceTest {
     void experimentalAreaCannotBeFollowed() {
         assertThatThrownBy(() -> service.subscribe(ALI, "pilot-area", null))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("Alerts are unavailable for experimental areas.");
+                .hasMessage("Alerts are only available for Islamabad sectors. Areas in other cities are experimental and cannot be followed yet.");
         assertThat(service.mine(ALI)).isEmpty();
     }
 

@@ -7,6 +7,7 @@ import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { reloadAreas } from '../hooks/useSelectedArea'
+import { slowNetwork } from '../lib/network'
 
 const sections = ['areas', 'shelters', 'rules', 'demo', 'users'] as const
 type Section = typeof sections[number]
@@ -177,13 +178,35 @@ export function AdminPage() {
 
   return (
     <div className="atlas-admin atlas-relief">
-      <header className="atlas-admin-hero">
-        <div className="atlas-admin-hero-copy">
-          <span className="atlas-admin-hero-icon"><AdminIcon /></span>
-          <div><h1 id="admin-title">{t('nav.admin')}</h1><p>{t('admin.intro')}</p></div>
+      <section className="fw-dash-hero fw-admin-hero" aria-labelledby="admin-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/hero-banner.jpg"
+            srcSet="/images/hero-banner-720.jpg 720w, /images/hero-banner.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            <span className="fw-hero-risk-pill" data-level="LOW">
+              <AdminIcon />
+              <span>{t('nav.admin')}</span>
+            </span>
+            <h1 id="admin-title" className="fw-dash-hero-title">{t('nav.admin')}</h1>
+            <p className="fw-dash-hero-location fw-page-hero-sub">{t('admin.intro')}</p>
+          </div>
+          <button type="button" className="fw-hero-action-btn" disabled={locked} onClick={refresh}>
+            <span>{t('admin.refresh')}</span>
+            <AtlasArrow />
+          </button>
         </div>
-        <button type="button" className="atlas-admin-refresh" disabled={locked} onClick={refresh}>{t('admin.refresh')} <AtlasArrow /></button>
-      </header>
+      </section>
       <div className="atlas-incident-toolbar atlas-admin-tabs">
         <div className="atlas-incident-filters" role="group" aria-label={t('admin.sections')}>
           {sections.map((item) => <button type="button" key={item} aria-pressed={item === section} disabled={busy} onClick={() => {

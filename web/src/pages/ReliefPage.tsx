@@ -7,6 +7,7 @@ import type { Allocation, Incident, ResponseTeam, Supply, Volunteer } from '../a
 import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
+import { slowNetwork } from '../lib/network'
 
 const maximum = 1_000_000
 const fields = ['supplies', 'allocations', 'volunteers', 'incidents', 'teams'] as const
@@ -137,18 +138,43 @@ export function ReliefPage() {
 
   return (
     <div className="atlas-relief">
-      <header className="atlas-relief-hero">
-        <div className="atlas-relief-hero-copy">
-          <span className="atlas-relief-hero-icon"><ReliefIcon /></span>
-          <div><h1 id="relief-title">{t('nav.relief')}</h1><p>{t('relief.intro')}</p></div>
+      <section className="fw-dash-hero fw-relief-hero" aria-labelledby="relief-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/shelter-hero.jpg"
+            srcSet="/images/shelter-hero-720.jpg 720w, /images/shelter-hero.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            <span className="fw-hero-risk-pill" data-level="LOW">
+              <ReliefIcon />
+              <span>{t('nav.relief')}</span>
+            </span>
+            <h1 id="relief-title" className="fw-dash-hero-title">{t('nav.relief')}</h1>
+            <p className="fw-dash-hero-location fw-page-hero-sub">{t('relief.intro')}</p>
+          </div>
+          <button className="fw-hero-action-btn" type="button" disabled={locked} onClick={refresh}>
+            <span>{t('relief.refresh')}</span>
+            <AtlasArrow />
+          </button>
         </div>
-        <button className="atlas-relief-refresh" type="button" disabled={locked} onClick={refresh}>{t('relief.refresh')} <AtlasArrow /></button>
-      </header>
+      </section>
       <nav className="atlas-incident-toolbar atlas-relief-nav" aria-label={t('nav.relief')}>
-        {fields.slice(0, 3).map((section) => <a key={section} href={'#relief-' + section}>{t('relief.' + section)}</a>)}
+        {(['supplies', 'volunteers', 'allocations'] as const).map((section) => (
+          <a key={section} href={'#relief-' + section}>{t('relief.' + section)}</a>
+        ))}
       </nav>
       {notice && <Banner tone={notice.error ? 'error' : 'info'}>{notice.message}</Banner>}
       {busy && <p role="status" className="atlas-note">{t('relief.saving')}</p>}
+      <div className="fw-relief-top-grid">
       <section className="atlas-relief-section" id="relief-supplies" aria-labelledby="relief-supplies-title">
         <h2 id="relief-supplies-title">{t('relief.supplies')}</h2>
         <p>{t('relief.stockHelp')}</p>
@@ -200,6 +226,48 @@ export function ReliefPage() {
         </ul>}
       </section>
 
+      <section className="atlas-relief-section" id="relief-volunteers" aria-labelledby="relief-volunteers-title">
+        <h2 id="relief-volunteers-title">{t('relief.volunteers')}</h2>
+        {teamId && <p>{t('relief.team')}: <bdi>{teamScope?.name ?? teamId}</bdi> · <Link className="atlas-auth-text-link" to="/relief#relief-volunteers">{t('relief.allVolunteers')}</Link></p>}
+        {canWrite && !failed.includes('volunteers') && (
+          <details className="atlas-relief-tool">
+            <summary>{t('relief.addVolunteer')}</summary>
+            <form onSubmit={(event) => submit(event, (data) => api.addVolunteer({
+              name: fieldText(data, 'name'), phone: fieldText(data, 'phone'),
+              skills: fieldText(data, 'skills').split(/[,،]/).map((skill) => skill.trim()).filter(Boolean),
+              teamId: fieldText(data, 'team') || null, available: data.has('available'),
+            }), 'volunteerAdded')}>
+              <fieldset disabled={locked}>
+                <label>{t('relief.name')}<input name="name" maxLength={80} required /></label>
+                <label>{t('relief.phone')}<input name="phone" type="tel" maxLength={20} dir="ltr" required /></label>
+                <label>{t('relief.skills')}<input name="skills" /></label>
+                <SelectField key={teamScope?.id} label={t('relief.team')} name="team" initial={teamScope?.id}>
+                  <option value="">{t('incidents.unassigned')}</option>
+                  {board.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </SelectField>
+                <label className="atlas-relief-check"><input name="available" type="checkbox" defaultChecked />{t('relief.volunteerAvailable')}</label>
+                <Action>{t('relief.addVolunteer')}</Action>
+              </fieldset>
+            </form>
+          </details>
+        )}
+        {state('volunteers', displayedVolunteers.length)}
+        {!!displayedVolunteers.length && <ul className="atlas-relief-list">
+          {displayedVolunteers.map((person) => (
+            <li key={person.id}>
+              <div className="atlas-relief-row">
+                <h3 dir="auto">{person.name}</h3>
+                <span className="atlas-incident-status" data-status={person.available ? 'ASSIGNED' : 'RESOLVED'}>{t(person.available ? 'relief.volunteerAvailable' : 'relief.volunteerUnavailable')}</span>
+              </div>
+              {person.teamId && <p dir="auto">{board.teams.find((team) => team.id === person.teamId)?.name ?? person.teamId}</p>}
+              {!!person.skills.length && <p dir="auto">{person.skills.join(i18n.language === 'ur' ? '، ' : ', ')}</p>}
+              {canWrite && person.phone && <p>{t('relief.phone')}: <bdi>{person.phone}</bdi></p>}
+            </li>
+          ))}
+        </ul>}
+      </section>
+      </div>
+
       <section className="atlas-relief-section" id="relief-allocations" aria-labelledby="relief-allocations-title">
         <h2 id="relief-allocations-title">{t('relief.allocations')}</h2>
         <p>{t('relief.allocationHelp')}</p>
@@ -249,47 +317,6 @@ export function ReliefPage() {
               </li>
             )
           })}
-        </ul>}
-      </section>
-
-      <section className="atlas-relief-section" id="relief-volunteers" aria-labelledby="relief-volunteers-title">
-        <h2 id="relief-volunteers-title">{t('relief.volunteers')}</h2>
-        {teamId && <p>{t('relief.team')}: <bdi>{teamScope?.name ?? teamId}</bdi> · <Link className="atlas-auth-text-link" to="/relief#relief-volunteers">{t('relief.allVolunteers')}</Link></p>}
-        {canWrite && !failed.includes('volunteers') && (
-          <details className="atlas-relief-tool">
-            <summary>{t('relief.addVolunteer')}</summary>
-            <form onSubmit={(event) => submit(event, (data) => api.addVolunteer({
-              name: fieldText(data, 'name'), phone: fieldText(data, 'phone'),
-              skills: fieldText(data, 'skills').split(/[,،]/).map((skill) => skill.trim()).filter(Boolean),
-              teamId: fieldText(data, 'team') || null, available: data.has('available'),
-            }), 'volunteerAdded')}>
-              <fieldset disabled={locked}>
-                <label>{t('relief.name')}<input name="name" maxLength={80} required /></label>
-                <label>{t('relief.phone')}<input name="phone" type="tel" maxLength={20} dir="ltr" required /></label>
-                <label>{t('relief.skills')}<input name="skills" /></label>
-                <SelectField key={teamScope?.id} label={t('relief.team')} name="team" initial={teamScope?.id}>
-                  <option value="">{t('incidents.unassigned')}</option>
-                  {board.teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-                </SelectField>
-                <label className="atlas-relief-check"><input name="available" type="checkbox" defaultChecked />{t('relief.volunteerAvailable')}</label>
-                <Action>{t('relief.addVolunteer')}</Action>
-              </fieldset>
-            </form>
-          </details>
-        )}
-        {state('volunteers', displayedVolunteers.length)}
-        {!!displayedVolunteers.length && <ul className="atlas-relief-list">
-          {displayedVolunteers.map((person) => (
-            <li key={person.id}>
-              <div className="atlas-relief-row">
-                <h3 dir="auto">{person.name}</h3>
-                <span className="atlas-incident-status" data-status={person.available ? 'ASSIGNED' : 'RESOLVED'}>{t(person.available ? 'relief.volunteerAvailable' : 'relief.volunteerUnavailable')}</span>
-              </div>
-              {person.teamId && <p dir="auto">{board.teams.find((team) => team.id === person.teamId)?.name ?? person.teamId}</p>}
-              {!!person.skills.length && <p dir="auto">{person.skills.join(i18n.language === 'ur' ? '، ' : ', ')}</p>}
-              {canWrite && person.phone && <p>{t('relief.phone')}: <bdi>{person.phone}</bdi></p>}
-            </li>
-          ))}
         </ul>}
       </section>
     </div>

@@ -67,7 +67,7 @@ public class TestStorageConfig {
         {
             storage.upsert("users", "id", new UserAccount(
                     seed.id(), seed.username() + "@example.com", seed.username(),
-                    seed.passwordHash(), seed.displayName(), seed.role(), seed.teamId(), SEED_TIME));
+                    seed.passwordHash(), seed.displayName(), seed.role(), seed.teamId(), SEED_TIME, null, null, false));
         }
         return storage;
     }

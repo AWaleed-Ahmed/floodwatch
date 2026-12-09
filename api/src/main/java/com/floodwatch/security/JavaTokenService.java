@@ -167,7 +167,7 @@ public class JavaTokenService implements AccessTokenVerifier {
      */
 
 
-    private static String resolveSecret
+    static String resolveSecret
     (
         AppProperties props
     ) {
@@ -190,7 +190,7 @@ public class JavaTokenService implements AccessTokenVerifier {
      */
 
 
-    private static byte[] deriveKey
+    static byte[] deriveKey
     (
         String secret
     ) {

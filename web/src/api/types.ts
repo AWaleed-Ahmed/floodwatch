@@ -198,3 +198,9 @@ export interface RiskAssessment {
   dataStatus: DataStatus
   disclaimer: string
 }
+
+/** Whether flood alerts are emailed to the caller's sign-up address. */
+export interface EmailPreferences {
+  enabled: boolean
+  email: string
+}
