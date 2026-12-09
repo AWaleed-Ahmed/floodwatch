@@ -9,7 +9,6 @@ package com.floodwatch.service.alerts;
 
 import com.floodwatch.config.AppProperties;
 import com.floodwatch.model.Alert;
-import com.floodwatch.model.Area;
 import com.floodwatch.model.AlertRule;
 import com.floodwatch.model.RiskAssessment;
 import com.floodwatch.model.RiskLevel;
@@ -146,7 +145,7 @@ public class AlertScheduler {
         {
             return;
         }
-        String areaName = areas.findById(rule.areaId()).map(Area::name).orElse(rule.areaId());
+        String areaName = areas.findById(rule.areaId()).map(area -> area.name()).orElse(rule.areaId());
         String message = "Flood risk for " + areaName + " is " + level + ". " + assessment.reason() + " " + DISCLAIMER_SUFFIX;
         alertService.raise(new Alert(UUID.randomUUID().toString(), rule.areaId(), level, message, assessment.reason(), now, false));
     }

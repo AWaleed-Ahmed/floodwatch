@@ -256,7 +256,7 @@ public class IncidentService {
         Collections.reverse(newestFirst);
         return newestFirst.stream()
                 .filter(incident -> status == null || incident.status() == status)
-                .sorted(Comparator.comparing(Incident::createdAt).reversed())
+                .sorted(Comparator.comparing((Incident incident) -> incident.createdAt()).reversed())
                 .toList();
     }
 

@@ -122,7 +122,7 @@ class ApiErrorHandlingTest {
     void oversizedBodyReturns413() throws Exception {
         String body = "x".repeat(OVER_LIMIT_BYTES);
         mvc.perform(post("/api/areas").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isPayloadTooLarge())
+                .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.status").value(413));
     }
 

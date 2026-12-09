@@ -7,7 +7,6 @@
 
 package com.floodwatch.service.relief;
 
-import com.floodwatch.model.Allocation;
 import com.floodwatch.model.AllocationStatus;
 import com.floodwatch.model.Supply;
 import com.floodwatch.repository.AllocationRepository;

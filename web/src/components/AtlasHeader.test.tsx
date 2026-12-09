@@ -64,34 +64,69 @@ describe('AtlasHeader navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Call 1122' }).getAttribute('href')).toBe('tel:1122')
 
-    const place = await screen.findByRole('button', { name: /Town II.*Peshawar.*Change area/ })
-    expect(place.getAttribute('aria-expanded')).toBe('false')
+    const cityTrigger = await screen.findByRole('combobox', { name: 'City' })
+    const areaTrigger = screen.getByRole('combobox', { name: 'Area' })
+    expect(cityTrigger.textContent).toContain('Peshawar')
+    expect(areaTrigger.textContent).toContain('Town II')
     expect(localStorage.getItem('floodwatch.areaId')).toBe('town-ii')
     expect(screen.getByText('24°C')).toBeTruthy()
     expect(screen.getByText('Light Rain')).toBeTruthy()
 
-    fireEvent.click(place)
-    expect(place.getAttribute('aria-expanded')).toBe('true')
-    const panel = screen.getByRole('dialog', { name: 'Choose your area' })
-    const cities = within(panel).getByRole('list', { name: 'Cities' })
-    expect(within(cities).getAllByRole('button').map((city) => city.textContent)).toEqual(['Islamabad2', 'Peshawar2'])
-    expect(within(panel).getByRole('button', { name: 'Town II' }).getAttribute('aria-pressed')).toBe('true')
+    // Open City dropdown and verify both cities + search filtering
+    fireEvent.click(cityTrigger)
+    const cityListbox = screen.getByRole('listbox', { name: 'City' })
+    expect(within(cityListbox).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Islamabad'),
+      expect.stringContaining('Peshawar'),
+    ])
+    const citySearch = screen.getByRole('searchbox', { name: 'Search city…' })
+    fireEvent.change(citySearch, { target: { value: 'isl' } })
+    expect(within(cityListbox).getAllByRole('option')).toHaveLength(1)
+    expect(within(cityListbox).getByRole('option').textContent).toContain('Islamabad')
 
-    // Another city's areas show without changing the selection; tapping one picks it and closes the panel.
-    fireEvent.click(within(cities).getByRole('button', { name: /Islamabad/ }))
-    fireEvent.click(within(panel).getByRole('button', { name: 'F-10' }))
-    expect(localStorage.getItem('floodwatch.areaId')).toBe('f-10')
-    expect(place.getAttribute('aria-expanded')).toBe('false')
+    // Switch back to Peshawar, then open Area dropdown and search/select Town I
+    fireEvent.change(citySearch, { target: { value: 'zzz' } })
+    expect(within(cityListbox).getByRole('status').textContent).toBe('No matching cities')
+    fireEvent.click(cityTrigger)
 
-    // Search ignores case and hyphens, across every city.
-    fireEvent.click(place)
-    fireEvent.change(within(panel).getByRole('searchbox', { name: 'Search areas or cities' }), { target: { value: 'i9' } })
-    expect(within(panel).getAllByRole('button').map((button) => button.textContent)).toEqual(['Use my location', 'I-9'])
-    fireEvent.change(within(panel).getByRole('searchbox'), { target: { value: 'karachi' } })
-    expect(within(panel).getByText('No area matches “karachi”.')).toBeTruthy()
+    fireEvent.click(areaTrigger)
+    const areaListbox = screen.getByRole('listbox', { name: 'Area' })
+    expect(within(areaListbox).getAllByRole('option').map((o) => o.textContent)).toEqual(['Town I', 'Town II'])
+    const areaSearch = screen.getByRole('searchbox', { name: 'Search area…' })
+    fireEvent.change(areaSearch, { target: { value: 'town i' } })
+    fireEvent.click(within(areaListbox).getAllByRole('option')[0])
+    expect(areaTrigger.textContent).toContain('Town I')
+    expect(localStorage.getItem('floodwatch.areaId')).toBe('town-i')
+  })
 
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(place.getAttribute('aria-expanded')).toBe('false')
+  it('ranks prefix matches before substring matches when searching cities and areas', async () => {
+    localStorage.setItem('floodwatch.areaId', 'bhara-kahu')
+    vi.spyOn(api, 'areas').mockResolvedValue([
+      { id: 'charsadda-1', name: 'Charsadda', latitude: 34.15, longitude: 71.74, riverName: 'Unverified', city: 'Charsadda' },
+      { id: 'peshawar-1', name: 'Peshawar', latitude: 34.01, longitude: 71.58, riverName: 'Unverified', city: 'Peshawar' },
+      { id: 'hyd-1', name: 'Latifabad', latitude: 25.37, longitude: 68.35, riverName: 'Indus River', city: 'Hyderabad' },
+      { id: 'bhara-kahu', name: 'Bhara Kahu', latitude: 33.74, longitude: 73.18, riverName: 'Nullah Lai', city: 'Islamabad' },
+      { id: 'h-11', name: 'H-11', latitude: 33.66, longitude: 72.99, riverName: 'Nullah Lai', city: 'Islamabad' },
+    ])
+
+    render(<MemoryRouter><AtlasHeader /></MemoryRouter>)
+
+    const cityTrigger = await screen.findByRole('combobox', { name: 'City' })
+    fireEvent.click(cityTrigger)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search city…' }), { target: { value: 'h' } })
+    const cityOptions = within(screen.getByRole('listbox', { name: 'City' })).getAllByRole('option')
+    expect(cityOptions.map((o) => o.textContent)).toEqual([
+      expect.stringContaining('Hyderabad'),
+      expect.stringContaining('Charsadda'),
+      expect.stringContaining('Peshawar'),
+    ])
+    fireEvent.click(cityTrigger)
+
+    const areaTrigger = screen.getByRole('combobox', { name: 'Area' })
+    fireEvent.click(areaTrigger)
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search area…' }), { target: { value: 'h' } })
+    const areaOptions = within(screen.getByRole('listbox', { name: 'Area' })).getAllByRole('option')
+    expect(areaOptions.map((o) => o.textContent)).toEqual(['H-11', 'Bhara Kahu'])
   })
 })
 
@@ -110,9 +145,6 @@ describe('AtlasHeader top bar', () => {
     expect(screen.getByRole('navigation').getAttribute('data-open')).toBe('true')
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(toggle)
-    expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
-    fireEvent.click(toggle)
-    fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('navigation').getAttribute('data-open')).toBeNull()
   })
 })

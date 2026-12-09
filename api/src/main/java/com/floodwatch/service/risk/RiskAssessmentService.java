@@ -10,9 +10,7 @@ package com.floodwatch.service.risk;
 import com.floodwatch.integration.RiverDataProvider;
 import com.floodwatch.integration.WeatherDataProvider;
 import com.floodwatch.model.Area;
-import com.floodwatch.model.Baseline;
 import com.floodwatch.model.DataStatus;
-import com.floodwatch.model.ForecastPoint;
 import com.floodwatch.model.ForecastSeries;
 import com.floodwatch.model.RiskAssessment;
 import com.floodwatch.model.RiskLevel;
@@ -26,7 +24,6 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 
@@ -151,7 +148,7 @@ public class RiskAssessmentService {
                 );
         ForecastSeries rain = weather.hourlyRain(area);
         Double baseline = area.hasVerifiedRiverFlow() && isTrusted(discharge)
-                ? baselines.baselineFor(area, today).map(Baseline::median).filter(value -> value > 0).orElse(null)
+                ? baselines.baselineFor(area, today).map(stored -> stored.median()).filter(value -> value > 0).orElse(null)
                 : null;
         return days.stream()
                 .map(day -> assessDay(area, day, discharge, rain, baseline))
@@ -238,7 +235,7 @@ public class RiskAssessmentService {
         return series.points().stream()
                 .filter(point -> point.value() != null)
                 .filter(point -> LocalDate.ofInstant(point.time(), ZoneOffset.UTC).equals(day))
-                .map(ForecastPoint::value)
+                .map(point -> point.value())
                 .findFirst()
                 .orElse(null);
     }
@@ -261,14 +258,14 @@ public class RiskAssessmentService {
         Instant end = day.plusDays(1).atStartOfDay(PAKISTAN_ZONE).toInstant();
         List<Double> hours = series.points().stream()
                 .filter(point -> !point.time().isBefore(start) && point.time().isBefore(end))
-                .map(ForecastPoint::value)
+                .map(point -> point.value())
                 .filter(Objects::nonNull)
                 .toList();
         if (hours.size() < MIN_RAIN_HOURS)
         {
             return null;
         }
-        double sum = hours.stream().mapToDouble(Double::doubleValue).sum();
+        double sum = hours.stream().mapToDouble(value -> value.doubleValue()).sum();
         return Math.round(sum * 100.0) / 100.0;
     }
 

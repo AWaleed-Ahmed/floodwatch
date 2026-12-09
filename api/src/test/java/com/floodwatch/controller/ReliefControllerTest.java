@@ -52,7 +52,6 @@ import org.springframework.test.web.servlet.MvcResult;
 class ReliefControllerTest {
 
 
-    private static final String LOGIN = "/api/auth/login";
     private static final String SUPPLIES = "/api/supplies";
     private static final String ALLOCATIONS = "/api/allocations";
     private static final String VOLUNTEERS = "/api/volunteers";

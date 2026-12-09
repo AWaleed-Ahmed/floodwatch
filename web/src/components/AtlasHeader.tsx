@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../api/session'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { prepareLanguage, switchLanguage } from '../lib/language'
-import { useUserLocation } from '../lib/location'
-import { LocationPicker } from './LocationPicker'
+import { locate, useUserLocation } from '../lib/location'
+import { CityAreaPicker } from './AreaPicker'
 import { WeatherIcon } from './WeatherIcon'
 import { Wordmark } from './Wordmark'
 
@@ -21,7 +21,7 @@ function roleLinks(role: string | undefined): { community: string[]; staff: stri
 }
 
 function NavIcon({ name }: { name: string }) {
-  const common = { viewBox: '0 0 24 24', width: 18, height: 18, 'aria-hidden': true as const, fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  const common = { viewBox: '0 0 24 24', width: 21, height: 21, 'aria-hidden': true as const, fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   if (name === 'dashboard') {
     return <svg {...common}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" fill="currentColor" stroke="none" /></svg>
   }
@@ -53,9 +53,36 @@ function TopLocationPill() {
   const { t } = useTranslation()
   const { areas, areaId, setAreaId } = useSelectedArea()
   const location = useUserLocation()
-  const fallback = location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating') : t('atlas.region')
 
-  return <LocationPicker areas={areas} areaId={areaId} onChange={setAreaId} fallback={fallback} />
+  return (
+    <div className="fw-location-pill" data-state={location.status}>
+      <button
+        type="button"
+        className="fw-location-pin-btn"
+        title={t('location.chipTitle')}
+        aria-label={t('location.chipTitle')}
+        onClick={locate}
+      >
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+          <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
+          <circle cx="10" cy="8" r="2.3" fill="#ffffff" />
+        </svg>
+      </button>
+      {areas.length > 0 ? (
+        <CityAreaPicker
+          areas={areas}
+          areaId={areaId}
+          onChange={setAreaId}
+          className="fw-header-city-area-picker"
+          hideLabels
+        />
+      ) : (
+        <span className="fw-location-fallback">
+          {location.status === 'idle' || location.status === 'locating' ? t('location.chipLocating') : t('atlas.region')}
+        </span>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -69,68 +96,59 @@ export function AtlasHeader() {
   const { areaId } = useSelectedArea()
   const headerWeather = useHeaderWeather(areaId)
   const [menuOpen, setMenuOpen] = useState(false)
-  // Escape closes the phone menu; following a link closes it too.
-  useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [menuOpen])
 
   const { community, staff } = roleLinks(session?.role)
   const nextLang = i18n.language === 'ur' ? 'en' : 'ur'
   const link = (key: string) => (
     <NavLink key={key} to={'/' + key} className="fw-nav-link" onClick={() => setMenuOpen(false)}>
-      <span className="fw-nav-icon"><NavIcon name={key} /></span>
-      <span className="fw-nav-text">
-        <span>{t('nav.' + key)}</span>
-        {i18n.exists('menu.hints.' + key) && <small className="fw-nav-hint">{t('menu.hints.' + key)}</small>}
-      </span>
+      <NavIcon name={key} />
+      <span>{t('nav.' + key)}</span>
     </NavLink>
   )
 
   return (
     <>
-      <div
-        className="fw-nav-backdrop"
-        data-open={menuOpen ? 'true' : undefined}
-        aria-hidden="true"
-        onClick={() => setMenuOpen(false)}
-      />
+      {menuOpen && (
+        <button
+          type="button"
+          className="fw-nav-backdrop"
+          aria-label={t('menu.close')}
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
 
       <header className="fw-topbar">
         <a className="atlas-skip" href="#atlas-main">{t('atlas.skip')}</a>
         <div className="fw-topbar-shell">
-        <div className="fw-topbar-inner">
-          <div className="fw-topbar-left">
-            <button
-              type="button"
-              className="fw-menu-toggle"
-              aria-label={t(menuOpen ? 'menu.close' : 'menu.open')}
-              aria-expanded={menuOpen}
-              aria-controls="fw-nav"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                {menuOpen
-                  ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
-              </svg>
-            </button>
-            <Link to="/" className="fw-brand" dir="ltr" lang="en" onClick={() => setMenuOpen(false)}>
-              <Wordmark className="fw-brand-word" />
-            </Link>
+          <div className="fw-topbar-inner">
+            <div className="fw-topbar-left">
+              <button
+                type="button"
+                className="fw-menu-toggle"
+                aria-label={t(menuOpen ? 'menu.close' : 'menu.open')}
+                aria-expanded={menuOpen}
+                aria-controls="fw-nav"
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  {menuOpen
+                    ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+                </svg>
+              </button>
+              <Link to="/" className="fw-brand" dir="ltr" lang="en" onClick={() => setMenuOpen(false)}>
+                <Wordmark className="fw-brand-word" />
+              </Link>
+            </div>
           </div>
+
           <TopLocationPill />
-        </div>
 
           <div className="fw-topbar-tools">
             {headerWeather && (
               <>
                 <div className="fw-topbar-weather" aria-label={t('home.currentConditions')}>
-                  <WeatherIcon kind={headerWeather.icon} size={26} />
+                  <WeatherIcon kind={headerWeather.icon} size={32} />
                   <div>
                     <strong>
                       {headerWeather.temperatureC !== null ? `${Math.round(headerWeather.temperatureC)}°C` : '–'}
@@ -154,7 +172,7 @@ export function AtlasHeader() {
             </button>
 
             <a href="tel:1122" className="fw-call-btn">
-              <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                 <path
                   d="M4.2 3.2h2.7c.4 0 .8.3.9.7l.7 2.6c.1.4 0 .8-.3 1L6.9 8.8a11.3 11.3 0 0 0 4.3 4.3l1.3-1.3c.3-.3.7-.4 1-.3l2.6.7c.4.1.7.5.7.9v2.7c0 .5-.4.9-.9.9A13.8 13.8 0 0 1 3.3 4.1c0-.5.4-.9.9-.9Z"
                   fill="currentColor"
@@ -165,7 +183,7 @@ export function AtlasHeader() {
             </a>
 
             <NavLink to="/login" className="fw-account-link">
-              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
                 <circle cx="10" cy="6.8" r="3.2" fill="currentColor" />
                 <path d="M4.2 16.5c.6-2.7 3-4.3 5.8-4.3s5.2 1.6 5.8 4.3" fill="currentColor" />
               </svg>

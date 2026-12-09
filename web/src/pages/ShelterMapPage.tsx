@@ -6,14 +6,14 @@ import { CircleMarker, MapContainer, Marker, Popup, TileLayer, Tooltip, useMap, 
 import { api } from '../api/client'
 import { areaLabel } from '../api/areaLabel'
 import type { Area, Shelter, ShelterStatus } from '../api/types'
-import { AreaPicker } from '../components/AreaPicker'
+import { SearchableAreaPicker } from '../components/AreaPicker'
 import { Banner } from '../components/Banner'
 import { DirectionsMenu } from '../components/Directions'
 import { LocationLine } from '../components/LocationLine'
-import { TechnicalDetails } from '../components/TechnicalDetails'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { distanceKm } from '../lib/distance'
 import { nearest, useUserLocation, type Point } from '../lib/location'
+import { slowNetwork } from '../lib/network'
 
 const TILE_URL = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = import.meta.env.VITE_OSM_ATTRIBUTION ?? '© OpenStreetMap contributors'
@@ -22,7 +22,6 @@ const NEAREST_COUNT = 3
 /** Pins closer than this many screen pixels are drawn as one numbered bubble until the user zooms in. */
 const CLUSTER_PX = 52
 const CLUSTER_UNTIL_ZOOM = 15
-const OSM = { name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' }
 
 type Mode = 'nearest' | 'all'
 type Loaded = { key: string; shelters: Shelter[] } | { key: string; failed: true }
@@ -60,8 +59,15 @@ function pinIcon(status: ShelterStatus, label = '', focused = false) {
   })
 }
 
-function clusterIcon(count: number) {
-  return L.divIcon({ className: 'fw-pin-wrap', html: `<span class="fw-cluster">${count}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] })
+function clusterStatus(group: Shelter[]): ShelterStatus {
+  for (const status of STATUSES) {
+    if (group.some((shelter) => shelter.status === status)) return status
+  }
+  return 'UNCONFIRMED'
+}
+
+function clusterIcon(count: number, status: ShelterStatus) {
+  return L.divIcon({ className: 'fw-pin-wrap', html: `<span class="fw-cluster" data-status="${status}">${count}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] })
 }
 
 /** Plain-language status with how long ago staff set it. */
@@ -85,8 +91,8 @@ function StatusLine({ shelter }: { shelter: Shelter }) {
   )
 }
 
-function ShelterCard({ shelter, number, from, origin, areas, onShow, compact = false }: {
-  shelter: Shelter; number?: number; from: Point | null; origin: Point | null; areas: Area[]; onShow?: () => void; compact?: boolean
+function ShelterCard({ shelter, number, from, origin, areas, onShow }: {
+  shelter: Shelter; number?: number; from: Point | null; origin: Point | null; areas: Area[]; onShow?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
@@ -112,20 +118,6 @@ function ShelterCard({ shelter, number, from, origin, areas, onShow, compact = f
         <DirectionsMenu shelter={shelter} from={from} />
         {onShow && <button type="button" className="atlas-alert-link-button" onClick={onShow}>{t('shelters.showOnMap')}</button>}
       </div>
-      {!compact && (
-        <TechnicalDetails
-          values={[
-            { label: t('tech.latitude'), value: shelter.latitude.toFixed(5), unit: '°N' },
-            { label: t('tech.longitude'), value: shelter.longitude.toFixed(5), unit: '°E' },
-            ...(km === null ? [] : [{ label: t(from ? 'tech.distanceFromYou' : 'tech.distanceFromCentre'), value: km.toFixed(2), unit: 'km' }]),
-            ...(shelter.capacity > 0 ? [{ label: t('shelters.capacity'), value: shelter.capacity }] : []),
-            { label: t('tech.shelterId'), value: shelter.id },
-          ]}
-          sources={[OSM, { name: t('tech.staffStatus') }]}
-          updated={shelter.statusUpdatedAt}
-          method={t('tech.shelterMethod')}
-        />
-      )}
     </article>
   )
 }
@@ -140,6 +132,13 @@ function MapFrame({ points, focus }: { points: [number, number][]; focus: [numbe
     else if (points.length === 1) map.setView(points[0], 15, { animate: false })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key])
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const container = map.getContainer()
+    const observer = new ResizeObserver(() => map.invalidateSize())
+    observer.observe(container)
+    return () => observer.disconnect()
+  }, [map])
   return null
 }
 
@@ -170,13 +169,13 @@ function ClusteredPins({ shelters, from, origin, areas, focusedId }: {
       const [shelter] = group
       return (
         <Marker key={shelter.id} position={[shelter.latitude, shelter.longitude]} icon={pinIcon(shelter.status, '', shelter.id === focusedId)}>
-          <Popup><ShelterCard shelter={shelter} from={from} origin={origin} areas={areas} compact /></Popup>
+          <Popup><ShelterCard shelter={shelter} from={from} origin={origin} areas={areas} /></Popup>
         </Marker>
       )
     }
     const bounds = L.latLngBounds(group.map((s) => [s.latitude, s.longitude] as [number, number]))
     return (
-      <Marker key={group.map((s) => s.id).join()} position={bounds.getCenter()} icon={clusterIcon(group.length)}
+      <Marker key={group.map((s) => s.id).join()} position={bounds.getCenter()} icon={clusterIcon(group.length, clusterStatus(group))}
         eventHandlers={{ click: () => map.fitBounds(bounds, { padding: [48, 48], maxZoom: CLUSTER_UNTIL_ZOOM }) }} />
     )
   })
@@ -203,7 +202,12 @@ export function ShelterMapPage() {
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [openSectorId, setOpenSectorId] = useState<string | null | undefined>(undefined)
   const mapHeading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    setOpenSectorId(undefined)
+  }, [areaId])
 
   const located = location.status === 'ready' ? location.point : null
   const homeArea = located ? nearest(located, areas) : undefined
@@ -262,18 +266,44 @@ export function ShelterMapPage() {
 
   return (
     <div className="atlas-shelters">
-      <section className="atlas-shelter-hero" aria-labelledby="shelter-page-title">
-        <div className="atlas-shelter-hero-copy">
-          <span className="atlas-shelter-hero-icon"><ShelterIcon name="home" /></span>
-          <div>
-            <h1 id="shelter-page-title">{t('shelters.title')}</h1>
-            <LocationLine area={area} homeArea={homeArea} here={Boolean(from)} context="shelters" onBack={() => homeArea && setAreaId(homeArea.id)} />
+      <section className="fw-dash-hero fw-shelter-hero" aria-labelledby="shelter-page-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/shelter-hero.jpg"
+            srcSet="/images/shelter-hero-720.jpg 720w, /images/shelter-hero.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            {fresh && 'shelters' in fresh && (
+              <span className="fw-hero-risk-pill" data-level={openCount > 0 ? 'LOW' : 'unknown'}>
+                <ShelterIcon name="home" />
+                <span>{t('shelters.openOnly', { count: openCount })}</span>
+              </span>
+            )}
+            <h1 id="shelter-page-title" className="fw-dash-hero-title">{t('shelters.title')}</h1>
+            <div className="fw-dash-hero-location">
+              <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+                <path d="M10 18s6-5.6 6-10A6 6 0 0 0 4 8c0 4.4 6 10 6 10Z" fill="currentColor" />
+                <circle cx="10" cy="8" r="2.2" fill="#0f172a" />
+              </svg>
+              <LocationLine area={area} homeArea={homeArea} here={Boolean(from)} context="shelters" onBack={() => homeArea && setAreaId(homeArea.id)} />
+            </div>
+          </div>
+          <div className="fw-shelter-hero-picker">
+            <SearchableAreaPicker areas={areas} areaId={areaId} onChange={(id) => {
+              setFocusedId(null)
+              setAreaId(id)
+            }} />
           </div>
         </div>
-        <AreaPicker areas={areas} areaId={areaId} onChange={(id) => {
-          setFocusedId(null)
-          setAreaId(id)
-        }} />
       </section>
 
       {error && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
@@ -313,6 +343,7 @@ export function ShelterMapPage() {
                 <h2 id="shelter-map-title" ref={mapHeading} tabIndex={-1}>{t(mode === 'nearest' ? 'shelters.mapNearest' : 'shelters.mapAll', { city: cityLabel })}</h2>
                 {focused && <button type="button" className="atlas-alert-link-button" onClick={() => setFocusedId(null)}>{t('shelters.showAllOnMap')}</button>}
               </div>
+              <Legend />
               <MapContainer center={[area.latitude, area.longitude]} zoom={14} className="atlas-shelter-map" scrollWheelZoom={false}>
                 <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
                 <MapFrame points={framePoints} focus={focused ? [focused.latitude, focused.longitude] : null} />
@@ -325,12 +356,11 @@ export function ShelterMapPage() {
                 {mode === 'nearest'
                   ? nearestShelters.map((shelter, index) => (
                     <Marker key={shelter.id} position={[shelter.latitude, shelter.longitude]} icon={pinIcon(shelter.status, String(index + 1), shelter.id === focusedId)}>
-                      <Popup><ShelterCard shelter={shelter} from={from} origin={origin} areas={areas} compact /></Popup>
+                      <Popup><ShelterCard shelter={shelter} from={from} origin={origin} areas={areas} /></Popup>
                     </Marker>
                   ))
                   : <ClusteredPins shelters={matches} from={from} origin={origin} areas={areas} focusedId={focusedId} />}
               </MapContainer>
-              <Legend />
             </section>
 
             <section aria-labelledby="shelter-list-title" className="atlas-shelter-panel atlas-shelter-results">
@@ -356,9 +386,20 @@ export function ShelterMapPage() {
                   {!matches.length && <p className="atlas-shelter-empty">{all.length === 0 ? t('shelters.empty', { city: cityLabel }) : t('shelters.noResults')}</p>}
                   {groups.map(([sectorId, items]) => {
                     const sector = areas.find((item) => item.id === sectorId)
+                    const activeSectorId = openSectorId === undefined ? area.id : openSectorId
+                    const isOpen = Boolean(search) || sectorId === activeSectorId
                     return (
-                      <details key={sectorId} className="atlas-sector-group" open={Boolean(search) || sectorId === area.id}>
-                        <summary><span>{sector ? areaLabel(sector, t) : sectorId}</span><small>{t('shelters.count', { count: items.length })}</small></summary>
+                      <details key={sectorId} className="atlas-sector-group" open={isOpen}>
+                        <summary
+                          onClick={(event) => {
+                            if (search) return
+                            event.preventDefault()
+                            setOpenSectorId(isOpen ? null : sectorId)
+                          }}
+                        >
+                          <span>{sector ? areaLabel(sector, t) : sectorId}</span>
+                          <small>{t('shelters.count', { count: items.length })}</small>
+                        </summary>
                         <ul className="atlas-shelter-list">
                           {items.map((shelter) => (
                             <li key={shelter.id}><ShelterCard shelter={shelter} from={from} origin={origin} areas={areas} onShow={() => showOnMap(shelter)} /></li>
@@ -373,19 +414,6 @@ export function ShelterMapPage() {
           </div>
 
           <p className="atlas-shelter-advisory"><ShelterIcon name="info" />{t('shelters.beforeTravel')}</p>
-          <TechnicalDetails
-            values={[
-              ...(located ? [
-                { label: t('tech.yourPosition'), value: `${located.lat.toFixed(4)}, ${located.lon.toFixed(4)}` },
-                { label: t('tech.locationSource'), value: t(location.status === 'ready' && location.source === 'demo' ? 'tech.demoLocation' : 'tech.deviceLocation') },
-              ] : []),
-              ...(homeArea ? [{ label: t('tech.nearestSector'), value: areaLabel(homeArea, t) }] : []),
-              { label: t('tech.distancesFrom'), value: from ? t('tech.fromYou') : t('tech.fromCentre', { sector: areaLabel(area, t) }) },
-              { label: t('tech.sheltersListed'), value: all.length },
-            ]}
-            sources={[OSM]}
-            method={t('tech.locationMethod')}
-          />
         </>
       )}
     </div>

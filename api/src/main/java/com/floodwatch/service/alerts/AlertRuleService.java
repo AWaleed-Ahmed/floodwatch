@@ -57,7 +57,7 @@ public class AlertRuleService {
 
     public List<AlertRule> list() {
         return rules.findAll().stream()
-                .sorted(Comparator.comparing(AlertRule::areaId))
+                .sorted(Comparator.comparing(rule -> rule.areaId()))
                 .toList();
     }
 

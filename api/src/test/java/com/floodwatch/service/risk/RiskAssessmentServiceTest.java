@@ -7,7 +7,6 @@
 
 package com.floodwatch.service.risk;
 
-import static com.floodwatch.support.SeriesFixtures.PAKISTAN;
 import static com.floodwatch.support.SeriesFixtures.dailySeries;
 import static com.floodwatch.support.SeriesFixtures.hourlySeries;
 import static com.floodwatch.support.SeriesFixtures.monsoonHistory;

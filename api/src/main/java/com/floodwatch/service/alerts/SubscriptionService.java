@@ -126,7 +126,7 @@ public class SubscriptionService {
     ) {
         return subscriptions.findAll().stream()
                 .filter(s -> s.userId().equals(user.id()))
-                .sorted(Comparator.comparing(Subscription::createdAt))
+                .sorted(Comparator.comparing(s -> s.createdAt()))
                 .toList();
     }
 

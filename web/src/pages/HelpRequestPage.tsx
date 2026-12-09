@@ -9,6 +9,7 @@ import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { HelpTracking } from '../components/HelpTracking'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import { slowNetwork } from '../lib/network'
 
 const needs: HelpNeed[] = ['RESCUE', 'MEDICAL', 'SUPPLIES', 'SHELTER']
 const tileUrl = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -115,10 +116,36 @@ export function HelpRequestPage() {
 
   return (
     <div className="atlas-relief atlas-help-request">
-      <header className="atlas-dashboard-heading">
-        <div><h1 className="atlas-dashboard-title">{t('nav.request-help')}</h1><p className="atlas-alerts-intro">{t('helpRequest.intro')}</p></div>
-        <a className="atlas-incident-secondary" href="tel:1122">{t('menu.call')} <AtlasArrow diagonal /></a>
-      </header>
+      <section className="fw-dash-hero fw-help-hero" aria-labelledby="help-page-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/safety-hero.jpg"
+            srcSet="/images/safety-hero-720.jpg 720w, /images/safety-hero.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            <span className="fw-hero-risk-pill" data-level="MEDIUM">
+              <span>{t('nav.request-help')}</span>
+            </span>
+            <h1 id="help-page-title" className="fw-dash-hero-title">{t('nav.request-help')}</h1>
+            <p className="fw-dash-hero-location fw-page-hero-sub">{t('helpRequest.intro')}</p>
+          </div>
+          <a href="tel:1122" className="atlas-safety-emergency">
+            <span>
+              <strong>{t('menu.call')}</strong>
+              <small>{t('safety.emergencyAction')} <AtlasArrow /></small>
+            </span>
+          </a>
+        </div>
+      </section>
       <Banner tone="warn">{t('helpRequest.demo')}</Banner>
       {notice && <Banner tone={notice.error ? 'error' : 'info'}>{t('helpRequest.' + notice.key)}</Banner>}
       {failed && <Banner tone="error">{t('helpRequest.loadFailed')}{' '}

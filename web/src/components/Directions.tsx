@@ -25,7 +25,7 @@ export function directionLinks(shelter: Pick<Shelter, 'latitude' | 'longitude'>,
 }
 
 /** One button that opens a short menu with Google Maps and Apple Maps (Apple first on Apple devices). */
-export function DirectionsMenu({ shelter, from }: { shelter: Shelter; from: Point | null }) {
+export function DirectionsMenu({ shelter, from }: { shelter: Pick<Shelter, 'latitude' | 'longitude'>; from: Point | null }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)

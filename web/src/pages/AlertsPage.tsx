@@ -10,6 +10,7 @@ import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import type { AlertNotificationSettings } from '../hooks/useAlertNotifications'
+import { slowNetwork } from '../lib/network'
 
 const levels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const pollInterval = 60_000
@@ -167,16 +168,35 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
 
   return (
     <div className="atlas-alerts">
-      <header className="atlas-alert-hero">
-        <div className="atlas-alert-hero-copy">
-          <span className="atlas-alert-hero-icon"><AlertIcon name="bell" /></span>
-          <div>
-            <h1 id="alerts-title">{t('nav.alerts')}</h1>
-            <p>{t('alerts.intro')}</p>
+      <section className="fw-dash-hero fw-alerts-hero" aria-labelledby="alerts-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/risk-hero-v2.jpg"
+            srcSet="/images/risk-hero-v2-720.jpg 720w, /images/risk-hero-v2.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            <span className="fw-hero-risk-pill" data-level={unreadCount > 0 ? 'MEDIUM' : 'LOW'}>
+              <AlertIcon name="bell" />
+              <span>{unreadCount > 0 ? t('alerts.unreadCount', { count: unreadCount }) : t('nav.alerts')}</span>
+            </span>
+            <h1 id="alerts-title" className="fw-dash-hero-title">{t('nav.alerts')}</h1>
+            <p className="fw-dash-hero-location fw-page-hero-sub">{t('alerts.intro')}</p>
           </div>
+          <Link to={areaId ? '/risk?' + new URLSearchParams({ area: areaId }) : '/risk'} className="fw-hero-action-btn">
+            <span>{t('alerts.riskLink')}</span>
+            <AtlasArrow />
+          </Link>
         </div>
-        <Link to={areaId ? '/risk?' + new URLSearchParams({ area: areaId }) : '/risk'} className="atlas-alert-risk-link">{t('alerts.riskLink')} <AtlasArrow /></Link>
-      </header>
+      </section>
 
       <div className="atlas-alert-grid">
         <section className="atlas-alert-subscriptions" aria-labelledby="subscriptions-title">

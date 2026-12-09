@@ -228,7 +228,7 @@ class AlertSchedulerTest {
         doThrow(new IllegalStateException("river feed down")).when(risk).assessmentFor(eq("charsadda"), any());
         when(risk.assessmentFor(eq("mingora"), any())).thenReturn(assessment("mingora", RiskLevel.HIGH, "Peak."));
         scheduler(true, 6, 30).checkAllRules();
-        assertThat(alerts.findAll()).extracting(Alert::areaId).containsExactly("mingora");
+        assertThat(alerts.findAll()).extracting(alert -> alert.areaId()).containsExactly("mingora");
     }
 
     /**
@@ -241,7 +241,7 @@ class AlertSchedulerTest {
         alerts.save(new Alert("old", "mingora", RiskLevel.HIGH, "m", "r", START.minus(Duration.ofDays(31)), false));
         alerts.save(new Alert("recent", "mingora", RiskLevel.HIGH, "m", "r", START.minus(Duration.ofDays(29)), false));
         scheduler(true, 6, 30).checkAllRules();
-        assertThat(alerts.findAll()).extracting(Alert::id).containsExactly("recent");
+        assertThat(alerts.findAll()).extracting(alert -> alert.id()).containsExactly("recent");
     }
 
     /**

@@ -67,13 +67,18 @@
   "common": {
     "city": "City",
     "area": "Area",
+    "searchCity": "Search city…",
+    "searchArea": "Search area…",
+    "noMatchingCities": "No matching cities",
+    "noMatchingAreas": "No matching areas",
+    "clearSearch": "Clear search",
     "source": "Source",
     "unit": "Unit",
     "updated": "Updated",
     "loading": "Loading…",
     "backendDown": "Cannot reach the FloodWatch server. Is the backend running?",
     "disclaimer": "Modeled forecasts for learning only. This is not an official warning. Check PMD Flood Forecasting Division bulletins and call 1122 in an emergency.",
-    "footer": "FloodWatch – educational prototype (PBL, MCS NUST). Not an official warning service."
+    "footer": "FloodWatch – educational prototype by Ehtisham, Rehan, Faheem & Waleed"
   },
   "status": {
     "LIVE": "LIVE",
@@ -120,15 +125,33 @@
   "risk": {
     "assessment": "Risk assessment",
     "missingFlow": "Reliable river flow is unavailable for this day, so the risk level is unknown.",
+    "missingRain": "Reliable rainfall data is unavailable for this day, so the risk level is unknown.",
     "missingComparison": "River flow is available, but a typical monsoon level and reliable rainfall are both missing. Risk is unknown.",
     "cachedHelp": "This assessment uses at least one saved forecast.",
     "sampleHelp": "One or more forecasts use sample data. Sample values are excluded from the assessment.",
-    "title": "Flood Risk",
+    "rainOnlyNote": "River-flow data is excluded for this area until local GloFAS mapping is verified. Risk is assessed from rainfall only.",
+    "title": "Flood Risk Assessment",
     "week": "Seven-day risk forecast",
+    "weekPeak": "7-day peak",
+    "allWeekLow": "Low all week",
+    "noPeakData": "Not enough data",
+    "whyThisLevel": "Why this level",
     "rain": "Rainfall",
     "discharge": "Modeled river flow",
     "baseline": "Typical monsoon flow",
     "ratio": "Compared with typical flow",
+    "rainThreshold": "Medium threshold: {{value}}",
+    "flowThresholds": "Medium > 1.3× · High > 2.0×",
+    "howItWorks": "How risk levels work",
+    "rules": {
+      "HIGH": "River flow exceeds 2.0× typical monsoon.",
+      "MEDIUM": "Flow exceeds 1.3× typical, or rain > 50 mm.",
+      "LOW": "Flow and rainfall stay below thresholds.",
+      "unknown": "Missing, unverified, or sample-only data."
+    },
+    "guidanceTitle": "Official guidance & next steps",
+    "alertsNote": "Get notified when flood risk rises in this area.",
+    "backToDashboard": "View dashboard",
     "unavailable": "Unavailable",
     "loadFailed": "Could not load the risk forecast.",
     "retry": "Try again",
@@ -212,6 +235,33 @@
         "torch": "Torch and spare batteries",
         "papers": "Important papers in a plastic bag"
       }
+    },
+    "instruments": {
+      "riskMeter": "Flood Risk Meter",
+      "riverTubes": "River Flow vs. Normal",
+      "emptyTube": "No rain expected",
+      "forecastShort": "Modeled",
+      "typicalShort": "Typical",
+      "rainStatus": {
+        "none": "Dry",
+        "low": "Light rain",
+        "moderate": "Moderate rain",
+        "heavy": "Heavy rain (> 50 mm)",
+        "unknown": "Unavailable"
+      },
+      "riverStatus": {
+        "below": "Below typical",
+        "normal": "Normal range",
+        "above": "Elevated (> 1.3×)",
+        "high": "Critical (> 2.0×)",
+        "unknown": "Unavailable"
+      },
+      "levelNote": {
+        "LOW": "Rainfall and river flow are within normal seasonal range.",
+        "MEDIUM": "Elevated water levels — keep watch on local drainage and streams.",
+        "HIGH": "Dangerous flood conditions — avoid low-lying crossings and stay alert.",
+        "unknown": "Live hydrological readings are unavailable for this day."
+      }
     }
   },
   "alerts": {
@@ -267,6 +317,8 @@
     "reportedAt": "Reported",
     "supplies": "Supplies for this incident",
     "noSupplies": "No supplies have been recorded for this incident.",
+    "noSuppliesShort": "No supplies",
+    "noVolunteersShort": "No volunteers",
     "suppliesFailed": "Could not load the incident’s supplies.",
     "refreshSupplies": "Refresh supplies",
     "teamVolunteers": "View volunteers for this team",
@@ -595,14 +647,16 @@
       "title": "Before a flood",
       "steps": [
         "Follow official flood warnings and know your local evacuation routes.",
-        "Keep drinking water, essential medicines, ID documents, a phone charger and a torch ready."
+        "Keep drinking water, essential medicines, ID documents, a phone charger and a torch ready.",
+        "Move valuables and electrical items to upper floors and know how to shut off gas and power."
       ]
     },
     "after": {
       "title": "After a flood",
       "steps": [
         "Return home only when local authorities say it is safe.",
-        "Stay away from standing water. It can be contaminated or electrically charged."
+        "Stay away from standing water. It can be contaminated or electrically charged.",
+        "Boil or disinfect drinking water and check walls, gas lines and wiring before turning power back on."
       ]
     },
     "resources": "Shelters and official guidance",
@@ -724,7 +778,7 @@
     "riverFlow": "Modelled stream flow",
     "typicalFlow": "Typical monsoon flow",
     "flowRatio": "Flow compared with typical",
-    "stream": "Nearest named river or stream",
+    "stream": "Nearest River/Stream",
     "sectorCentre": "Sector centre",
     "modelReason": "Model reason",
     "riskMethod": "HIGH when the modelled flow is more than 2× the typical monsoon flow. MEDIUM when it is more than 1.3×, or when more than 50 mm of rain is forecast for the day. Otherwise LOW. Sample data never sets a level."
@@ -733,7 +787,7 @@
     "eyebrow": "Flood outlook",
     "today": "Today",
     "week": "Next 7 days",
-    "why": "Why? See the details",
+    "why": "Learn more",
     "summary": {
       "calm": {
         "title": "<now>No elevated river-flow signal</now> for today",
@@ -741,23 +795,47 @@
       },
       "mediumToday": {
         "title": "<now>Some flood risk</now> today",
-        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses. Keep your phone charged and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses",
+          "Keep your phone charged",
+          "Know your nearest shelter"
+        ]
       },
       "highToday": {
         "title": "<now>High flood risk</now> today",
-        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you."
+        "action": "Stay away from nullahs, underpasses and low ground. Be ready to move to a shelter, and call 1122 if water is rising around you.",
+        "steps": [
+          "Stay away from nullahs, underpasses and low ground",
+          "Be ready to move to a shelter",
+          "Call 1122 if water is rising around you"
+        ]
       },
       "mediumTodayHighLater": {
         "title": "<now>Some risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "highLater": {
         "title": "<now>Low risk</now> today, <peak>high risk</peak> on {{day}}",
-        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready now: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "mediumLater": {
         "title": "<now>Low risk</now> today, <peak>some risk</peak> on {{day}}",
-        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day."
+        "action": "Nothing to do yet. Check again before {{day}} and avoid nullah banks that day.",
+        "steps": [
+          "Check again before {{day}}",
+          "Avoid nullah banks that day"
+        ]
       },
       "unknownToday": {
         "title": "Today's risk isn't known yet",
@@ -765,7 +843,11 @@
       },
       "unknown": {
         "title": "We can't work out the flood risk right now",
-        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency."
+        "action": "The forecast service isn't answering. Check the PMD flood bulletins, and call 1122 in an emergency.",
+        "steps": [
+          "Check the PMD flood bulletins",
+          "Call 1122 in an emergency"
+        ]
       }
     },
     "actionsLabel": "What you can do",
@@ -838,7 +920,7 @@
     "riskLevelLabel": "Risk Level",
     "lastUpdatedLabel": "Last Updated",
     "safetyResources": "Safety Resources",
-    "quickActions": "Quick Actions",
+    "quickActions": "Learn more",
     "flowInformation": "Flow Information",
     "viewFullDetails": "View Full Details",
     "hideFullDetails": "Hide Full Details",
@@ -855,6 +937,37 @@
       "storm": "Thunderstorm",
       "unavailable": "Forecast"
     },
+    "trends": {
+      "rainTitle": "Rainfall & Probability",
+      "riverTitle": "River Discharge",
+      "sevenDay": "7 days",
+      "hourly": "Hourly",
+      "sevenDayTotal": "7-day total",
+      "dayTotal": "Day total",
+      "peakChance": "Peak chance",
+      "sevenDayPeak": "7-day peak",
+      "selectedDay": "Selected day",
+      "rainLegend": "Rainfall (mm)",
+      "probLegend": "Rain probability (%)",
+      "dischargeLegend": "Modeled flow (m³/s)",
+      "baselineLegend": "Typical monsoon flow ({{value}} m³/s)",
+      "baselineShort": "Typical: {{value}} m³/s",
+      "viewTable": "View values table",
+      "timeCol": "Time",
+      "rainCol": "Rainfall (mm)",
+      "probCol": "Rain chance (%)",
+      "flowCol": "Flow (m³/s)",
+      "feedLoadFailed": "Weather and river trend feeds could not be loaded right now.",
+      "bothMissing": "Both the rainfall and river discharge feeds are currently unavailable for this area.",
+      "rainMissing": "The rainfall forecast feed is currently unavailable for this area.",
+      "riverMissing": "The river discharge feed is currently unavailable for this area.",
+      "rainCardMissing": "Rainfall and rain probability readings are currently unavailable from the weather feed.",
+      "riverCardMissing": "Modeled river discharge readings are currently unavailable from the flood feed.",
+      "riverUnverified": "Modeled river discharge is hidden for this area until local river channel mapping is verified.",
+      "cachedNotice": "Live feed did not respond — showing the last saved forecast.",
+      "sampleNotice": "Live feed unavailable — showing sample data for display only.",
+      "noHourlyForDay": "Hourly breakdown is not available for this day."
+    },
     "day": {
       "LOW": {
         "title": "<now>Low flood risk</now> on {{day}}",
@@ -862,11 +975,20 @@
       },
       "MEDIUM": {
         "title": "<now>Some flood risk</now> on {{day}}",
-        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter."
+        "action": "Avoid nullah banks and underpasses that day, and know your nearest shelter.",
+        "steps": [
+          "Avoid nullah banks and underpasses that day",
+          "Know your nearest shelter"
+        ]
       },
       "HIGH": {
         "title": "<now>High flood risk</now> on {{day}}",
-        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag."
+        "action": "Get ready before then: know your nearest shelter, charge your phone and keep ID documents in a waterproof bag.",
+        "steps": [
+          "Know your nearest shelter",
+          "Charge your phone",
+          "Keep ID documents in a waterproof bag"
+        ]
       },
       "unknown": {
         "title": "{{day}}'s risk isn't known yet",
