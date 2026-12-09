@@ -93,4 +93,22 @@ public class VolunteerController {
     ) {
         return volunteers.create(body.name(), body.phone(), body.skills(), body.teamId(), body.available());
     }
+
+    /**
+     * Allows a signed-in resident to register as an unassigned volunteer.
+     *
+     * @param body the resident's volunteer details
+     * @return the saved volunteer record
+     */
+
+
+    @PostMapping("/register")
+    @RequiresRole({Role.RESIDENT})
+    @ResponseStatus(HttpStatus.CREATED)
+    public Volunteer register
+    (
+        @Valid @RequestBody CreateVolunteerRequest body
+    ) {
+        return volunteers.create(body.name(), body.phone(), body.skills(), null, body.available());
+    }
 }

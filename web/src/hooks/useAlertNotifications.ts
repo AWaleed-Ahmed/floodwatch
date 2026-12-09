@@ -9,16 +9,11 @@ export function useAlertNotifications() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
   const eligible = session?.role === 'RESIDENT' || session?.role === 'ADMIN'
-  const key = eligible ? 'floodwatch.alerts.' + session.username : null
   const supported = window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator
-  const [choice, setChoice] = useState<{ key: string; enabled: boolean } | null>(null)
   const [permission, setPermission] = useState<NotificationPermission>(() => supported ? Notification.permission : 'default')
   const [failed, setFailed] = useState(false)
   const [prompting, setPrompting] = useState(false)
-  let saved = false
-  try { if (key) saved = localStorage.getItem(key) === 'on' } catch { /* session controls still work */ }
-  const optedIn = !!key && (choice?.key === key ? choice.enabled : saved)
-  const enabled = supported && optedIn && permission === 'granted'
+  const enabled = supported && eligible && permission === 'granted'
   const token = session?.token
 
   useEffect(() => {
@@ -64,20 +59,13 @@ export function useAlertNotifications() {
     return () => { current = false; clearTimeout(timer) }
   }, [enabled, token, t, i18n.language])
 
-  function remember(enabled: boolean) {
-    if (!key) return
-    setChoice({ key, enabled })
-    try { localStorage.setItem(key, enabled ? 'on' : 'off') } catch { /* keep the in-memory choice */ }
-  }
-
   async function enable() {
-    if (!supported || !key || prompting) return
+    if (!supported || !eligible || prompting) return
     setPrompting(true)
     setFailed(false)
     try {
       const result = await Notification.requestPermission()
       setPermission(result)
-      if (result === 'granted') remember(true)
     } catch {
       setFailed(true)
     } finally {
@@ -85,12 +73,7 @@ export function useAlertNotifications() {
     }
   }
 
-  function disable() {
-    remember(false)
-    setFailed(false)
-  }
-
-  return { supported, enabled, permission, failed, prompting, enable, disable }
+  return { supported, enabled, permission, failed, prompting, enable }
 }
 
 export type AlertNotificationSettings = ReturnType<typeof useAlertNotifications>

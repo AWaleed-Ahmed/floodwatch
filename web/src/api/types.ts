@@ -204,3 +204,13 @@ export interface EmailPreferences {
   enabled: boolean
   email: string
 }
+
+/** Staff account summary returned to administrators. */
+export interface StaffAccount {
+  id: string
+  email: string
+  username: string
+  displayName: string
+  role: 'RESPONDER' | 'COORDINATOR' | 'ADMIN'
+  teamId: string | null
+}

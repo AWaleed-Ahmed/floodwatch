@@ -24,10 +24,12 @@ import com.floodwatch.model.AlertRule;
 import com.floodwatch.model.DataStatus;
 import com.floodwatch.model.RiskAssessment;
 import com.floodwatch.model.RiskLevel;
+import com.floodwatch.model.Subscription;
 import com.floodwatch.repository.AlertRepository;
 import com.floodwatch.repository.AlertRuleRepository;
 import com.floodwatch.repository.AreaRepository;
 import com.floodwatch.repository.InMemoryTableStorage;
+import com.floodwatch.repository.SubscriptionRepository;
 import com.floodwatch.service.risk.RiskAssessmentService;
 import com.floodwatch.support.MutableClock;
 import com.floodwatch.support.TestProperties;
@@ -57,6 +59,7 @@ class AlertSchedulerTest {
     private AlertRuleRepository rules;
     private AlertRepository alerts;
     private AreaRepository areas;
+    private SubscriptionRepository subscriptions;
     private RiskAssessmentService risk;
     private MutableClock clock;
 
@@ -71,6 +74,7 @@ class AlertSchedulerTest {
         rules = new AlertRuleRepository(storage);
         alerts = new AlertRepository(storage);
         areas = new AreaRepository(storage);
+        subscriptions = new SubscriptionRepository(storage);
         areas.save(new Area("mingora", "Mingora (Swat)", 34.7717, 72.3602, "Swat River"));
         areas.save(new Area("charsadda", "Charsadda", 34.1482, 71.7406, "Swat River"));
         risk = mock(RiskAssessmentService.class);
@@ -245,6 +249,24 @@ class AlertSchedulerTest {
     }
 
     /**
+     * Subscribed areas without an explicit alert rule default to MEDIUM, while explicitly disabled rules stay off.
+     */
+
+
+    @Test
+    void subscribedAreaWithoutExplicitRuleUsesDefaultMediumRule() {
+        subscriptions.save(new Subscription("sub-1", "user-1", "charsadda", RiskLevel.LOW, START));
+        subscriptions.save(new Subscription("sub-2", "user-1", "mingora", RiskLevel.LOW, START));
+        rules.save(new AlertRule("mingora", RiskLevel.MEDIUM, false));
+        when(risk.assessmentFor(eq("charsadda"), any())).thenReturn(assessment("charsadda", RiskLevel.MEDIUM, "Elevated flow."));
+
+        scheduler(true, 6, 30).checkAllRules();
+
+        verify(risk, never()).assessmentFor(eq("mingora"), any());
+        assertThat(alerts.findAll()).extracting(alert -> alert.areaId()).containsExactly("charsadda");
+    }
+
+    /**
      * Builds a scheduler wired to the test repositories, the mock risk service and the mutable clock.
      *
      * @param enabled       whether the scheduled checks run
@@ -261,7 +283,7 @@ class AlertSchedulerTest {
     ) {
         AppProperties props = TestProperties.alerts(enabled, cooldownHours, retentionDays, 10);
         AlertService service = new AlertService(List.of(new SubscriberInboxListener(alerts)));
-        return new AlertScheduler(props, rules, alerts, areas, risk, service, clock);
+        return new AlertScheduler(props, rules, alerts, areas, subscriptions, risk, service, clock);
     }
 
     /**

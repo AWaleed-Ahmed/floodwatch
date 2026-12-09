@@ -11,9 +11,17 @@ import com.floodwatch.model.Role;
 import com.floodwatch.model.Team;
 import com.floodwatch.security.RequiresRole;
 import com.floodwatch.service.incidents.TeamService;
+import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 
@@ -56,5 +64,39 @@ public class TeamController {
     @RequiresRole({Role.RESPONDER, Role.COORDINATOR, Role.ADMIN})
     public List<Team> list() {
         return teams.list();
+    }
+
+    /**
+     * Creates a new rescue team.
+     *
+     * @param body validated team fields
+     * @return HTTP 201 with the saved team
+     */
+
+
+    @PostMapping
+    @RequiresRole({Role.COORDINATOR, Role.ADMIN})
+    public ResponseEntity<Team> create
+    (
+        @Valid @RequestBody CreateTeamRequest body
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(teams.create(body));
+    }
+
+    /**
+     * Deletes a rescue team that is no longer in use.
+     *
+     * @param id id of the team
+     */
+
+
+    @DeleteMapping("/{id}")
+    @RequiresRole({Role.COORDINATOR, Role.ADMIN})
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete
+    (
+        @PathVariable String id
+    ) {
+        teams.delete(id);
     }
 }

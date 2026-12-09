@@ -17,6 +17,8 @@ import { whenIdle } from './Landing/whenIdle'
 import { slowNetwork } from './lib/network'
 import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, loadTerms, loadUnsubscribe, prefetchPage } from './pageLoaders'
 import { AuthModal } from './components/AuthModal'
+import { VolunteerRegisterModal } from './components/VolunteerRegisterModal'
+import { closeVolunteerModal, useVolunteerModal } from './hooks/useVolunteerModal'
 
 /** Each page loads in its own chunk, so the landing page never downloads the chart or map libraries. */
 const DashboardPage = lazy(() => loadDashboard().then((m) => ({ default: m.DashboardPage })))
@@ -64,6 +66,7 @@ export default function App() {
   useEffect(() => (slowNetwork() ? undefined : whenIdle(() => void prefetchPage('/dashboard'), 4000)), [])
 
   const { session } = useAuth()
+  const volunteerModalOpen = useVolunteerModal()
   const notifications = useAlertNotifications()
   const token = session?.token
   useEffect(() => {
@@ -81,6 +84,7 @@ export default function App() {
         </Background>
         <Menu />
         <AuthModal />
+        <VolunteerRegisterModal open={volunteerModalOpen} onClose={closeVolunteerModal} />
         <PageTransition />
       </div>
     )
@@ -113,6 +117,7 @@ export default function App() {
       </PageShell>
       <AtlasFooter />
       <AuthModal />
+      <VolunteerRegisterModal open={volunteerModalOpen} onClose={closeVolunteerModal} />
       <PageTransition />
     </div>
   )

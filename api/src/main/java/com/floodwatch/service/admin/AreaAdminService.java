@@ -89,7 +89,9 @@ public class AreaAdminService {
         {
             throw new BadRequestException("id must be 2 to 40 lowercase letters, digits or hyphens.");
         }
-        Area area = build(id, new AreaUpdateRequest(request.name(), request.latitude(), request.longitude(), request.riverName()));
+        Area built = build(id, new AreaUpdateRequest(request.name(), request.latitude(), request.longitude(), request.riverName()));
+        String city = request.city() == null || request.city().isBlank() ? null : request.city().trim();
+        Area area = new Area(built.id(), built.name(), built.latitude(), built.longitude(), built.riverName(), city, null, null, null, null, null);
         if (areas.findById(id).isPresent())
         {
             throw new ConflictException("An area with this id already exists.");

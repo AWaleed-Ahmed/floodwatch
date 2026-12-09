@@ -25,8 +25,8 @@ describe('AtlasHeader navigation', () => {
     resetSelectedArea()
   })
 
-  it('shows public pages and Request help to a visitor', () => {
-    expect(navLinks()).toEqual([...PUBLIC, '/request-help'])
+  it('shows only public pages to a signed-out visitor', () => {
+    expect(navLinks()).toEqual(PUBLIC)
   })
 
   it('adds Alerts for a resident', () => {

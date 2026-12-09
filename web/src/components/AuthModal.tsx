@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router'
 import { api, ApiError } from '../api/client'
-import { areaLabel } from '../api/areaLabel'
+import { areaLabel, groupAreas } from '../api/areaLabel'
 import type { Area } from '../api/types'
 import { alertableAreas, TERMS_VERSION } from '../lib/terms'
 import { signOut, startSession, useAuth } from '../api/session'
 import { closeAuthModal, useAuthModal, type AuthModalMode } from '../hooks/useAuthModal'
 import { Banner } from './Banner'
+import { SelectDropdown } from './SelectDropdown'
 
 export function AuthModal() {
   const { open, mode: requestedMode } = useAuthModal()
@@ -33,7 +34,7 @@ export function AuthModal() {
     setPassword('')
   }, [open, requestedMode])
 
-  /* Sign-up asks for the resident's sector; only Islamabad sectors can send alerts today. */
+  /* Sign-up asks for the resident's area to follow for alerts. */
   const needAreas = open && mode === 'signup' && areas === null && !areasFailed
   useEffect(() => {
     if (!needAreas) return
@@ -185,18 +186,30 @@ export function AuthModal() {
             {mode === 'signup' && (
               <div className="fw-field">
                 <label htmlFor="fw-auth-area">{t('auth.area')}</label>
-                <select
+                <SelectDropdown
                   id="fw-auth-area"
+                  hideLabel
+                  ariaLabel={t('auth.area')}
+                  ariaDescribedBy="fw-auth-area-help"
                   value={areaId}
-                  onChange={(e) => setAreaId(e.target.value)}
+                  onChange={setAreaId}
                   disabled={!areas?.length}
-                  aria-describedby="fw-auth-area-help"
-                >
-                  <option value="">{areas ? t('auth.chooseArea') : areasFailed ? t('auth.areasFailed') : t('common.loading')}</option>
-                  {areas?.map((area) => (
-                    <option key={area.id} value={area.id}>{areaLabel(area, t)}</option>
-                  ))}
-                </select>
+                  searchable
+                  searchPlaceholder={t('common.searchArea')}
+                  emptyLabel={t('common.noMatchingAreas')}
+                  placeholder={areas ? t('auth.chooseArea') : areasFailed ? t('auth.areasFailed') : t('common.loading')}
+                  options={groupAreas(areas ?? [], t('atlas.defaultCity')).flatMap((group) =>
+                    group.areas.map((area) => {
+                      const label = areaLabel(area, t)
+                      return {
+                        value: area.id,
+                        label,
+                        group: group.city,
+                        aliases: label === area.name ? undefined : [area.name],
+                      }
+                    }),
+                  )}
+                />
                 <p id="fw-auth-area-help" className="fw-help">{t('auth.areaHelp')}</p>
               </div>
             )}

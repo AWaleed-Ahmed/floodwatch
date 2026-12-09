@@ -12,13 +12,16 @@ import com.floodwatch.controller.CreateStaffAccountRequest;
 import com.floodwatch.controller.LoginRequest;
 import com.floodwatch.controller.MeResponse;
 import com.floodwatch.controller.RegisterRequest;
+import com.floodwatch.controller.StaffAccountResponse;
 import com.floodwatch.model.Role;
+import com.floodwatch.model.User;
 import com.floodwatch.model.UserAccount;
 import com.floodwatch.repository.UserRepository;
 import com.floodwatch.security.JavaTokenService;
 import com.floodwatch.service.alerts.SubscriptionService;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -32,7 +35,7 @@ import org.springframework.stereotype.Service;
 /**
  * Manages FloodWatch user accounts stored in the Supabase users table and issues Java JWTs.
  * Public registration always creates RESIDENT accounts; only admins may add RESPONDER and COORDINATOR accounts.
- * A resident must accept the current Terms of Service and pick an Islamabad sector, which they then follow for alerts.
+ * A resident must accept the current Terms of Service and pick an area, which they then follow for alerts.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -48,7 +51,7 @@ public class AuthService {
     private static final String INVALID_CREDENTIALS = "Invalid email or password.";
     private static final String TERMS_REQUIRED = "You must accept the Terms of Service to sign up.";
     private static final String TERMS_OUTDATED = "The Terms of Service have changed. Reload the page and review the current terms before signing up.";
-    private static final String UNKNOWN_AREA = "Choose an Islamabad sector for your flood alerts.";
+    private static final String UNKNOWN_AREA = "Choose a valid area for your flood alerts.";
 
     private final UserRepository users;
     private final SubscriptionService subscriptions;
@@ -89,7 +92,6 @@ public class AuthService {
      * @return signed JWT session and public user profile
      * @throws BadRequestException   when the terms were not accepted, are outdated, the area is unknown,
      *                               or the password exceeds BCrypt's 72-byte limit
-     * @throws BusinessRuleException when the area is an experimental area that cannot be followed
      * @throws ConflictException     when an account already uses the email
      */
 
@@ -140,8 +142,7 @@ public class AuthService {
      * Checks that the sign-up area exists and supports alerts, before any account is stored.
      *
      * @param areaId id of the chosen area
-     * @throws BadRequestException   when the area does not exist
-     * @throws BusinessRuleException when the area is experimental
+     * @throws BadRequestException when the area does not exist
      */
 
 
@@ -205,6 +206,105 @@ public class AuthService {
         }
         UserAccount created = createAccount(body.email(), body.password(), body.displayName(), body.role(), false);
         return toMe(created);
+    }
+
+    /**
+     * Lists every administrator, coordinator and responder account sorted by role priority and display name.
+     *
+     * @return non-resident user accounts without password hashes
+     */
+
+
+    public List<StaffAccountResponse> listStaff() {
+        return users.findAll().stream()
+                .filter(account -> account.role() != null && account.role() != Role.RESIDENT)
+                .sorted(Comparator.comparingInt((UserAccount account) -> rolePriority(account.role()))
+                        .thenComparing(account -> account.displayName() == null ? "" : account.displayName(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(account -> account.id() == null ? "" : account.id()))
+                .map(account -> new StaffAccountResponse(
+                        account.id(), account.email(), account.username(),
+                        account.displayName(), account.role(), account.teamId()))
+                .toList();
+    }
+
+    /**
+     * Deletes an administrator, coordinator or responder account and removes its subscriptions.
+     * Refuses resident deletions, self-deletion, or deleting the final remaining administrator.
+     *
+     * @param id    id of the staff account to delete
+     * @param actor administrator performing the deletion
+     * @throws NotFoundException   when no account with that id exists
+     * @throws BadRequestException when the target account is a resident
+     * @throws ConflictException   when deleting oneself or the last administrator account
+     */
+
+
+    public void deleteStaff
+    (
+        String id,
+        User actor
+    ) {
+        registrationLock.lock();
+        try
+        {
+            UserAccount target = users.findById(id)
+                    .orElseThrow(() -> new NotFoundException("Unknown staff account: " + id));
+            if (target.role() == Role.RESIDENT)
+            {
+                throw new BadRequestException("Only staff accounts can be deleted here.");
+            }
+            if (target.id().equals(actor.id()))
+            {
+                throw new ConflictException("You cannot delete your own account while signed in.");
+            }
+            if (target.role() == Role.ADMIN)
+            {
+                long adminCount = users.findAll().stream()
+                        .filter(existing -> existing.role() == Role.ADMIN)
+                        .count();
+                if (adminCount <= 1)
+                {
+                    throw new ConflictException("Cannot delete the last administrator account.");
+                }
+            }
+            users.delete(target.id());
+            try
+            {
+                subscriptions.removeAllForUser(target.id());
+            }
+            catch (RuntimeException e)
+            {
+                users.save(target);
+                throw e;
+            }
+        }
+        finally
+        {
+            registrationLock.unlock();
+        }
+    }
+
+    /**
+     * Maps a role to its display order in the staff directory.
+     *
+     * @param role user role
+     * @return sort priority (0 for administrators, 1 for coordinators, 2 for others)
+     */
+
+
+    private static int rolePriority
+    (
+        Role role
+    ) {
+        if (role == Role.ADMIN)
+        {
+            return 0;
+        }
+        if (role == Role.COORDINATOR)
+        {
+            return 1;
+        }
+        return 2;
     }
 
     /**

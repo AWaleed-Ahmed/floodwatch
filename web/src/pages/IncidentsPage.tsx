@@ -1,15 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
-import type { Allocation, Incident, IncidentStatus, IncidentType, ResponseTeam, Supply } from '../api/types'
-import { SelectChevron } from '../components/AreaPicker'
+import type { Allocation, Area, Incident, IncidentStatus, IncidentType, ResponseTeam, Supply } from '../api/types'
 import { AtlasArrow } from '../components/AtlasUtility'
+import { CityAreaPicker } from '../components/AreaPicker'
+import { areaLabel } from '../api/areaLabel'
 import { Banner } from '../components/Banner'
 import { DirectionsMenu } from '../components/Directions'
-import { useUserLocation, type Point } from '../lib/location'
+import { SelectDropdown } from '../components/SelectDropdown'
+import { useSelectedArea } from '../hooks/useSelectedArea'
+import { nearest, useUserLocation, type Point } from '../lib/location'
 import { slowNetwork } from '../lib/network'
+import { displayPhone } from '../lib/phone'
+import { isMeaningfulText } from '../lib/textCheck'
 
 const statuses: IncidentStatus[] = ['OPEN', 'ASSIGNED', 'RESOLVED']
 const incidentTypes: IncidentType[] = ['FLOODED_ROAD', 'RESCUE_NEEDED', 'SHELTER_FULL', 'OTHER']
@@ -67,8 +73,9 @@ function IncidentSupplies({ incidentId }: { incidentId: string }) {
   )
 }
 
-function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, busy, onChange }: {
+function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAdmin, busy, onChange }: {
   incident: Incident
+  areas: Area[]
   teams: ResponseTeam[] | null
   from: Point | null
   formatDate: (value: string) => string
@@ -83,6 +90,10 @@ function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, bu
   const assignable = teams?.filter((team) => team.id !== incident.assignedTeamId)
   const teamName = (id: string) => teams?.find((team) => team.id === id)?.name ?? id
   const statusName = (status: IncidentStatus) => t('incidents.status.' + status)
+  const helpPhone = displayPhone(incident.helpRequest?.phone)
+  const incidentArea = areas.length ? nearest({ lat: incident.latitude, lon: incident.longitude }, areas) : undefined
+  const incidentCity = incidentArea ? (incidentArea.city ?? t('atlas.defaultCity')) : null
+  const incidentAreaName = incidentArea ? areaLabel(incidentArea, t) : null
 
   return (
     <li className="atlas-incident-card">
@@ -98,10 +109,16 @@ function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, bu
         {incident.helpRequest && (
           <p className="atlas-incident-note">
             {t('helpRequest.citizen')} · {t('helpRequest.need.' + incident.helpRequest.need)} · {t('helpRequest.peopleCount', { count: incident.helpRequest.people })}
-            {incident.helpRequest.phone && <> · {t('relief.phone')}: <bdi>{incident.helpRequest.phone}</bdi></>}
+            {helpPhone && <> · {t('relief.phone')}: <bdi>{helpPhone}</bdi></>}
           </p>
         )}
         <dl className="atlas-incident-meta">
+          {incidentCity && incidentAreaName && (
+            <>
+              <div><dt>{t('common.city')}</dt><dd><bdi>{incidentCity}</bdi></dd></div>
+              <div><dt>{t('common.area')}</dt><dd><bdi>{incidentAreaName}</bdi></dd></div>
+            </>
+          )}
           <div><dt>{t('incidents.team')}</dt><dd>{incident.assignedTeamId ? <bdi>{teamName(incident.assignedTeamId)}</bdi> : t('incidents.unassigned')}</dd></div>
           <div><dt>{t('incidents.reportedAt')}</dt><dd><time dateTime={incident.createdAt}>{formatDate(incident.createdAt)} · <bdi>PKT</bdi></time></dd></div>
           <div><dt>{t('common.updated')}</dt><dd><time dateTime={incident.updatedAt}>{formatDate(incident.updatedAt)} · <bdi>PKT</bdi></time></dd></div>
@@ -135,16 +152,14 @@ function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, bu
                 const team = String(new FormData(event.currentTarget).get('team') ?? '')
                 if (team) onChange('ASSIGNED', team)
               }}>
-                <label className="atlas-area-control">
-                  <span>{t('incidents.chooseTeam')}</span>
-                  <span className="atlas-select">
-                    <select name="team" defaultValue="" required disabled={busy}>
-                      <option value="" disabled>{t('incidents.chooseTeam')}</option>
-                      {assignable.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-                    </select>
-                    <SelectChevron />
-                  </span>
-                </label>
+                <SelectDropdown
+                  label={t('incidents.chooseTeam')}
+                  name="team"
+                  required
+                  disabled={busy}
+                  placeholder={t('incidents.chooseTeam')}
+                  options={assignable.map((team) => ({ value: team.id, label: team.name }))}
+                />
                 <button className="atlas-incident-secondary" disabled={busy} type="submit">
                   {t(incident.assignedTeamId ? 'incidents.reassign' : 'incidents.assign')}
                 </button>
@@ -182,6 +197,7 @@ function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, bu
 export function IncidentsPage() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
+  const { areas, areaId: defaultAreaId } = useSelectedArea()
   const location = useUserLocation()
   const located = location.status === 'ready' ? location.point : null
   const isAdmin = session?.role === 'ADMIN'
@@ -193,8 +209,10 @@ export function IncidentsPage() {
   const [teamsFailed, setTeamsFailed] = useState(false)
   const [filter, setFilter] = useState<IncidentStatus | 'all'>('all')
   const [reportOpen, setReportOpen] = useState(false)
+  const [reportAreaId, setReportAreaId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ key: string; error?: boolean } | null>(null)
+  const selectedReportArea = areas.find((item) => item.id === (reportAreaId ?? defaultAreaId)) ?? areas[0] ?? null
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
   const dateFormat = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' })
 
@@ -213,6 +231,16 @@ export function IncidentsPage() {
     return () => { current = false }
   }, [attempt])
 
+  useEffect(() => {
+    if (!reportOpen) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented) return
+      if (event.key === 'Escape' && !busy) setReportOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [reportOpen, busy])
+
   function refresh() {
     setReadStatus('loading')
     setAttempt((value) => value + 1)
@@ -223,9 +251,13 @@ export function IncidentsPage() {
     if (busy || readStatus === 'loading') return
     const form = new FormData(event.currentTarget)
     const title = String(form.get('title') ?? '').trim()
-    const latitude = Number(form.get('latitude'))
-    const longitude = Number(form.get('longitude'))
-    if (title.length < 3 || title.length > 120 || !(latitude >= 23.5 && latitude <= 37.1 && longitude >= 60.8 && longitude <= 77.9)) {
+    const description = String(form.get('description') ?? '')
+    if (
+      title.length < 3 || title.length > 120
+      || !isMeaningfulText(title)
+      || !isMeaningfulText(description, { allowEmpty: true })
+      || !selectedReportArea
+    ) {
       setNotice({ key: 'invalidReport', error: true })
       return
     }
@@ -233,9 +265,11 @@ export function IncidentsPage() {
     setNotice(null)
     try {
       const created = await api.reportIncident({
-        title, latitude, longitude,
+        title,
+        latitude: selectedReportArea.latitude,
+        longitude: selectedReportArea.longitude,
         type: form.get('type') as IncidentType,
-        description: String(form.get('description') ?? ''),
+        description,
       })
       setIncidents((previous) => [created, ...(previous ?? [])])
       setFilter('OPEN')
@@ -304,38 +338,21 @@ export function IncidentsPage() {
             <button
               type="button"
               className="fw-incidents-new-report"
-              onClick={() => setReportOpen(!reportOpen)}
+              onClick={() => {
+                setNotice(null)
+                setReportOpen(true)
+              }}
+              aria-haspopup="dialog"
               aria-expanded={reportOpen}
               aria-controls="incident-report"
             >
-              <span>{t(reportOpen ? 'incidents.closeReport' : 'incidents.newReport')}</span>
+              <span>{t('incidents.newReport')}</span>
               <AtlasArrow />
             </button>
           )}
         </div>
       </section>
-      {notice && <Banner tone={notice.error ? 'error' : 'info'}>{t('incidents.' + notice.key)}</Banner>}
-      {reportOpen && canWrite && (
-        <form className="atlas-incident-report" id="incident-report" onSubmit={report} aria-busy={busy}>
-          <h2>{t('incidents.newReport')}</h2>
-          <p className="atlas-incident-note">{t('incidents.locationHelp')}</p>
-          <fieldset disabled={busyControls}>
-            <label><span>{t('incidents.title')}</span><input name="title" minLength={3} maxLength={120} required /></label>
-            <label className="atlas-area-control"><span>{t('incidents.category')}</span><span className="atlas-select">
-              <select name="type" defaultValue="" required>
-                <option value="" disabled>{t('incidents.chooseCategory')}</option>
-                {incidentTypes.map((type) => <option value={type} key={type}>{t('incidents.type.' + type)}</option>)}
-              </select><SelectChevron />
-            </span></label>
-            <label><span>{t('incidents.latitude')}</span><input name="latitude" type="number" min="23.5" max="37.1" step="any" required dir="ltr" /></label>
-            <label><span>{t('incidents.longitude')}</span><input name="longitude" type="number" min="60.8" max="77.9" step="any" required dir="ltr" /></label>
-            <label className="atlas-incident-full"><span>{t('incidents.description')}</span><textarea name="description" rows={3} maxLength={2000} /></label>
-          </fieldset>
-          <button className="atlas-primary" type="submit" disabled={busyControls}>
-            <span>{t(busy ? 'incidents.saving' : 'incidents.submit')}</span><span className="atlas-primary-icon"><AtlasArrow /></span>
-          </button>
-        </form>
-      )}
+      {!reportOpen && notice && <Banner tone={notice.error ? 'error' : 'info'}>{t('incidents.' + notice.key)}</Banner>}
       <div className="atlas-incident-toolbar">
         <div className="atlas-incident-filters" role="group" aria-label={t('incidents.filter')}>
           {(['all', ...statuses] as const).map((status) => (
@@ -354,11 +371,71 @@ export function IncidentsPage() {
       {!!visible.length && (
         <ul className="atlas-incident-list">
           {visible.map((incident) => (
-            <IncidentCard key={incident.id} incident={incident} teams={teamsFailed ? null : teams} from={located} canWrite={canWrite} isAdmin={isAdmin}
+            <IncidentCard key={incident.id} incident={incident} areas={areas} teams={teamsFailed ? null : teams} from={located} canWrite={canWrite} isAdmin={isAdmin}
               formatDate={(value) => dateFormat.format(new Date(value))} busy={busy || readStatus !== 'ready'}
               onChange={(status, team) => void change(incident, status, team)} />
           ))}
         </ul>
+      )}
+      {reportOpen && canWrite && createPortal(
+        <div
+          className="fw-auth-backdrop fw-admin-backdrop"
+          onClick={() => { if (!busy) setReportOpen(false) }}
+        >
+          <div
+            className="fw-auth-dialog fw-admin-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="incident-report-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="fw-auth-dialog-head">
+              <div className="fw-admin-dialog-head">
+                <h2 id="incident-report-title">{t('incidents.newReport')}</h2>
+              </div>
+              <button
+                type="button"
+                className="fw-auth-close"
+                onClick={() => { if (!busy) setReportOpen(false) }}
+                disabled={busy}
+                aria-label={t('menu.close')}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="fw-admin-modal-body">
+              {notice?.error && <Banner tone="error">{t('incidents.' + notice.key)}</Banner>}
+              <form className="atlas-incident-report fw-incident-report-modal" id="incident-report" onSubmit={report} aria-busy={busy}>
+                <fieldset disabled={busyControls}>
+                  <label><span>{t('incidents.title')}</span><input name="title" minLength={3} maxLength={120} required /></label>
+                  <SelectDropdown
+                    label={t('incidents.category')}
+                    name="type"
+                    required
+                    disabled={busyControls}
+                    placeholder={t('incidents.chooseCategory')}
+                    options={incidentTypes.map((type) => ({ value: type, label: t('incidents.type.' + type) }))}
+                  />
+                  <div className="atlas-incident-full">
+                    <CityAreaPicker
+                      areas={areas}
+                      areaId={selectedReportArea?.id ?? null}
+                      onChange={setReportAreaId}
+                      disabled={busyControls || !areas.length}
+                    />
+                  </div>
+                  <label className="atlas-incident-full"><span>{t('incidents.description')}</span><textarea name="description" rows={3} maxLength={2000} /></label>
+                </fieldset>
+                <button className="atlas-primary" type="submit" disabled={busyControls}>
+                  <span>{t(busy ? 'incidents.saving' : 'incidents.submit')}</span><span className="atlas-primary-icon"><AtlasArrow /></span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

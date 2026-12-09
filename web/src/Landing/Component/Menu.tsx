@@ -5,6 +5,7 @@ import { useAuth } from '../../api/session'
 import { loadUrdu, loadUrduFontCss } from '../../i18n'
 import { transitionTo } from '../../components/PageTransition'
 import { openAuthModal } from '../../hooks/useAuthModal'
+import { openVolunteerModal } from '../../hooks/useVolunteerModal'
 import { whenIdle } from '../whenIdle.ts'
 
 /** `key` names both the label (nav.<key>) and the hint (menu.hints.<key>) in the locale files. */
@@ -23,11 +24,11 @@ const MAIN: NavLink[] = [
 /** Second row of links, chosen by the signed-in role (the same rules as the inner pages' header). */
 const link = (key: string): NavLink => ({ key, href: '/' + key })
 
-function secondaryLinks(role: string | undefined): { heading: string; links: NavLink[] } {
+function secondaryLinks(role: string | undefined): { heading: string; links: NavLink[] } | null {
   if (role === 'ADMIN') return { heading: 'menu.staff', links: ['alerts', 'incidents', 'relief', 'admin'].map(link) }
   if (role === 'RESPONDER' || role === 'COORDINATOR') return { heading: 'menu.staff', links: ['incidents', 'relief'].map(link) }
   if (role === 'RESIDENT') return { heading: 'menu.community', links: ['request-help', 'alerts'].map(link) }
-  return { heading: 'menu.community', links: [link('request-help')] }
+  return null
 }
 
 const URDU_FONT = '400 1em "Noto Nastaliq Urdu"'
@@ -112,8 +113,9 @@ export default function Menu() {
     const extra = secondaryLinks(role)
     const sample = [
       ...MAIN.map(link => `${ur(`nav.${link.key}`)} ${ur(`menu.hints.${link.key}`)}`),
-      ...extra.links.map(link => ur(`nav.${link.key}`)),
-      ur(extra.heading), ur('auth.account'), ur('menu.call'), ur('menu.login'), ur('menu.close'), ur('menu.open'),
+      ...(extra ? extra.links.map(link => ur(`nav.${link.key}`)) : []),
+      ...(extra ? [ur(extra.heading)] : []),
+      ur('auth.account'), ur('menu.call'), ur('menu.login'), ur('menu.close'), ur('menu.open'),
       ur('hero.taglineTop'), ur('hero.taglineBottom'),
     ].join(' ')
     void loadUrduFontCss()
@@ -224,22 +226,24 @@ export default function Menu() {
               ))}
             </ul>
 
-            <div data-lang-fade className={`mt-5 ${reveal(open)}`} style={stagger(MAIN.length, open)}>
-              <p className="text-sm text-ink-400">{t(secondary.heading)}</p>
-              <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                {secondary.links.map(link => (
-                  <li key={link.href}>
-                    <Link
-                      to={link.href}
-                      onClick={go(link.href)}
-                      className="rounded text-base font-medium text-ink-600 outline-none transition-colors hover:text-ink-950 focus-visible:ring-2 focus-visible:ring-teal-600"
-                    >
-                      {t(`nav.${link.key}`)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {secondary && (
+              <div data-lang-fade className={`mt-5 ${reveal(open)}`} style={stagger(MAIN.length, open)}>
+                <p className="text-sm text-ink-400">{t(secondary.heading)}</p>
+                <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                  {secondary.links.map(link => (
+                    <li key={link.href}>
+                      <Link
+                        to={link.href}
+                        onClick={go(link.href)}
+                        className="rounded text-base font-medium text-ink-600 outline-none transition-colors hover:text-ink-950 focus-visible:ring-2 focus-visible:ring-teal-600"
+                      >
+                        {t(`nav.${link.key}`)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div
               dir="ltr"
@@ -268,6 +272,18 @@ export default function Menu() {
               >
                 <span data-lang-fade>{t(session ? 'auth.account' : 'menu.login')}</span>
               </button>
+              {role === 'RESIDENT' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    close()
+                    openVolunteerModal()
+                  }}
+                  className="flex h-11 cursor-pointer items-center rounded-full border border-ink-100 px-5 text-sm font-semibold outline-none transition-colors hover:border-ink-200 hover:bg-ink-50 focus-visible:ring-2 focus-visible:ring-teal-600"
+                >
+                  <span data-lang-fade>{t('relief.registerVolunteer')}</span>
+                </button>
+              )}
               <div
                 role="group"
                 aria-label={t('menu.language')}

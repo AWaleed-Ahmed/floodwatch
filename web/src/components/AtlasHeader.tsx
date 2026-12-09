@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../api/session'
 import { openAuthModal } from '../hooks/useAuthModal'
+import { openVolunteerModal } from '../hooks/useVolunteerModal'
 import { useHeaderWeather } from '../hooks/useHeaderWeather'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import { prepareLanguage, switchLanguage } from '../lib/language'
@@ -13,12 +14,12 @@ import { Wordmark } from './Wordmark'
 
 const publicLinks = ['dashboard', 'risk', 'shelters', 'safety']
 
-/** Extra links for the signed-in role (signed-out visitors can still ask for help). */
+/** Extra links for the signed-in role. */
 function roleLinks(role: string | undefined): { community: string[]; staff: string[] } {
   if (role === 'ADMIN') return { community: [], staff: ['alerts', 'incidents', 'relief', 'admin'] }
   if (role === 'RESPONDER' || role === 'COORDINATOR') return { community: [], staff: ['incidents', 'relief'] }
   if (role === 'RESIDENT') return { community: ['request-help', 'alerts'], staff: [] }
-  return { community: ['request-help'], staff: [] }
+  return { community: [], staff: [] }
 }
 
 function NavIcon({ name }: { name: string }) {
@@ -202,6 +203,19 @@ export function AtlasHeader() {
         <nav id="fw-nav" className="fw-nav" data-open={menuOpen ? 'true' : undefined} aria-label={t('atlas.primaryNav')}>
           <div className="fw-nav-inner">
             {[...publicLinks, ...community].map(link)}
+            {session?.role === 'RESIDENT' && (
+              <button
+                type="button"
+                className="fw-nav-link"
+                onClick={() => {
+                  setMenuOpen(false)
+                  openVolunteerModal()
+                }}
+              >
+                <NavIcon name="safety" />
+                <span>{t('relief.registerVolunteer')}</span>
+              </button>
+            )}
             {staff.length > 0 && (
               <>
                 <span className="fw-nav-divider" role="separator" aria-label={t('menu.staff')} />

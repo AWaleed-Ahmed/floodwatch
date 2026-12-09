@@ -2,6 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Area } from '../api/types'
 import { areaLabel, groupAreas } from '../api/areaLabel'
+import { SelectChevron, SelectDropdown, type SelectOption } from './SelectDropdown'
+
+export { SelectChevron } from './SelectDropdown'
 
 interface Props {
   areas: Area[]
@@ -13,41 +16,35 @@ interface Props {
 interface CityAreaPickerProps extends Props {
   className?: string
   hideLabels?: boolean
-}
-
-export function SelectChevron() {
-  return (
-    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
-      <path d="m5.5 7.75 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
+  disabled?: boolean
 }
 
 export function AreaPicker({ areas, areaId, onChange, placeholder }: Props) {
   const { t } = useTranslation()
   const groups = groupAreas(areas, t('atlas.defaultCity'))
+  const options: SelectOption[] = groups.flatMap((group) =>
+    group.areas.map((area) => {
+      const label = areaLabel(area, t)
+      return {
+        value: area.id,
+        label,
+        group: group.city,
+        aliases: label === area.name ? undefined : [area.name],
+      }
+    }),
+  )
   return (
-    <label className="atlas-area-control">
-      <span>{t('common.area')}</span>
-      <span className="atlas-select">
-        <select
-          value={areaId ?? ''}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={!areas.length}
-        >
-          {!areas.length && <option value="">{placeholder ?? '—'}</option>}
-          {areas.length > 0 && placeholder && !areaId && <option value="">{placeholder}</option>}
-          {groups.map((group) => (
-            <optgroup key={group.city} label={group.city}>
-              {group.areas.map((area) => (
-                <option key={area.id} value={area.id}>{areaLabel(area, t)}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <SelectChevron />
-      </span>
-    </label>
+    <SelectDropdown
+      label={t('common.area')}
+      options={options}
+      value={areaId ?? ''}
+      onChange={onChange}
+      disabled={!areas.length}
+      placeholder={placeholder ?? '—'}
+      searchable
+      searchPlaceholder={t('common.searchArea')}
+      emptyLabel={t('common.noMatchingAreas')}
+    />
   )
 }
 
@@ -312,7 +309,7 @@ function SearchableSelect({
   )
 }
 
-export function CityAreaPicker({ areas, areaId, onChange, placeholder, className, hideLabels = false }: CityAreaPickerProps) {
+export function CityAreaPicker({ areas, areaId, onChange, placeholder, className, hideLabels = false, disabled = false }: CityAreaPickerProps) {
   const { t } = useTranslation()
   const defaultCity = t('atlas.defaultCity')
   const groups = groupAreas(areas, defaultCity)
@@ -346,7 +343,7 @@ export function CityAreaPicker({ areas, areaId, onChange, placeholder, className
         searchPlaceholder={t('common.searchCity')}
         emptyLabel={t('common.noMatchingCities')}
         clearSearchLabel={t('common.clearSearch')}
-        disabled={!groups.length}
+        disabled={disabled || !groups.length}
         onChange={(nextCity) => {
           const nextArea = groups.find((group) => group.city === nextCity)?.areas[0]
           if (nextArea) onChange(nextArea.id)
@@ -361,7 +358,7 @@ export function CityAreaPicker({ areas, areaId, onChange, placeholder, className
         searchPlaceholder={t('common.searchArea')}
         emptyLabel={t('common.noMatchingAreas')}
         clearSearchLabel={t('common.clearSearch')}
-        disabled={!selectedGroup?.areas.length}
+        disabled={disabled || !selectedGroup?.areas.length}
         alignEnd
         onChange={onChange}
       />

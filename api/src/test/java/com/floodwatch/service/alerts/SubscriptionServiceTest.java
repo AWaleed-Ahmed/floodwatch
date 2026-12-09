@@ -105,16 +105,17 @@ class SubscriptionServiceTest {
     }
 
     /**
-     * Experimental tehsil areas cannot receive alerts until their risk levels are calibrated.
+     * Areas in other cities can be followed just like Islamabad sectors.
      */
 
 
     @Test
-    void experimentalAreaCannotBeFollowed() {
-        assertThatThrownBy(() -> service.subscribe(ALI, "pilot-area", null))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("Alerts are only available for Islamabad sectors. Areas in other cities are experimental and cannot be followed yet.");
-        assertThat(service.mine(ALI)).isEmpty();
+    void experimentalAreaCanBeFollowed() {
+        SubscriptionService.Result result = service.subscribe(ALI, "pilot-area", null);
+        assertThat(result.created()).isTrue();
+        assertThat(result.subscription().areaId()).isEqualTo("pilot-area");
+        assertThat(result.subscription().minLevel()).isEqualTo(RiskLevel.MEDIUM);
+        assertThat(service.mine(ALI)).extracting(s -> s.areaId()).containsExactly("pilot-area");
     }
 
     /**

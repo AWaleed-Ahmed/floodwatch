@@ -1,7 +1,7 @@
 /*
  * File:    AuthServiceRegistrationTest.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Checks that sign-up requires the current terms and an Islamabad sector, and follows that sector.
+ * Purpose: Checks that sign-up requires the current terms and a valid area, and follows that area.
  */
 
 
@@ -126,20 +126,22 @@ class AuthServiceRegistrationTest {
     }
 
     /**
-     * Experimental areas and unknown areas are refused with a clear message before any account is stored.
+     * Any known area (including areas in other cities) can be chosen at sign-up, while unknown areas are
+     * refused with a clear message before any account is stored.
      */
 
 
     @Test
-    void experimentalAndUnknownAreasAreRefusedWithoutStoringAnAccount() {
-        assertThatThrownBy(() -> auth.registerResident(request("ali@example.com", "peshawar-town-1", TermsOfService.CURRENT_VERSION, true)))
-                .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("Islamabad sectors");
-        assertThatThrownBy(() -> auth.registerResident(request("ali@example.com", "no-such-area", TermsOfService.CURRENT_VERSION, true)))
+    void anyKnownAreaRegistersWhileUnknownAreaIsRefusedWithoutStoringAnAccount() {
+        AuthResponse response = auth.registerResident(request("ali@example.com", "peshawar-town-1", TermsOfService.CURRENT_VERSION, true));
+        assertThat(response.user().id()).isNotBlank();
+        assertThat(subscriptions.findAll()).extracting(subscription -> subscription.areaId()).containsExactly("peshawar-town-1");
+
+        assertThatThrownBy(() -> auth.registerResident(request("bilal@example.com", "no-such-area", TermsOfService.CURRENT_VERSION, true)))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Islamabad sector");
-        assertThat(users.findAll()).isEmpty();
-        assertThat(subscriptions.findAll()).isEmpty();
+                .hasMessageContaining("valid area");
+        assertThat(users.findAll()).hasSize(1);
+        assertThat(subscriptions.findAll()).hasSize(1);
     }
 
     /**
