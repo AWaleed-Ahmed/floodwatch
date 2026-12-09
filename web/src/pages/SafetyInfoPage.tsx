@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useAuth } from '../api/session'
 import { AtlasArrow } from '../components/AtlasUtility'
+import { VolunteerRegisterModal } from '../components/VolunteerRegisterModal'
 import { slowNetwork } from '../lib/network'
 
 const phases = ['during', 'before', 'after'] as const
@@ -31,6 +34,9 @@ function SafetyIcon({ name }: { name: 'shield' | 'check' | 'phone' | 'home' | 'b
 
 export function SafetyInfoPage() {
   const { t } = useTranslation()
+  const { session } = useAuth()
+  const isResident = session?.role === 'RESIDENT'
+  const [volunteerOpen, setVolunteerOpen] = useState(false)
   return (
     <div className="atlas-safety-page">
       <section className="fw-dash-hero fw-safety-hero" aria-labelledby="safety-title">
@@ -136,8 +142,16 @@ export function SafetyInfoPage() {
             <strong>{t('menu.call')}</strong>
             <small>{t('safety.callNote')}</small>
           </a>
+          {isResident && (
+            <button type="button" className="fw-resource-tile" onClick={() => setVolunteerOpen(true)}>
+              <span className="fw-resource-icon"><SafetyIcon name="shield" /></span>
+              <strong>{t('relief.registerVolunteer')}</strong>
+              <small>{t('relief.registerVolunteerNote')}</small>
+            </button>
+          )}
         </nav>
       </section>
+      <VolunteerRegisterModal open={volunteerOpen} onClose={() => setVolunteerOpen(false)} />
     </div>
   )
 }

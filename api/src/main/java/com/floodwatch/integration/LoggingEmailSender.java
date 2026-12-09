@@ -64,7 +64,11 @@ public class LoggingEmailSender implements EmailSender {
     (
         String address
     ) {
-        int at = address == null ? -1 : address.indexOf('@');
+        if (address == null)
+        {
+            return "***";
+        }
+        int at = address.indexOf('@');
         if (at < 1)
         {
             return "***";

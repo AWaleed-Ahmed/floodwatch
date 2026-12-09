@@ -95,6 +95,6 @@ public class FakeEmailSender implements EmailSender {
 
 
     public synchronized List<String> recipients() {
-        return sent.stream().map(EmailMessage::to).toList();
+        return sent.stream().map(message -> message.to()).toList();
     }
 }

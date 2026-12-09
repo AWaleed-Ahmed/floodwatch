@@ -97,16 +97,16 @@ public class EmailAlertListener implements AlertListener {
         }
         List<String> userIds = subscriptions.forArea(alert.areaId()).stream()
                 .filter(s -> alert.level().compareTo(s.minLevel()) >= 0)
-                .map(Subscription::userId)
+                .map(subscription -> subscription.userId())
                 .distinct()
                 .toList();
         if (userIds.isEmpty())
         {
             return;
         }
-        String areaName = areas.findById(alert.areaId()).map(Area::name).orElse(alert.areaId());
+        String areaName = areas.findById(alert.areaId()).map(area -> area.name()).orElse(alert.areaId());
         Map<String, UserAccount> accounts = users.findAll().stream()
-                .collect(Collectors.toMap(UserAccount::id, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(account -> account.id(), Function.identity(), (first, second) -> first));
         int sent = 0;
         int failed = 0;
         for (String userId : userIds)

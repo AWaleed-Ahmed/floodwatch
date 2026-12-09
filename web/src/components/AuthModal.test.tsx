@@ -37,27 +37,32 @@ describe('AuthModal sign-up', () => {
     expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('lists only Islamabad sectors and sends the area, terms version and acceptance', async () => {
+  it('lists all areas including other cities and sends the area, terms version and acceptance', async () => {
     const register = vi.spyOn(api, 'register').mockRejectedValue(new Error('offline'))
     openSignUp()
-    const select = await screen.findByLabelText('Your area (Islamabad sector)')
-    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(3))
-    expect(within(select).queryByText('Town I')).toBeNull()
+    const trigger = await screen.findByLabelText('Your area')
+    await waitFor(() => expect(trigger.hasAttribute('disabled')).toBe(false))
+    fireEvent.click(trigger)
+    const listbox = screen.getByRole('listbox', { name: 'Your area' })
+    expect(within(listbox).getAllByRole('option')).toHaveLength(3)
+    expect(within(listbox).getByRole('option', { name: 'Town I' })).toBeTruthy()
+    fireEvent.click(trigger)
 
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Ali Khan' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ali@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(await screen.findByText('Choose your Islamabad sector for flood alerts.')).toBeTruthy()
+    expect(await screen.findByText('Choose your area for flood alerts.')).toBeTruthy()
     expect(register).not.toHaveBeenCalled()
 
-    fireEvent.change(select, { target: { value: 'g-9' } })
+    fireEvent.click(trigger)
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Your area' })).getByRole('option', { name: 'Town I' }))
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(register).toHaveBeenCalledWith({
       email: 'ali@example.com',
       password: 'password123',
       displayName: 'Ali Khan',
-      areaId: 'g-9',
+      areaId: 'peshawar-1',
       termsVersion: TERMS_VERSION,
       acceptTerms: true,
     }))

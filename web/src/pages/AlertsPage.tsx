@@ -1,22 +1,29 @@
+import 'leaflet/dist/leaflet.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, api } from '../api/client'
-import { areaLabel } from '../api/areaLabel'
+import { areaLabel, areaPlaceLabel } from '../api/areaLabel'
 import { useAuth } from '../api/session'
-import type { EmailPreferences, FloodAlert, RiskLevel, Subscription } from '../api/types'
-import { AreaPicker, SelectChevron } from '../components/AreaPicker'
+import type { Area, FloodAlert, RiskLevel, Subscription } from '../api/types'
+import { AreaPicker } from '../components/AreaPicker'
+import { SelectDropdown } from '../components/SelectDropdown'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { useSelectedArea } from '../hooks/useSelectedArea'
 import type { AlertNotificationSettings } from '../hooks/useAlertNotifications'
+import { nearest } from '../lib/location'
 import { slowNetwork } from '../lib/network'
 
 const levels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const pollInterval = 60_000
 const maxReadAlerts = 350
+const tileUrl = import.meta.env.VITE_OSM_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const attribution = import.meta.env.VITE_OSM_ATTRIBUTION ?? '© OpenStreetMap contributors'
 
 type Collection<T> = { items: T[] | null; failed: boolean }
+type AlertTab = 'inbox' | 'subscriptions'
 const initial = { items: null, failed: false }
 
 function AlertIcon({ name }: { name: 'bell' | 'pin' | 'mail' | 'refresh' | 'warning' | 'info' | 'check' | 'trash' | 'shield' }) {
@@ -52,44 +59,50 @@ function loadReadAlerts(key: string): string[] {
   }
 }
 
-/** Turns flood alert emails to the sign-up address on or off; each email also has a one-click unsubscribe link. */
-function EmailAlertsControl() {
+function BrowserNotificationsNotice({ notifications }: { notifications: AlertNotificationSettings }) {
   const { t } = useTranslation()
-  const [prefs, setPrefs] = useState<EmailPreferences | null>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'saving' | 'failed'>('loading')
-
-  useEffect(() => {
-    let active = true
-    api.emailPreferences().then(
-      (value) => { if (active) { setPrefs(value); setState('ready') } },
-      () => { if (active) setState('failed') },
-    )
-    return () => { active = false }
-  }, [])
-
-  async function toggle() {
-    if (!prefs) return
-    setState('saving')
-    try {
-      setPrefs(await api.setEmailPreferences(!prefs.enabled))
-      setState('ready')
-    } catch {
-      setState('failed')
-    }
-  }
 
   return (
-    <div className="atlas-alert-notifications atlas-alert-email">
-      <p>{prefs ? t(prefs.enabled ? 'alerts.emailOn' : 'alerts.emailOff', { email: prefs.email }) : t('alerts.emailHelp')}</p>
-      {prefs && (
-        <button className="atlas-alert-link-button" type="button" disabled={state === 'saving'} onClick={() => void toggle()}>
-          {t(prefs.enabled ? 'alerts.emailDisable' : 'alerts.emailEnable')}
+    <div className="atlas-alert-notifications">
+      <p>{t('alerts.notificationSubscribePrompt')}</p>
+      {notifications.permission === 'denied' ? (
+        <p>{t('alerts.notificationDenied')}</p>
+      ) : (
+        <button
+          className="atlas-alert-link-button"
+          type="button"
+          disabled={notifications.prompting}
+          onClick={() => void notifications.enable()}
+        >
+          {t('alerts.enableNotifications')}
         </button>
       )}
-      {prefs && !prefs.enabled && <p>{t('alerts.emailEnableTerms')}</p>}
-      {state === 'failed' && <p role="status">{t('alerts.emailFailed')}</p>}
+      {notifications.failed && <p role="status">{t('alerts.notificationFailed')}</p>}
     </div>
   )
+}
+
+function SubscriptionMapSync({
+  selected,
+  onPick,
+}: {
+  selected: Area | null
+  onPick: (lat: number, lon: number) => void
+}) {
+  const map = useMap()
+  const lat = selected?.latitude ?? null
+  const lon = selected?.longitude ?? null
+
+  useMapEvents({
+    click: ({ latlng }) => onPick(latlng.lat, latlng.lng),
+  })
+
+  useEffect(() => {
+    if (lat === null || lon === null) return
+    map.setView([lat, lon], Math.max(map.getZoom(), 12))
+  }, [lat, lon, map])
+
+  return null
 }
 
 export function AlertsPage({ notifications }: { notifications: AlertNotificationSettings }) {
@@ -107,6 +120,7 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
   const [inboxAttempt, setInboxAttempt] = useState(0)
   const [pending, setPending] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ key: string; error?: boolean; area?: string } | null>(null)
+  const [tab, setTab] = useState<AlertTab>(() => (query.get('area') ? 'subscriptions' : 'inbox'))
 
   const requestedArea = query.get('area')
   const areaId = selectedArea ?? (areas.some((area) => area.id === requestedArea) ? requestedArea : savedArea)
@@ -120,9 +134,26 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
     return area ? areaLabel(area, t) : id
   }
   const validArea = areaId !== null && areas.some((area) => area.id === areaId)
-  const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea || Boolean(selectedAreaDetails?.experimental)
+  const editingDisabled = subscriptions.items === null || subscriptions.failed || pending !== null || !validArea
   const readIds = new Set(readAlerts)
   const unreadCount = inbox.items?.filter((alert) => !readIds.has(alert.id)).length ?? 0
+  const hasNoSubscriptions = subscriptions.items !== null && !subscriptions.failed && subscriptions.items.length === 0
+  const subscribedAreas = (subscriptions.items ?? [])
+    .map((item) => areas.find((area) => area.id === item.areaId))
+    .filter((area): area is Area => Boolean(area))
+    .filter((area) => area.id !== selectedAreaDetails?.id)
+
+  function selectArea(id: string) {
+    setSelectedArea(id)
+    setThreshold(null)
+    setFeedback(null)
+  }
+
+  function handleMapPick(lat: number, lon: number) {
+    if (!areas.length) return
+    const closest = nearest({ lat, lon }, areas)
+    if (closest) selectArea(closest.id)
+  }
 
   useEffect(() => {
     function syncReadAlerts(event: StorageEvent) {
@@ -168,6 +199,9 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (editingDisabled || areaId === null) return
+    if (notifications.supported && !notifications.enabled && notifications.permission !== 'denied') {
+      void notifications.enable()
+    }
     setFeedback(null)
     setPending('save')
     try {
@@ -238,129 +272,220 @@ export function AlertsPage({ notifications }: { notifications: AlertNotification
         </div>
       </section>
 
-      <div className="atlas-alert-grid">
-        <section className="atlas-alert-subscriptions" aria-labelledby="subscriptions-title">
-          <div className="atlas-alert-section-heading">
-            <span className="atlas-alert-section-icon"><AlertIcon name="pin" /></span>
-            <div>
-              <h2 id="subscriptions-title">{t('alerts.subscriptions')}</h2>
-              <p>{t('alerts.subscriptionHelp')}</p>
-            </div>
-            {!!subscriptions.items?.length && <a className="atlas-alert-manage" href="#alert-subscriptions-list">{t('alerts.manage')} <AtlasArrow /></a>}
-          </div>
-          {areasError && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
-          {!areasLoading && !areasError && areas.length === 0 && <p>{t('risk.noAreas')}</p>}
-          {selectedAreaDetails?.experimental && <Banner tone="info">{t('location.experimentalAlertsUnavailable')}</Banner>}
-          <form className="atlas-alert-form" onSubmit={save} aria-busy={pending === 'save'}>
-            <fieldset disabled={pending !== null}>
-              <AreaPicker areas={areas} areaId={validArea ? areaId : null} onChange={(id) => {
-                setSelectedArea(id)
-                setThreshold(null)
-                setFeedback(null)
-              }} />
-              <label className="atlas-area-control">
-                <span>{t('alerts.minimumLevel')}</span>
-                <span className="atlas-select">
-                  <select value={level} onChange={(event) => setThreshold(event.target.value as RiskLevel)}>
-                    {levels.map((name) => <option key={name} value={name}>{t('risk.level.' + name)}</option>)}
-                  </select>
-                  <SelectChevron />
-                </span>
-              </label>
-            </fieldset>
-            <button type="submit" className="atlas-primary" disabled={editingDisabled || existing?.minLevel === level}>
-              <span>{t(pending === 'save' ? 'alerts.saving' : existing ? 'alerts.update' : 'alerts.follow')}</span>
-              <span className="atlas-primary-icon"><AtlasArrow /></span>
-            </button>
-          </form>
-          {feedback && <Banner tone={feedback.error ? 'error' : 'info'}>{t('alerts.' + feedback.key, { area: feedback.area })}</Banner>}
-          {subscriptions.failed && (
-            <Banner tone="error">
-              {t('alerts.subscriptionsFailed')}{' '}
-              <button type="button" className="atlas-alert-link-button" onClick={() => setSubscriptionAttempt((value) => value + 1)}>{t('risk.retry')}</button>
-            </Banner>
-          )}
-          {!subscriptions.items && !subscriptions.failed && <p role="status" className="atlas-alert-empty">{t('common.loading')}</p>}
-          {subscriptions.items && subscriptions.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noSubscriptions')}</p>}
-          {!!subscriptions.items?.length && (
-            <ul className="atlas-alert-list" id="alert-subscriptions-list">
-              {subscriptions.items.map((item) => (
-                <li key={item.id}>
-                  <div className="atlas-alert-subscription">
-                    <span className="atlas-alert-subscription-icon"><AlertIcon name="check" /></span>
-                    <div>
-                      <bdi>{areaName(item.areaId)}</bdi>
-                      <small>{t('alerts.thresholdLabel', { level: t('risk.level.' + item.minLevel) })}</small>
-                    </div>
-                  </div>
-                  <button type="button" className="atlas-alert-remove" disabled={pending !== null} aria-label={t('alerts.unfollowArea', { area: areaName(item.areaId) })} onClick={() => void remove(item)}>
-                    {pending === item.id ? t('alerts.removing') : <AlertIcon name="trash" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      <div className="atlas-incident-toolbar fw-alert-tabs">
+        <div className="atlas-incident-filters fw-alert-tablist" role="tablist" aria-label={t('alerts.tabsLabel')}>
+          <button
+            id="alerts-tab-inbox"
+            type="button"
+            role="tab"
+            aria-selected={tab === 'inbox'}
+            aria-controls="alerts-panel-inbox"
+            onClick={() => setTab('inbox')}
+          >
+            <AlertIcon name="mail" />
+            <span>{t('alerts.tabInbox')}</span>
+            {unreadCount > 0 && <span className="fw-alert-tab-count">{unreadCount}</span>}
+          </button>
+          <button
+            id="alerts-tab-subscriptions"
+            type="button"
+            role="tab"
+            aria-selected={tab === 'subscriptions'}
+            aria-controls="alerts-panel-subscriptions"
+            onClick={() => setTab('subscriptions')}
+          >
+            <AlertIcon name="pin" />
+            <span>{t('alerts.tabSubscriptions')}</span>
+            {subscriptions.items !== null && <span className="fw-alert-tab-count">{subscriptions.items.length}</span>}
+          </button>
+        </div>
+      </div>
 
-        <section className="atlas-alert-inbox" aria-labelledby="inbox-title">
-          <div className="atlas-alert-inbox-heading">
-            <div className="atlas-alert-section-heading">
-              <span className="atlas-alert-section-icon"><AlertIcon name="mail" /></span>
-              <div>
-                <h2 id="inbox-title">{t('alerts.inbox')}</h2>
-                <p>{t('alerts.inboxHelp')}</p>
+      <div className="fw-alert-panel-wrap">
+        {tab === 'inbox' && (
+          <section id="alerts-panel-inbox" role="tabpanel" aria-labelledby="alerts-tab-inbox" className="atlas-alert-inbox">
+            <div className="atlas-alert-inbox-heading">
+              <div className="atlas-alert-section-heading">
+                <span className="atlas-alert-section-icon"><AlertIcon name="mail" /></span>
+                <div>
+                  <h2 id="inbox-title">{t('alerts.inbox')}</h2>
+                  <p>{t('alerts.inboxHelp')}</p>
+                </div>
               </div>
+              {!hasNoSubscriptions && (subscriptions.items !== null || subscriptions.failed) && (
+                <button type="button" className="atlas-alert-refresh" onClick={() => setInboxAttempt((value) => value + 1)}>
+                  <AlertIcon name="refresh" />{t('alerts.refresh')}
+                </button>
+              )}
             </div>
-            <button type="button" className="atlas-alert-refresh" onClick={() => setInboxAttempt((value) => value + 1)}>
-              <AlertIcon name="refresh" />{t('alerts.refresh')}
-            </button>
-          </div>
-          {!!inbox.items?.length && <p role="status" className="atlas-alert-unread-count">{t('alerts.unreadCount', { count: unreadCount })}</p>}
-          <div className="atlas-alert-notifications">
-            <p>{t('alerts.notificationHelp')}</p>
-            {!notifications.supported ? <p>{t('alerts.notificationUnavailable')}</p>
-              : notifications.permission === 'denied' ? <p>{t('alerts.notificationDenied')}</p>
-              : <button className="atlas-alert-link-button" type="button" disabled={notifications.prompting}
-                  onClick={() => notifications.enabled ? notifications.disable() : void notifications.enable()}>
-                  {t(notifications.enabled ? 'alerts.disableNotifications' : 'alerts.enableNotifications')}
-                </button>}
-            {notifications.enabled && <p role="status">{t('alerts.notificationsOn')}</p>}
-            {notifications.failed && <p role="status">{t('alerts.notificationFailed')}</p>}
-          </div>
-          <EmailAlertsControl />
-          {inbox.failed && <Banner tone="error">{t(inbox.items ? 'alerts.refreshFailed' : 'alerts.inboxFailed')}</Banner>}
-          {!inbox.items && !inbox.failed && <p className="atlas-alert-empty" role="status">{t('common.loading')}</p>}
-          {inbox.items && inbox.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noAlerts')}</p>}
-          {!!inbox.items?.length && (
-            <ol className="atlas-alert-feed">
-              {inbox.items.map((alert) => (
-                <li key={alert.id}>
-                  <div className="atlas-alert-feed-row">
-                    <span className="atlas-alert-feed-icon" data-level={alert.level}>
-                      <AlertIcon name={alert.level === 'HIGH' ? 'warning' : alert.level === 'MEDIUM' ? 'info' : 'check'} />
-                    </span>
-                    <div className="atlas-alert-feed-content">
-                      <div className="atlas-alert-item-meta">
-                        <strong><bdi>{areaName(alert.areaId)}</bdi></strong>
-                        <span className="atlas-risk-mark" data-level={alert.level}>{t('risk.level.' + alert.level)}</span>
-                        <time dateTime={alert.createdAt}>{dateFormat.format(new Date(alert.createdAt))} · <bdi>PKT</bdi></time>
-                        {!readIds.has(alert.id) && <span className="atlas-alert-unread">{t('alerts.unread')}</span>}
+            {subscriptions.failed && (
+              <Banner tone="error">
+                {t('alerts.subscriptionsFailed')}{' '}
+                <button type="button" className="atlas-alert-link-button" onClick={() => setSubscriptionAttempt((value) => value + 1)}>{t('risk.retry')}</button>
+              </Banner>
+            )}
+            {subscriptions.items === null && !subscriptions.failed ? (
+              <p className="atlas-alert-empty" role="status">{t('common.loading')}</p>
+            ) : hasNoSubscriptions ? (
+              <div className="fw-alert-first-sub">
+                <span className="fw-alert-first-sub-icon"><AlertIcon name="pin" /></span>
+                <h3>{t('alerts.createSubscriptionFirstTitle')}</h3>
+                <p>{t('alerts.createSubscriptionFirstBody')}</p>
+                <button type="button" className="atlas-primary fw-alert-first-sub-btn" onClick={() => setTab('subscriptions')}>
+                  <span>{t('alerts.createSubscriptionAction')}</span>
+                  <span className="atlas-primary-icon"><AtlasArrow /></span>
+                </button>
+              </div>
+            ) : (
+              <>
+                {!!inbox.items?.length && <p role="status" className="atlas-alert-unread-count">{t('alerts.unreadCount', { count: unreadCount })}</p>}
+                {inbox.failed && <Banner tone="error">{t(inbox.items ? 'alerts.refreshFailed' : 'alerts.inboxFailed')}</Banner>}
+                {!inbox.items && !inbox.failed && <p className="atlas-alert-empty" role="status">{t('common.loading')}</p>}
+                {inbox.items && inbox.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noAlerts')}</p>}
+                {!!inbox.items?.length && (
+                  <ol className="atlas-alert-feed">
+                    {inbox.items.map((alert) => (
+                      <li key={alert.id}>
+                        <div className="atlas-alert-feed-row">
+                          <span className="atlas-alert-feed-icon" data-level={alert.level}>
+                            <AlertIcon name={alert.level === 'HIGH' ? 'warning' : alert.level === 'MEDIUM' ? 'info' : 'check'} />
+                          </span>
+                          <div className="atlas-alert-feed-content">
+                            <div className="atlas-alert-item-meta">
+                              <strong><bdi>{areaName(alert.areaId)}</bdi></strong>
+                              <span className="atlas-risk-mark" data-level={alert.level}>{t('risk.level.' + alert.level)}</span>
+                              <time dateTime={alert.createdAt}>{dateFormat.format(new Date(alert.createdAt))} · <bdi>PKT</bdi></time>
+                              {!readIds.has(alert.id) && <span className="atlas-alert-unread">{t('alerts.unread')}</span>}
+                            </div>
+                            {alert.demo && <p className="atlas-alert-demo">{t('alerts.demo')}</p>}
+                            <p lang="en" dir="ltr">{alert.message}</p>
+                            {alert.reason && alert.reason !== alert.message && (
+                              <details><summary>{t('alerts.why')}</summary><p lang="en" dir="ltr">{alert.reason}</p></details>
+                            )}
+                            <button type="button" className="atlas-alert-link-button atlas-alert-read-action" onClick={() => toggleRead(alert.id)}>
+                              {t(readIds.has(alert.id) ? 'alerts.markUnread' : 'alerts.markRead')}
+                            </button>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === 'subscriptions' && (
+          <div id="alerts-panel-subscriptions" role="tabpanel" aria-labelledby="alerts-tab-subscriptions" className="fw-alert-subs-layout">
+            <section className="atlas-alert-subscriptions fw-alert-subs-form-panel" aria-labelledby="subscriptions-title">
+              <div className="atlas-alert-section-heading">
+                <span className="atlas-alert-section-icon"><AlertIcon name="pin" /></span>
+                <div>
+                  <h2 id="subscriptions-title">{t('alerts.subscriptions')}</h2>
+                  <p>{t('alerts.subscriptionHelp')}</p>
+                </div>
+              </div>
+              {areasError && <Banner tone="error">{t('risk.areasFailed')}</Banner>}
+              {!areasLoading && !areasError && areas.length === 0 && <p>{t('risk.noAreas')}</p>}
+              <form className="atlas-alert-form" onSubmit={save} aria-busy={pending === 'save'}>
+                <fieldset disabled={pending !== null}>
+                  <AreaPicker areas={areas} areaId={validArea ? areaId : null} onChange={selectArea} />
+                  <SelectDropdown
+                    label={t('alerts.minimumLevel')}
+                    value={level}
+                    onChange={(next) => setThreshold(next as RiskLevel)}
+                    disabled={pending !== null}
+                    options={levels.map((name) => ({ value: name, label: t('risk.level.' + name) }))}
+                  />
+                </fieldset>
+                <button type="submit" className="atlas-primary" disabled={editingDisabled || existing?.minLevel === level}>
+                  <span>{t(pending === 'save' ? 'alerts.saving' : existing ? 'alerts.update' : 'alerts.follow')}</span>
+                  <span className="atlas-primary-icon"><AtlasArrow /></span>
+                </button>
+              </form>
+              {notifications.supported && !notifications.enabled && (
+                <BrowserNotificationsNotice notifications={notifications} />
+              )}
+              {feedback && <Banner tone={feedback.error ? 'error' : 'info'}>{t('alerts.' + feedback.key, { area: feedback.area })}</Banner>}
+              {subscriptions.failed && (
+                <Banner tone="error">
+                  {t('alerts.subscriptionsFailed')}{' '}
+                  <button type="button" className="atlas-alert-link-button" onClick={() => setSubscriptionAttempt((value) => value + 1)}>{t('risk.retry')}</button>
+                </Banner>
+              )}
+              {!subscriptions.items && !subscriptions.failed && <p role="status" className="atlas-alert-empty">{t('common.loading')}</p>}
+              {subscriptions.items && subscriptions.items.length === 0 && <p className="atlas-alert-empty">{t('alerts.noSubscriptions')}</p>}
+              {!!subscriptions.items?.length && (
+                <ul className="atlas-alert-list" id="alert-subscriptions-list">
+                  {subscriptions.items.map((item) => (
+                    <li key={item.id}>
+                      <div className="atlas-alert-subscription">
+                        <span className="atlas-alert-subscription-icon"><AlertIcon name="check" /></span>
+                        <div>
+                          <bdi>{areaName(item.areaId)}</bdi>
+                          <small>{t('alerts.thresholdLabel', { level: t('risk.level.' + item.minLevel) })}</small>
+                        </div>
                       </div>
-                      {alert.demo && <p className="atlas-alert-demo">{t('alerts.demo')}</p>}
-                      <p lang="en" dir="ltr">{alert.message}</p>
-                      {alert.reason && alert.reason !== alert.message && (
-                        <details><summary>{t('alerts.why')}</summary><p lang="en" dir="ltr">{alert.reason}</p></details>
-                      )}
-                      <button type="button" className="atlas-alert-link-button atlas-alert-read-action" onClick={() => toggleRead(alert.id)}>
-                        {t(readIds.has(alert.id) ? 'alerts.markUnread' : 'alerts.markRead')}
+                      <button type="button" className="atlas-alert-remove" disabled={pending !== null} aria-label={t('alerts.unfollowArea', { area: areaName(item.areaId) })} onClick={() => void remove(item)}>
+                        {pending === item.id ? t('alerts.removing') : <AlertIcon name="trash" />}
                       </button>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="atlas-alert-subscriptions fw-alert-subs-map-panel" aria-labelledby="subscriptions-map-title">
+              <div className="atlas-alert-section-heading">
+                <span className="atlas-alert-section-icon"><AlertIcon name="pin" /></span>
+                <div>
+                  <h3 id="subscriptions-map-title">{t('alerts.mapTitle')}</h3>
+                  <p>{t('alerts.mapHint')}</p>
+                </div>
+              </div>
+              <div className="fw-alert-subs-map" dir="ltr">
+                <MapContainer
+                  center={selectedAreaDetails ? [selectedAreaDetails.latitude, selectedAreaDetails.longitude] : [33.6844, 73.0479]}
+                  zoom={selectedAreaDetails ? 12 : 6}
+                  className="fw-alert-subs-map-canvas"
+                >
+                  <TileLayer url={tileUrl} attribution={attribution} />
+                  <SubscriptionMapSync selected={selectedAreaDetails ?? null} onPick={handleMapPick} />
+                  {subscribedAreas.map((area) => (
+                    <CircleMarker
+                      key={area.id}
+                      center={[area.latitude, area.longitude]}
+                      radius={7}
+                      pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#059669', fillOpacity: 0.9 }}
+                      eventHandlers={{ click: () => selectArea(area.id) }}
+                    >
+                      <Tooltip>{areaLabel(area, t)}</Tooltip>
+                    </CircleMarker>
+                  ))}
+                  {selectedAreaDetails && (
+                    <CircleMarker
+                      center={[selectedAreaDetails.latitude, selectedAreaDetails.longitude]}
+                      radius={10}
+                      pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#0f766e', fillOpacity: 0.95 }}
+                    >
+                      <Tooltip>{areaPlaceLabel(selectedAreaDetails, t)}</Tooltip>
+                    </CircleMarker>
+                  )}
+                </MapContainer>
+              </div>
+              <div className="fw-alert-subs-map-footer">
+                <span>{selectedAreaDetails ? areaPlaceLabel(selectedAreaDetails, t) : t('alerts.mapHint')}</span>
+                <div className="fw-alert-map-legend">
+                  <span><i className="fw-alert-map-dot" data-kind="selected" aria-hidden="true" />{t('alerts.mapSelected')}</span>
+                  {(subscriptions.items?.length ?? 0) > 0 && (
+                    <span><i className="fw-alert-map-dot" data-kind="subscribed" aria-hidden="true" />{t('alerts.mapSubscribed')}</span>
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
       </div>
       <aside className="atlas-alert-safety-note">
         <AlertIcon name="shield" />
