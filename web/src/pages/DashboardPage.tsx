@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
@@ -671,12 +671,25 @@ export function DashboardPage() {
   const location = useUserLocation()
   const [search, setSearch] = useSearchParams()
   const searchArea = search.get('area')
+  const linkedArea = areas.find((item) => item.id === searchArea)
+  const consumedLink = useRef<string | null>(null)
+  // Routes can keep displaying the previous URL briefly. Don't reapply it if the header
+  // changes the selected area before the deferred route catches up.
   useEffect(() => {
-    if (searchArea && areas.some((item) => item.id === searchArea) && areaId !== searchArea) {
-      setAreaId(searchArea)
+    if (!searchArea) {
+      consumedLink.current = null
+      return
     }
-  }, [searchArea, areas, areaId, setAreaId])
-  const area = areas.find((item) => item.id === searchArea) ?? areas.find((item) => item.id === areaId)
+    if (!linkedArea || consumedLink.current === linkedArea.id) return
+    consumedLink.current = linkedArea.id
+    if (areaId !== linkedArea.id) setAreaId(linkedArea.id)
+    setSearch((previous) => {
+      const next = new URLSearchParams(previous)
+      next.delete('area')
+      return next
+    }, { replace: true })
+  }, [searchArea, linkedArea, areaId, setAreaId, setSearch])
+  const area = linkedArea ?? areas.find((item) => item.id === areaId)
   const located = location.status === 'ready' ? location.point : null
   const homeArea = located ? nearest(located, areas) : undefined
   const fromYou = located && area && homeArea?.id === area.id ? located : null

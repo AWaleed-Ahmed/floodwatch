@@ -146,6 +146,77 @@
       "MEDIUM": "Medium",
       "HIGH": "High",
       "unknown": "Unknown"
+    },
+    "dayTitle": "<level>{{level}}</level> flood risk",
+    "dayUnknown": "Risk unknown for this day",
+    "rainOnlyTitle": "Rainfall-only assessment",
+    "rainOnlyVerdict": "Reliable modeled flow and a baseline are needed to assess river flood risk. Check the official PMD bulletins.",
+    "gauge": {
+      "zone": {
+        "LOW": "Normal",
+        "MEDIUM": "Rising",
+        "HIGH": "Danger"
+      }
+    },
+    "plain": {
+      "summary": {
+        "HIGH": "Modeled river flow exceeded this app’s high-risk threshold. Check official flood guidance.",
+        "MEDIUM": "At least one modeled reading exceeded this app’s medium-risk threshold. Check official updates.",
+        "LOW": "The modeled readings did not cross this app’s thresholds. This does not rule out flooding."
+      },
+      "proneTitle": "How flood-prone this area is",
+      "prone": "About {{share}}% of this area falls in the model’s high-susceptibility category.",
+      "proneKey": "Each square is 1% of the area"
+    },
+    "todo": {
+      "title": "What to do now",
+      "moveAway": "Move away from nullahs, underpasses and low ground",
+      "bag": "Keep ID cards, medicine and a phone charger in one bag",
+      "shelter": "Find your nearest shelter and how to get there",
+      "call": "Call 1122 if water is rising around you",
+      "avoidRoads": "Avoid low roads and underpasses when it rains",
+      "checkLater": "Check this page again later today",
+      "knowShelter": "Know where your nearest shelter is",
+      "normal": "Carry on as normal",
+      "watchRain": "Check back if heavy rain starts",
+      "pmd": "Follow the official PMD flood bulletins"
+    },
+    "numbers": {
+      "title": "Forecast readings",
+      "riverTitle": "River gauge",
+      "rainTitle": "Rain gauge",
+      "ratio": "{{ratio}}× its usual size",
+      "today": "Today",
+      "usual": "Usual",
+      "heavy": "Heavy rain",
+      "expected": "Expected",
+      "postLabel": "River gauge: today {{today}} cubic metres a second, usual {{usual}}, so {{ratio}} times usual.",
+      "rainLabel": "Rain gauge: {{mm}} mm expected; heavy rain starts at 50 mm.",
+      "rainMissing": "Rain gauge: no reading.",
+      "riverNote": "Rising starts at 1.3× the usual monsoon flow, Danger at 2×. Flow is in cubic metres a second (m³/s).",
+      "rainNote": "More than 50 mm of rain in a day counts as heavy and raises the risk to Medium.",
+      "rainOnlyNote": "This area has no measured river, so the risk is judged on rain alone.",
+      "noFlow": "No river reading for this day."
+    },
+    "shelter": {
+      "title": "Nearest confirmed-open shelter",
+      "none": "No confirmed-open shelter is listed near this area.",
+      "fromYou": "from your location",
+      "fromCentre": "from the area centre",
+      "note": "Distances are straight-line, not a route. Check official guidance before travelling."
+    },
+    "bag": {
+      "title": "Your go-bag",
+      "count": "{{count}} of {{total}} packed",
+      "items": {
+        "id": "ID cards (CNIC, B-form)",
+        "medicine": "Medicines for a few days",
+        "phone": "Phone, charger and power bank",
+        "water": "Drinking water",
+        "cash": "Some cash",
+        "torch": "Torch and spare batteries",
+        "papers": "Important papers in a plastic bag"
+      }
     }
   },
   "alerts": {
@@ -411,6 +482,11 @@
       "OPEN": "Received",
       "ASSIGNED": "Team assigned",
       "RESOLVED": "Closed"
+    },
+    "statusNote": {
+      "OPEN": "Staff have not assigned this practice request to a team yet.",
+      "ASSIGNED": "A team is assigned in the exercise. This is not a dispatch notice.",
+      "RESOLVED": "The practice request is closed."
     }
   },
   "dashboard": {
@@ -605,6 +681,15 @@
         "unavailable": "Your location isn't available right now, so this shows {{sector}}.",
         "outside": "Your location is outside Pakistan, so this shows {{sector}}."
       }
+    },
+    "picker": {
+      "open": "Change area",
+      "title": "Choose your area",
+      "search": "Search areas or cities",
+      "useMine": "Use my location",
+      "empty": "No area matches “{{query}}”.",
+      "cities": "Cities",
+      "areasIn": "Areas in {{city}}"
     }
   },
   "tech": {
@@ -656,8 +741,8 @@
     "why": "Learn more",
     "summary": {
       "calm": {
-        "title": "<now>No flood risk</now> expected this week",
-        "action": "No action needed. If that changes, a warning will show here."
+        "title": "<now>No elevated river-flow signal</now> for today",
+        "action": "This does not rule out flooding. Check official PMD bulletins."
       },
       "mediumToday": {
         "title": "<now>Some flood risk</now> today",
@@ -746,12 +831,22 @@
       "wettest": "Most rain on {{day}}: about {{mm}} mm."
     },
     "fresh": {
-      "sample": "The live forecast isn't available, so this shows sample data. Don't use it for decisions."
+      "sample": "At least one forecast source shows sample data. Sample readings do not set risk levels.",
+      "unavailable": "Some forecast data is unavailable. Available readings can still be shown."
     },
     "place": "{{sector}}, {{city}}",
-    "asOf": "Updated {{time}}",
-    "asOfSaved": "Saved forecast from {{time}}",
+    "asOf": "Rain forecast updated {{time}}",
+    "asOfSaved": "Rain forecast saved at {{time}}",
+    "unknownWithPeak": {
+      "title": "Today’s river risk is unknown; <peak>{{peakLevel}} risk</peak> on {{day}}",
+      "action": "Monitor official PMD updates for your area."
+    },
+    "rainOnly": {
+      "title": "Rainfall-only assessment",
+      "action": "Reliable modeled flow and a baseline are needed to assess river flood risk. Check the official PMD bulletins."
+    },
     "reading": {
+      "sampleChance": "Sample chance of rain",
       "rain": "Rain today",
       "chance": "Chance of rain",
       "stream": "Stream level",
@@ -850,6 +945,23 @@
         "title": "{{day}}'s risk isn't known yet",
         "action": "Check again closer to the day."
       }
+    },
+    "flow": {
+      "title": "River flow this week",
+      "note": "Each column is the river’s flow compared with its normal monsoon level. Above 1.3× is medium risk, above 2× is high.",
+      "rainTitle": "Rain this week",
+      "rainNote": "A river-flow comparison is unavailable. These bars show forecast rain only.",
+      "line": {
+        "normal": "Normal",
+        "medium": "Medium",
+        "high": "High",
+        "heavy": "Heavy rain"
+      },
+      "bar": "{{day}}: {{value}}, {{level}} risk",
+      "barMissing": "{{day}}: no reading",
+      "why": "Why {{day}}:",
+      "details": "Sources and details",
+      "none": "There are no readings for this week yet."
     }
   }
 }
