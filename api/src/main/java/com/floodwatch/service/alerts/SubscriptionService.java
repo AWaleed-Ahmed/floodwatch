@@ -38,7 +38,6 @@ public class SubscriptionService {
 
     private static final RiskLevel DEFAULT_LEVEL = RiskLevel.MEDIUM;
     private static final String UNKNOWN_SUBSCRIPTION = "Subscription not found.";
-    private static final String EXPERIMENTAL_AREA = "Alerts are only available for Islamabad sectors. Areas in other cities are experimental and cannot be followed yet.";
 
     private final SubscriptionRepository subscriptions;
     private final AreaRepository areas;
@@ -110,13 +109,11 @@ public class SubscriptionService {
     }
 
     /**
-     * Checks that an area exists and supports alerts. Experimental areas in the other cities are not calibrated,
-     * so they cannot be followed yet.
+     * Checks that an area exists and supports alerts.
      *
      * @param areaId id of the area to check
      * @return the area
-     * @throws NotFoundException     when the area does not exist
-     * @throws BusinessRuleException when the area is experimental
+     * @throws NotFoundException when the area does not exist
      */
 
 
@@ -124,12 +121,7 @@ public class SubscriptionService {
     (
         String areaId
     ) {
-        Area area = areas.findById(areaId).orElseThrow(() -> new NotFoundException("Unknown area: " + areaId));
-        if (Boolean.TRUE.equals(area.experimental()))
-        {
-            throw new BusinessRuleException(EXPERIMENTAL_AREA);
-        }
-        return area;
+        return areas.findById(areaId).orElseThrow(() -> new NotFoundException("Unknown area: " + areaId));
     }
 
     /**
@@ -187,6 +179,28 @@ public class SubscriptionService {
                 .filter(s -> s.userId().equals(user.id()))
                 .orElseThrow(() -> new NotFoundException(UNKNOWN_SUBSCRIPTION));
         subscriptions.delete(found.id());
+    }
+
+    /**
+     * Removes every area subscription belonging to one user, returning the removed records.
+     *
+     * @param userId id of the user whose subscriptions are removed
+     * @return subscriptions deleted for the user, possibly empty
+     */
+
+
+    public synchronized List<Subscription> removeAllForUser
+    (
+        String userId
+    ) {
+        List<Subscription> removed = subscriptions.findAll().stream()
+                .filter(s -> s.userId().equals(userId))
+                .toList();
+        for (Subscription subscription : removed)
+        {
+            subscriptions.delete(subscription.id());
+        }
+        return removed;
     }
 
 

@@ -12,13 +12,19 @@ import com.floodwatch.model.Alert;
 import com.floodwatch.model.AlertRule;
 import com.floodwatch.model.RiskAssessment;
 import com.floodwatch.model.RiskLevel;
+import com.floodwatch.model.Subscription;
 import com.floodwatch.repository.AlertRepository;
 import com.floodwatch.repository.AlertRuleRepository;
 import com.floodwatch.repository.AreaRepository;
+import com.floodwatch.repository.SubscriptionRepository;
 import com.floodwatch.service.risk.RiskAssessmentService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
@@ -46,6 +52,7 @@ public class AlertScheduler {
     private final AlertRuleRepository rules;
     private final AlertRepository alerts;
     private final AreaRepository areas;
+    private final SubscriptionRepository subscriptions;
     private final RiskAssessmentService risk;
     private final AlertService alertService;
     private final Clock clock;
@@ -53,13 +60,14 @@ public class AlertScheduler {
     /**
      * Creates the scheduler.
      *
-     * @param props        application settings: cooldown, retention and the on/off switch
-     * @param rules        the administrator's alert rules
-     * @param alerts       the alert inbox, read for the cooldown and cleaned by retention
-     * @param areas        area storage, for readable alert messages
-     * @param risk         the risk service that judges each area for today
-     * @param alertService the alert subject that delivers new alerts to listeners
-     * @param clock        source of the current time
+     * @param props         application settings: cooldown, retention and the on/off switch
+     * @param rules         the administrator's alert rules
+     * @param alerts        the alert inbox, read for the cooldown and cleaned by retention
+     * @param areas         area storage, for readable alert messages
+     * @param subscriptions user subscriptions, so subscribed areas without an explicit rule use the default threshold
+     * @param risk          the risk service that judges each area for today
+     * @param alertService  the alert subject that delivers new alerts to listeners
+     * @param clock         source of the current time
      */
 
 
@@ -69,6 +77,7 @@ public class AlertScheduler {
         AlertRuleRepository rules,
         AlertRepository alerts,
         AreaRepository areas,
+        SubscriptionRepository subscriptions,
         RiskAssessmentService risk,
         AlertService alertService,
         Clock clock
@@ -77,6 +86,7 @@ public class AlertScheduler {
         this.rules = rules;
         this.alerts = alerts;
         this.areas = areas;
+        this.subscriptions = subscriptions;
         this.risk = risk;
         this.alertService = alertService;
         this.clock = clock;
@@ -97,29 +107,60 @@ public class AlertScheduler {
     }
 
     /**
-     * Checks every enabled rule once, then deletes alerts older than the retention period. A failure for one
-     * area is logged and the other areas are still checked.
+     * Checks every enabled rule once, plus subscribed areas without an explicit rule using a default MEDIUM
+     * threshold, then deletes alerts older than the retention period. A failure for one area is logged and
+     * the other areas are still checked.
      */
 
 
     public void checkAllRules() {
         Instant now = clock.instant();
+        Map<String, AlertRule> explicit = new LinkedHashMap<>();
         for (AlertRule rule : rules.findAll())
         {
+            explicit.put(rule.areaId(), rule);
             if (!rule.enabled())
             {
                 continue;
             }
-            try
+            checkSafely(rule, now);
+        }
+        Set<String> extraAreas = new LinkedHashSet<>();
+        for (Subscription subscription : subscriptions.findAll())
+        {
+            if (!explicit.containsKey(subscription.areaId()))
             {
-                checkRule(rule, now);
-            }
-            catch (RuntimeException e)
-            {
-                LOG.error("Alert check failed for area {}", rule.areaId(), e);
+                extraAreas.add(subscription.areaId());
             }
         }
+        for (String areaId : extraAreas)
+        {
+            checkSafely(new AlertRule(areaId, RiskLevel.MEDIUM, true), now);
+        }
         deleteExpired(now);
+    }
+
+    /**
+     * Runs one rule check and logs any failure so remaining areas still run.
+     *
+     * @param rule the rule to evaluate
+     * @param now  the time of this check
+     */
+
+
+    private void checkSafely
+    (
+        AlertRule rule,
+        Instant now
+    ) {
+        try
+        {
+            checkRule(rule, now);
+        }
+        catch (RuntimeException e)
+        {
+            LOG.error("Alert check failed for area {}", rule.areaId(), e);
+        }
     }
 
     /**

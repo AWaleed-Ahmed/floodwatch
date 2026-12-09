@@ -1,6 +1,6 @@
 import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer, ShelterFields } from './types'
 import { endSession, getAccessToken } from './session'
-import type { EmailPreferences, HelpRequestSubmission, HelpRequestSummary } from './types'
+import type { EmailPreferences, HelpRequestSubmission, HelpRequestSummary, StaffAccount } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL?.trim() || '/api'
 
@@ -227,6 +227,12 @@ export const api = {
   volunteers: () => get<Volunteer[]>('/volunteers', { authenticated: true }),
   addVolunteer: (body: Omit<Volunteer, 'id' | 'phone'> & { phone: string }) =>
     request<Volunteer>('/volunteers', { authenticated: true, method: 'POST', body }),
+  registerVolunteer: (body: { name: string; phone: string; skills: string[]; available: boolean }) =>
+    request<Volunteer>('/volunteers/register', { authenticated: true, method: 'POST', body }),
+  addTeam: (body: { name: string; memberCount: number }) =>
+    request<ResponseTeam>('/teams', { authenticated: true, method: 'POST', body }),
+  deleteTeam: (id: string) =>
+    request<void>(`/teams/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
   createArea: (body: Area) => request<Area>('/admin/areas', { authenticated: true, method: 'POST', body }),
   updateArea: (id: string, body: Omit<Area, 'id'>) =>
     request<Area>(`/admin/areas/${encodeURIComponent(id)}`, { authenticated: true, method: 'PUT', body }),
@@ -243,8 +249,11 @@ export const api = {
     request<AlertRule>(`/admin/alert-rules/${encodeURIComponent(areaId)}`, { authenticated: true, method: 'PUT', body: { minLevel, enabled } }),
   sendDemoAlert: (areaId: string, level: RiskLevel) =>
     request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
+  staffUsers: () => get<StaffAccount[]>('/admin/users', { authenticated: true }),
   createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR' }) =>
     request<{ id: string; username: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId: string | null }>(
       '/admin/users', { authenticated: true, method: 'POST', body },
     ),
+  deleteStaff: (id: string) =>
+    request<void>(`/admin/users/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
 }

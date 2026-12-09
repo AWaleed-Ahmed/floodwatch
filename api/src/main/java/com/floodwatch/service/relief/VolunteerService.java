@@ -7,9 +7,13 @@
 
 package com.floodwatch.service.relief;
 
+import com.floodwatch.model.Team;
 import com.floodwatch.model.Volunteer;
 import com.floodwatch.model.VolunteerView;
+import com.floodwatch.repository.TeamRepository;
 import com.floodwatch.repository.VolunteerRepository;
+import com.floodwatch.service.BadRequestException;
+import com.floodwatch.service.TextValidation;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -30,19 +34,23 @@ public class VolunteerService {
     private static final String VOLUNTEER_ID_PREFIX = "vol-";
 
     private final VolunteerRepository volunteers;
+    private final TeamRepository teams;
 
     /**
      * Creates the service.
      *
      * @param volunteers volunteer storage
+     * @param teams      response team storage, updated when a volunteer joins a team
      */
 
 
     public VolunteerService
     (
-        VolunteerRepository volunteers
+        VolunteerRepository volunteers,
+        TeamRepository teams
     ) {
         this.volunteers = volunteers;
+        this.teams = teams;
     }
 
     /**
@@ -71,7 +79,7 @@ public class VolunteerService {
     }
 
     /**
-     * Adds a volunteer.
+     * Adds a volunteer and increments the assigned response team's member count when a team is chosen.
      *
      * @param name      display name
      * @param phone     contact number
@@ -79,17 +87,44 @@ public class VolunteerService {
      * @param teamId    rescue team, or null
      * @param available true when the volunteer can be called now
      * @return the saved volunteer
+     * @throws BadRequestException when teamId does not match an existing response team
      */
 
 
-    public Volunteer create
+    public synchronized Volunteer create
     (
         String name, String phone,
         List<String> skills,
         String teamId,
         boolean available
     ) {
+        TextValidation.requireMeaningful(name, "name", false);
         List<String> skillList = skills == null ? List.of() : List.copyOf(skills);
-        return volunteers.save(new Volunteer(VOLUNTEER_ID_PREFIX + UUID.randomUUID(), name, phone, skillList, teamId, available));
+        for (String skill : skillList)
+        {
+            TextValidation.requireMeaningful(skill, "skills", false);
+        }
+        String normalizedTeamId = teamId == null || teamId.isBlank() ? null : teamId.trim();
+        Team assignedTeam = null;
+        if (normalizedTeamId != null)
+        {
+            assignedTeam = teams.findById(normalizedTeamId)
+                    .orElseThrow(() -> new BadRequestException("Unknown response team: " + normalizedTeamId));
+        }
+        Volunteer saved = volunteers.save(new Volunteer(
+                VOLUNTEER_ID_PREFIX + UUID.randomUUID(), name, phone, skillList, normalizedTeamId, available));
+        if (assignedTeam != null)
+        {
+            try
+            {
+                teams.save(new Team(assignedTeam.id(), assignedTeam.name(), assignedTeam.memberCount() + 1));
+            }
+            catch (RuntimeException e)
+            {
+                volunteers.delete(saved.id());
+                throw e;
+            }
+        }
+        return saved;
     }
 }

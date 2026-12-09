@@ -21,6 +21,7 @@ import com.floodwatch.service.BadRequestException;
 import com.floodwatch.service.ConflictException;
 import com.floodwatch.service.ForbiddenException;
 import com.floodwatch.service.NotFoundException;
+import com.floodwatch.service.TextValidation;
 import com.floodwatch.service.TooManyRequestsException;
 import java.time.Clock;
 import java.time.Duration;
@@ -117,6 +118,8 @@ public class IncidentService {
         {
             throw new BadRequestException(TITLE_RULE);
         }
+        TextValidation.requireMeaningful(title, "title", false);
+        TextValidation.requireMeaningful(description, "description", true);
         return saveNew(title, type, latitude, longitude, description, createdBy, clock.instant(), null);
     }
 
@@ -138,6 +141,7 @@ public class IncidentService {
         double latitude, double longitude,
         String note, String createdBy
     ) {
+        TextValidation.requireMeaningful(note, "description", true);
         lock.lock();
         try
         {
