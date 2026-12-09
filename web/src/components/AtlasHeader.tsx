@@ -120,28 +120,29 @@ export function AtlasHeader() {
       <header className="fw-topbar">
         <a className="atlas-skip" href="#atlas-main">{t('atlas.skip')}</a>
         <div className="fw-topbar-shell">
-        <div className="fw-topbar-inner">
-          <div className="fw-topbar-left">
-            <button
-              type="button"
-              className="fw-menu-toggle"
-              aria-label={t(menuOpen ? 'menu.close' : 'menu.open')}
-              aria-expanded={menuOpen}
-              aria-controls="fw-nav"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-                {menuOpen
-                  ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
-              </svg>
-            </button>
-            <Link to="/" className="fw-brand" dir="ltr" lang="en" onClick={() => setMenuOpen(false)}>
-              <Wordmark className="fw-brand-word" />
-            </Link>
+          <div className="fw-topbar-inner">
+            <div className="fw-topbar-left">
+              <button
+                type="button"
+                className="fw-menu-toggle"
+                aria-label={t(menuOpen ? 'menu.close' : 'menu.open')}
+                aria-expanded={menuOpen}
+                aria-controls="fw-nav"
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  {menuOpen
+                    ? <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    : <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+                </svg>
+              </button>
+              <Link to="/" className="fw-brand" dir="ltr" lang="en" onClick={() => setMenuOpen(false)}>
+                <Wordmark className="fw-brand-word" />
+              </Link>
+            </div>
           </div>
+
           <TopLocationPill />
-        </div>
 
           <div className="fw-topbar-tools">
             {headerWeather && (

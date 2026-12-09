@@ -16,6 +16,7 @@ import {
 } from 'recharts'
 import { areaHasVerifiedRiverFlow } from '../api/areaLabel'
 import type { Area as AreaModel, Dashboard, DataStatus, RiskAssessment } from '../api/types'
+import { baselineLabelPosition } from '../lib/riverBaseline'
 import { pktDayKey } from '../lib/weather'
 
 interface Props {
@@ -258,6 +259,11 @@ export function DashboardTrends({ area, days, selectedDate, data, forecastState,
     return riverPeak >= 1 ? Math.ceil(riverPeak * 1.25) : riverPeak > 0 ? Number((riverPeak * 1.25).toFixed(2)) : 1
   }, [riverData, riverBaseline])
 
+  const riverBaselineLabelPos = useMemo(
+    () => baselineLabelPosition(riverData.map((point) => point.discharge), riverBaseline, riverYMax),
+    [riverData, riverBaseline, riverYMax],
+  )
+
   return (
     <section className="fw-trends-ledger" aria-label={t('home.trends.rainTitle')}>
       <article className="fw-trend-panel" aria-labelledby="fw-rain-chart-title">
@@ -409,7 +415,7 @@ export function DashboardTrends({ area, days, selectedDate, data, forecastState,
             </div>
             <div className="fw-chart-plot fw-chart-plot-trend">
               <ResponsiveContainer width="100%" height={240} initialDimension={{ width: 520, height: 240 }}>
-                <AreaChart data={riverData} margin={{ top: 20, right: 14, left: -4, bottom: 0 }}>
+                <AreaChart data={riverData} margin={{ top: 24, right: 14, left: -4, bottom: 0 }}>
                   <CartesianGrid stroke="#eef1f5" vertical={false} />
                   <XAxis
                     dataKey="label"
@@ -451,7 +457,8 @@ export function DashboardTrends({ area, days, selectedDate, data, forecastState,
                       strokeWidth={1.6}
                       label={{
                         value: t('home.trends.baselineShort', { value: flowFmt.format(riverBaseline) }),
-                        position: 'insideTopRight',
+                        position: riverBaselineLabelPos,
+                        offset: 6,
                         fill: '#0f172a',
                         fontSize: 12,
                         fontWeight: 600,

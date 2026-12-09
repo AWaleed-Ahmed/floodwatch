@@ -12,7 +12,6 @@ import com.floodwatch.integration.RiverHistoryProvider;
 import com.floodwatch.model.Area;
 import com.floodwatch.model.Baseline;
 import com.floodwatch.model.DataStatus;
-import com.floodwatch.model.ForecastPoint;
 import com.floodwatch.model.ForecastSeries;
 import com.floodwatch.repository.BaselineRepository;
 import java.time.Clock;
@@ -123,7 +122,7 @@ public class HistoricalBaselineService {
                 .filter(point -> point.value() != null)
                 .filter(point -> point.value() > 0)
                 .filter(point -> MONSOON_MONTHS.contains(LocalDate.ofInstant(point.time(), ZoneOffset.UTC).getMonth()))
-                .map(ForecastPoint::value)
+                .map(point -> point.value())
                 .toList();
     }
 

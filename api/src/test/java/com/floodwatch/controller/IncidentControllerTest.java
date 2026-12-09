@@ -44,7 +44,6 @@ import org.springframework.test.web.servlet.MvcResult;
 class IncidentControllerTest {
 
 
-    private static final String LOGIN = "/api/auth/login";
     private static final String INCIDENTS = "/api/incidents";
     private static final String TEAMS = "/api/teams";
     private static final String HELP_REQUESTS = "/api/help-requests";

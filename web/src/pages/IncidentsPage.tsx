@@ -7,6 +7,9 @@ import type { Allocation, Incident, IncidentStatus, IncidentType, ResponseTeam, 
 import { SelectChevron } from '../components/AreaPicker'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
+import { DirectionsMenu } from '../components/Directions'
+import { useUserLocation, type Point } from '../lib/location'
+import { slowNetwork } from '../lib/network'
 
 const statuses: IncidentStatus[] = ['OPEN', 'ASSIGNED', 'RESOLVED']
 const incidentTypes: IncidentType[] = ['FLOODED_ROAD', 'RESCUE_NEEDED', 'SHELTER_FULL', 'OTHER']
@@ -64,9 +67,10 @@ function IncidentSupplies({ incidentId }: { incidentId: string }) {
   )
 }
 
-function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, onChange }: {
+function IncidentCard({ incident, teams, from, formatDate, canWrite, isAdmin, busy, onChange }: {
   incident: Incident
   teams: ResponseTeam[] | null
+  from: Point | null
   formatDate: (value: string) => string
   canWrite: boolean
   isAdmin: boolean
@@ -98,16 +102,14 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
           </p>
         )}
         <dl className="atlas-incident-meta">
-          <div><dt>{t('incidents.coordinates')}</dt><dd><bdi>{incident.latitude}, {incident.longitude}</bdi>{' '}
-            <a className="atlas-auth-text-link" href={'https://www.openstreetmap.org/directions?route=' + encodeURIComponent(';' + incident.latitude + ',' + incident.longitude)} target="_blank" rel="noreferrer">
-              {t('shelters.directions')} <AtlasArrow diagonal />
-            </a>
-          </dd></div>
           <div><dt>{t('incidents.team')}</dt><dd>{incident.assignedTeamId ? <bdi>{teamName(incident.assignedTeamId)}</bdi> : t('incidents.unassigned')}</dd></div>
           <div><dt>{t('incidents.reportedAt')}</dt><dd><time dateTime={incident.createdAt}>{formatDate(incident.createdAt)} · <bdi>PKT</bdi></time></dd></div>
           <div><dt>{t('common.updated')}</dt><dd><time dateTime={incident.updatedAt}>{formatDate(incident.updatedAt)} · <bdi>PKT</bdi></time></dd></div>
+          <div className="atlas-incident-directions">
+            <DirectionsMenu shelter={incident} from={from} />
+          </div>
         </dl>
-        {incident.status !== 'OPEN' && (
+        {incident.status !== 'OPEN' ? (
           <details className="atlas-incident-supplies" onToggle={(event) => setSuppliesOpen(event.currentTarget.open)}>
             <summary>{t('incidents.supplies')}</summary>
             {suppliesOpen && <IncidentSupplies key={incident.version} incidentId={incident.id} />}
@@ -115,11 +117,15 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
               {t('incidents.viewRelief')} <AtlasArrow />
             </Link>
           </details>
+        ) : (
+          <p className="atlas-incident-empty-row">{t('incidents.noSuppliesShort')}</p>
         )}
-        {incident.status === 'ASSIGNED' && incident.assignedTeamId && (
-          <Link className="atlas-auth-text-link" to={'/relief?' + new URLSearchParams({ team: incident.assignedTeamId }) + '#relief-volunteers'}>
+        {incident.status === 'ASSIGNED' && incident.assignedTeamId ? (
+          <Link className="atlas-auth-text-link atlas-incident-volunteer-link" to={'/relief?' + new URLSearchParams({ team: incident.assignedTeamId }) + '#relief-volunteers'}>
             {t('incidents.teamVolunteers')} <AtlasArrow />
           </Link>
+        ) : (
+          <p className="atlas-incident-empty-row">{t('incidents.noVolunteersShort')}</p>
         )}
         {canWrite && active && (
           <div className="atlas-incident-actions">
@@ -176,6 +182,8 @@ function IncidentCard({ incident, teams, formatDate, canWrite, isAdmin, busy, on
 export function IncidentsPage() {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
+  const location = useUserLocation()
+  const located = location.status === 'ready' ? location.point : null
   const isAdmin = session?.role === 'ADMIN'
   const canWrite = isAdmin || session?.role === 'RESPONDER'
   const [incidents, setIncidents] = useState<Incident[] | null>(null)
@@ -260,22 +268,52 @@ export function IncidentsPage() {
   }
 
   const visible = (incidents ?? []).filter((item) => filter === 'all' || item.status === filter)
+  const openCount = (incidents ?? []).filter((item) => item.status === 'OPEN').length
   const busyControls = busy || readStatus === 'loading'
 
   return (
     <div className="atlas-incidents">
-      <header className="atlas-incident-hero">
-        <div className="atlas-incident-hero-copy">
-          <span className="atlas-incident-hero-icon"><IncidentIcon /></span>
-          <div>
-            <h1 id="incidents-title">{t('nav.incidents')}</h1>
-            <p>{t('incidents.intro')}</p>
+      <section className="fw-dash-hero fw-incidents-hero" aria-labelledby="incidents-title">
+        {!slowNetwork() && (
+          <img
+            src="/images/incidents-hero.jpg"
+            srcSet="/images/incidents-hero-720.jpg 720w, /images/incidents-hero.jpg 1376w"
+            sizes="(max-width: 48rem) 100vw, 1280px"
+            width={1376}
+            height={768}
+            alt=""
+            decoding="async"
+            className="fw-dash-hero-img"
+          />
+        )}
+        <div className="fw-dash-hero-scrim" aria-hidden="true" />
+        <div className="fw-dash-hero-content">
+          <div className="fw-dash-hero-left">
+            <span className="fw-hero-risk-pill" data-level={incidents ? (openCount > 0 ? 'MEDIUM' : 'LOW') : 'unknown'}>
+              <IncidentIcon />
+              <span>
+                {incidents
+                  ? `${t('incidents.status.OPEN')}: ${openCount}`
+                  : t('nav.incidents')}
+              </span>
+            </span>
+            <h1 id="incidents-title" className="fw-dash-hero-title">{t('nav.incidents')}</h1>
+            <p className="fw-dash-hero-location fw-incidents-hero-sub">{t('incidents.intro')}</p>
           </div>
+          {canWrite && (
+            <button
+              type="button"
+              className="fw-incidents-new-report"
+              onClick={() => setReportOpen(!reportOpen)}
+              aria-expanded={reportOpen}
+              aria-controls="incident-report"
+            >
+              <span>{t(reportOpen ? 'incidents.closeReport' : 'incidents.newReport')}</span>
+              <AtlasArrow />
+            </button>
+          )}
         </div>
-        {canWrite && <button type="button" className="atlas-incident-new-report" onClick={() => setReportOpen(!reportOpen)} aria-expanded={reportOpen} aria-controls="incident-report">
-          {t(reportOpen ? 'incidents.closeReport' : 'incidents.newReport')} <AtlasArrow />
-        </button>}
-      </header>
+      </section>
       {notice && <Banner tone={notice.error ? 'error' : 'info'}>{t('incidents.' + notice.key)}</Banner>}
       {reportOpen && canWrite && (
         <form className="atlas-incident-report" id="incident-report" onSubmit={report} aria-busy={busy}>
@@ -316,7 +354,7 @@ export function IncidentsPage() {
       {!!visible.length && (
         <ul className="atlas-incident-list">
           {visible.map((incident) => (
-            <IncidentCard key={incident.id} incident={incident} teams={teamsFailed ? null : teams} canWrite={canWrite} isAdmin={isAdmin}
+            <IncidentCard key={incident.id} incident={incident} teams={teamsFailed ? null : teams} from={located} canWrite={canWrite} isAdmin={isAdmin}
               formatDate={(value) => dateFormat.format(new Date(value))} busy={busy || readStatus !== 'ready'}
               onChange={(status, team) => void change(incident, status, team)} />
           ))}

@@ -80,7 +80,7 @@ class ShelterServiceTest {
 
     @Test
     void filtersByAreaAndSortsFromAreaCentre() {
-        assertThat(service.sheltersFor("g-11", null, null)).extracting(Shelter::id).containsExactly("near", "mid", "far");
+        assertThat(service.sheltersFor("g-11", null, null)).extracting(shelter -> shelter.id()).containsExactly("near", "mid", "far");
     }
 
     /**
@@ -90,7 +90,7 @@ class ShelterServiceTest {
 
     @Test
     void sortsFromCallerPositionWhenGiven() {
-        assertThat(service.sheltersFor("g-11", 33.6900, 73.0200)).extracting(Shelter::id).containsExactly("far", "mid", "near");
+        assertThat(service.sheltersFor("g-11", 33.6900, 73.0200)).extracting(shelter -> shelter.id()).containsExactly("far", "mid", "near");
     }
 
     /**
@@ -100,7 +100,7 @@ class ShelterServiceTest {
 
     @Test
     void noAreaAndNoPositionKeepsStoredOrder() {
-        assertThat(service.sheltersFor(null, null, null)).extracting(Shelter::id).containsExactly("far", "near", "mid", "f6");
+        assertThat(service.sheltersFor(null, null, null)).extracting(shelter -> shelter.id()).containsExactly("far", "near", "mid", "f6");
         assertThat(service.sheltersFor("  ")).hasSize(4);
     }
 
@@ -111,7 +111,7 @@ class ShelterServiceTest {
 
     @Test
     void allAreasSortedFromPosition() {
-        assertThat(service.sheltersFor(null, 33.7286, 73.0735)).extracting(Shelter::id).first().isEqualTo("f6");
+        assertThat(service.sheltersFor(null, 33.7286, 73.0735)).extracting(shelter -> shelter.id()).first().isEqualTo("f6");
     }
 
     /**
@@ -159,7 +159,7 @@ class ShelterServiceTest {
         shelters.save(shelter("b", "g-11", "Beta", 33.6787, 72.9987));
         shelters.save(shelter("a", "g-11", "Alpha", 33.6787, 72.9987));
         ShelterService tied = new ShelterService(shelters, areas);
-        assertThat(tied.sheltersFor("g-11", null, null)).extracting(Shelter::name).containsExactly("Alpha", "Beta");
+        assertThat(tied.sheltersFor("g-11", null, null)).extracting(shelter -> shelter.name()).containsExactly("Alpha", "Beta");
     }
 
     /**

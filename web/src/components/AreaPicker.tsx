@@ -368,3 +368,36 @@ export function CityAreaPicker({ areas, areaId, onChange, placeholder, className
     </div>
   )
 }
+
+export function SearchableAreaPicker({ areas, areaId, onChange, placeholder }: Props) {
+  const { t } = useTranslation()
+  const defaultCity = t('atlas.defaultCity')
+  const groups = groupAreas(areas, defaultCity)
+  const selectedArea = areas.find((area) => area.id === areaId)
+  const selectedCity = selectedArea ? selectedArea.city ?? defaultCity : groups[0]?.city ?? ''
+  const selectedGroup = groups.find((group) => group.city === selectedCity)
+
+  const areaOptions: SearchableOption[] = (selectedGroup?.areas ?? []).map((area) => {
+    const label = areaLabel(area, t)
+    return {
+      value: area.id,
+      label,
+      aliases: label === area.name ? undefined : [area.name],
+    }
+  })
+
+  return (
+    <SearchableSelect
+      label={t('common.area')}
+      options={areaOptions}
+      value={areaId ?? ''}
+      placeholder={placeholder}
+      searchPlaceholder={t('common.searchArea')}
+      emptyLabel={t('common.noMatchingAreas')}
+      clearSearchLabel={t('common.clearSearch')}
+      disabled={!selectedGroup?.areas.length}
+      alignEnd
+      onChange={onChange}
+    />
+  )
+}

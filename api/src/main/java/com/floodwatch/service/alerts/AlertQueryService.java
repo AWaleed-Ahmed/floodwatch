@@ -80,7 +80,7 @@ public class AlertQueryService {
         return alerts.findAll().stream()
                 .filter(alert -> alert.createdAt().isAfter(cutoff))
                 .filter(alert -> followsAtLevel(follows, alert))
-                .sorted(Comparator.comparing(Alert::createdAt, Comparator.reverseOrder()))
+                .sorted(Comparator.comparing((Alert alert) -> alert.createdAt(), Comparator.reverseOrder()))
                 .limit(MAX_RESULTS)
                 .toList();
     }
