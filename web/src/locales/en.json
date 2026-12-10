@@ -3,6 +3,10 @@
     "name": "FloodWatch"
   },
   "floodDecision": {
+    "limited": "Limited flood outlook",
+    "limitedReason": "The river-flow model has a reading, but the other forecast data can’t support a full outlook for this day.",
+    "details": "Forecast sources",
+    "upcoming": "Upcoming",
     "fetched": "Fetched",
     "heading": "Flood outlook",
     "elevated": "Elevated modeled flood risk",
@@ -11,7 +15,7 @@
     "river": "Modeled river flow",
     "rain": "Rainfall forecast",
     "comparison": "Modeled flow: {{flow}} m³/s. Typical monsoon flow: {{baseline}} m³/s. This baseline is not an official flood threshold.",
-    "caution": "Rain chance is not flood chance. This educational assessment cannot confirm local flooding or that an area is safe. Check official bulletins.",
+    "caution": "Educational forecast only. For official warnings, check PMD.",
     "next": "What you can do next",
     "official": "Check PMD flood bulletins",
     "status": {

@@ -42,10 +42,12 @@ export function FloodDecisionCard({ area, days, data, today }: {
   const hasRiverComparison = day?.discharge != null && day.baseline != null && day.baseline > 0
   const riverStatus = inputFreshness(river, hasRiverComparison, Date.now())
   const rainStatus = inputFreshness(rain, day?.rainMm != null, Date.now())
-  const riverUsable = (riverStatus === 'LIVE' || riverStatus === 'CACHED') && rainStatus !== 'STALE'
+  const riverUsable = riverStatus === 'LIVE' || riverStatus === 'CACHED'
+  const rainUsable = rainStatus === 'LIVE' || rainStatus === 'CACHED'
+  const fullOutlook = riverUsable && rainUsable && (day?.dataStatus === 'LIVE' || day?.dataStatus === 'CACHED')
   const elevated = day?.level === 'MEDIUM' || day?.level === 'HIGH'
-  const title = !riverUsable
-    ? t('floodDecision.noRiver')
+  const title = !fullOutlook
+    ? t(riverUsable ? 'floodDecision.limited' : 'floodDecision.noRiver')
     : elevated
       ? t('floodDecision.elevated')
       : day?.level === 'LOW'
@@ -59,17 +61,20 @@ export function FloodDecisionCard({ area, days, data, today }: {
         <h2 id="flood-decision-title">{t('floodDecision.heading')}</h2>
         <Link to={forecastPath} className="fw-section-link">{t('atlas.riskDetails')} <AtlasArrow /></Link>
       </div>
-      <p className="fw-decision-place"><bdi>{areaPlaceLabel(area, t)}</bdi> · <time dateTime={date}>{dateFormat.format(new Date(date + 'T00:00:00Z'))} · <bdi>PKT</bdi></time></p>
+      <p className="fw-decision-place"><bdi>{areaPlaceLabel(area, t)}</bdi> · <time dateTime={date}>{date > today && <>{t('floodDecision.upcoming')}: </>}{dateFormat.format(new Date(date + 'T00:00:00Z'))} · <bdi>PKT</bdi></time></p>
       <p className="fw-decision-title">{title}</p>
-      {riverUsable && day?.level && i18n.language !== 'ur' && <p>{day.reason}</p>}
-      {riverUsable && hasRiverComparison && (
-        <p>{t('floodDecision.comparison', { flow: day.discharge, baseline: day.baseline })}</p>
-      )}
-      <dl className="fw-decision-inputs">
-        <Input name={t('floodDecision.river')} series={river} usable={day?.discharge != null} formatTime={timeFormat} />
-        <Input name={t('floodDecision.rain')} series={rain} usable={day?.rainMm != null} formatTime={timeFormat} />
-      </dl>
-      <p>{t('floodDecision.caution')}</p>
+      {!fullOutlook && riverUsable && <p>{t('floodDecision.limitedReason')}</p>}
+      <p className="fw-decision-place">{t('floodDecision.caution')}</p>
+      <details key={forecastPath} className="fw-decision-details">
+        <summary>{t('floodDecision.details')}</summary>
+        <dl className="fw-decision-inputs">
+          <Input name={t('floodDecision.river')} series={river} usable={day?.discharge != null} formatTime={timeFormat} />
+          <Input name={t('floodDecision.rain')} series={rain} usable={day?.rainMm != null} formatTime={timeFormat} />
+        </dl>
+        {riverUsable && hasRiverComparison && (
+          <p>{t('floodDecision.comparison', { flow: day.discharge, baseline: day.baseline })}</p>
+        )}
+      </details>
       <nav aria-label={t('floodDecision.next')} className="atlas-risk-actions">
         <a className="atlas-incident-secondary" href="https://ffd.pmd.gov.pk/" target="_blank" rel="noreferrer">{t('floodDecision.official')}</a>
         <Link className="atlas-incident-secondary" to="/safety">{t('atlas.safetySteps')}</Link>

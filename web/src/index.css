@@ -3378,6 +3378,19 @@ body { @apply bg-paper font-sans text-ink-950 antialiased; line-height: 1.5; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: .75rem;
 }
+.fw-decision-details {
+  border-block-start: 1px solid var(--fw-line, #e2e8f0);
+  padding-block-start: .65rem;
+}
+.fw-decision-details summary {
+  cursor: pointer;
+  color: var(--fw-accent, #0f766e);
+  font-weight: 650;
+  width: fit-content;
+}
+.fw-decision-details[open] > :not(summary) {
+  margin-block-start: .65rem;
+}
 .fw-decision-inputs dt, .fw-forecast-drill summary {
   font-weight: 650;
 }

@@ -221,6 +221,7 @@ describe('DashboardPage', () => {
     const outlook = await screen.findByRole('region', { name: 'Flood outlook' })
     expect(await within(outlook).findByText('Elevated modeled flood risk')).toBeTruthy()
     expect(within(outlook).getByText(/Modeled flow: 5.3/)).toBeTruthy()
+    expect(outlook.querySelector('time')?.textContent).toContain('Upcoming')
     expect(outlook.querySelector('time')?.dateTime).toBe(days[5].date)
     expect(within(outlook).getByRole('link', { name: 'Check PMD flood bulletins' }).getAttribute('href')).toBe('https://ffd.pmd.gov.pk/')
     const drillSummary = screen.getByText('Classroom drill: tomorrow’s river watch')
@@ -247,6 +248,29 @@ describe('DashboardPage', () => {
     expect(within(outlook).getByText('Sample only')).toBeTruthy()
     expect(within(outlook).getByText('River-flood risk is not established')).toBeTruthy()
     expect(within(outlook).queryByText('Elevated modeled flood risk')).toBeNull()
+  })
+
+  it('labels the I-12 cached river and sample rain case as a limited outlook', async () => {
+    const today = todayPkt()
+    const area = { ...AREAS[0], id: 'i-12', name: 'I-12' }
+    const forecast = makeDashboard(today, 'SAMPLE')
+    forecast.area = area
+    forecast.discharge = { ...forecast.discharge, areaId: area.id, status: 'CACHED', fetchedAt: new Date().toISOString() }
+    const days = makeWeek(today).map((day) => ({ ...day, areaId: area.id }))
+    days[1] = { ...days[1], level: 'HIGH', discharge: 15.22, baseline: 2.735, rainMm: null, dataStatus: 'CACHED' }
+    vi.spyOn(api, 'areas').mockResolvedValue([area])
+    vi.spyOn(api, 'riskWeek').mockResolvedValue(days)
+    vi.spyOn(api, 'dashboard').mockResolvedValue(forecast)
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+
+    const outlook = await screen.findByRole('region', { name: 'Flood outlook' })
+    expect(await within(outlook).findByText('Limited flood outlook')).toBeTruthy()
+    expect(within(outlook).queryByText('Elevated modeled flood risk')).toBeNull()
+    expect(within(outlook).getByText('Forecast sources').closest('details')?.open).toBe(false)
+    expect(within(outlook).getByText('Saved forecast')).toBeTruthy()
+    expect(within(outlook).getByText('Sample only')).toBeTruthy()
+    expect(within(outlook).getByText(/Modeled flow: 15.22/)).toBeTruthy()
+    expect(outlook.querySelector('time')?.dateTime).toBe(days[1].date)
   })
 
   it('shows sample warning when forecast status is SAMPLE', async () => {
