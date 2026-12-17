@@ -255,6 +255,12 @@ export const api = {
     request<AlertRule>(`/admin/alert-rules/${encodeURIComponent(areaId)}`, { authenticated: true, method: 'PUT', body: { minLevel, enabled } }),
   sendDemoAlert: (areaId: string, level: RiskLevel) =>
     request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
+  /** The subject and recipient count of the 7-day demo email; sends nothing. */
+  previewDemoWeekEmail: (areaId: string) =>
+    get<{ subject: string; recipients: number; skipped: number }>(`/admin/alerts/demo-week-email?areaId=${encodeURIComponent(areaId)}`, { authenticated: true }),
+  /** Emails the next 7 days' flood warning to every account with email alerts on. */
+  sendDemoWeekEmail: (areaId: string) =>
+    request<{ sent: number; failed: number; skipped: number }>('/admin/alerts/demo-week-email', { authenticated: true, method: 'POST', body: { areaId } }),
   staffUsers: () => get<StaffAccount[]>('/admin/users', { authenticated: true }),
   createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId?: string }) =>
     request<{ id: string; username: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId: string | null }>(

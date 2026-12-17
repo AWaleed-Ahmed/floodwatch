@@ -1,7 +1,7 @@
 /*
  * File:    EmailConfig.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: Chooses the email sender: the Brevo HTTP API when configured, otherwise the logging fallback.
+ * Purpose: Chooses the email sender: the Resend or Brevo HTTP API when configured, otherwise the logging fallback.
  */
 
 
@@ -10,6 +10,7 @@ package com.floodwatch.config;
 import com.floodwatch.integration.BrevoEmailSender;
 import com.floodwatch.integration.EmailSender;
 import com.floodwatch.integration.LoggingEmailSender;
+import com.floodwatch.integration.ResendEmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -30,13 +31,14 @@ public class EmailConfig {
 
 
     private static final Logger LOG = LoggerFactory.getLogger(EmailConfig.class);
+    private static final String RESEND_URL = "https://api.resend.com/";
 
     /**
      * Builds the email sender from the settings.
      *
      * @param props application settings
      * @param http  shared HTTP client with timeouts
-     * @return the Brevo sender when configured, otherwise the logging sender
+     * @return the Resend or Brevo sender when configured, chosen by EMAIL_API_URL, otherwise the logging sender
      */
 
 
@@ -47,9 +49,16 @@ public class EmailConfig {
         RestClient http
     ) {
         AppProperties.Email settings = props.email();
-        EmailSender sender = settings != null && settings.configured()
-                ? new BrevoEmailSender(http, settings.apiUrl(), settings.apiKey().trim(), settings.from().trim(), settings.fromName())
-                : new LoggingEmailSender();
+        EmailSender sender = new LoggingEmailSender();
+        if (settings != null && settings.configured())
+        {
+            String url = settings.apiUrl().trim();
+            String key = settings.apiKey().trim();
+            String from = settings.from().trim();
+            sender = url.startsWith(RESEND_URL)
+                    ? new ResendEmailSender(http, url, key, from, settings.fromName())
+                    : new BrevoEmailSender(http, url, key, from, settings.fromName());
+        }
         LOG.info("FloodWatch alert email: {}", sender.describe());
         return sender;
     }
