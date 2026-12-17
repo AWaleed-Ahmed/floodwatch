@@ -172,6 +172,7 @@ export function AdminPage() {
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null)
+  const [weekEmail, setWeekEmail] = useState<{ areaId: string; message?: string; error?: boolean } | null>(null)
   const locked = loading || busy
   const areaList = areas ?? []
   const areaName = (id: string) => {
@@ -261,6 +262,23 @@ export function AdminPage() {
       const details = error instanceof ApiError && [400, 404, 409, 422].includes(status) && i18n.language !== 'ur' ? error.message : null
       setNotice({ error: true, message: details ?? t('admin.' + (status === 429 ? 'demoLimit' : status === 409 ? 'conflict' : status === 400 ? 'invalid' : 'writeFailed')) })
       if ([404, 409].includes(status)) refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function sendWeekEmail(areaId: string) {
+    if (locked) return
+    setBusy(true)
+    setNotice(null)
+    setWeekEmail({ areaId })
+    try {
+      const { sentTo } = await api.sendDemoWeekEmail(areaId)
+      setWeekEmail({ areaId, message: t('admin.weekEmailSent', { address: sentTo }) })
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0
+      const details = error instanceof ApiError && i18n.language !== 'ur' ? error.message : null
+      setWeekEmail({ areaId, error: true, message: details || t(status === 429 ? 'admin.weekEmailLimit' : 'admin.weekEmailFailed') })
     } finally {
       setBusy(false)
     }
@@ -595,6 +613,18 @@ export function AdminPage() {
               </fieldset>
             </form>
             <Link to="/alerts" className="atlas-auth-text-link">{t('alerts.inbox')} <AtlasArrow /></Link>
+            {selectedRuleArea && (
+              <form className="atlas-relief-tool" onSubmit={(event) => { event.preventDefault(); void sendWeekEmail(selectedRuleArea.id) }}>
+                <h3 dir="auto">{t('admin.weekEmail', { area: areaLabel(selectedRuleArea, t) })}</h3>
+                <p>{t('admin.weekEmailHelp')}</p>
+                <fieldset disabled={locked || areasFailed}>
+                  <Action>{t(busy && weekEmail && !weekEmail.message ? 'admin.weekEmailSending' : 'admin.sendWeekEmail')}</Action>
+                </fieldset>
+                {weekEmail?.message && weekEmail.areaId === selectedRuleArea.id && (
+                  <Banner tone={weekEmail.error ? 'error' : 'info'}>{weekEmail.message}</Banner>
+                )}
+              </form>
+            )}
           </section>
         </div>
       )}

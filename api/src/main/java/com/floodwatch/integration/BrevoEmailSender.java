@@ -17,8 +17,8 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Sends each email with one POST to the Brevo API. Render's free plan blocks SMTP ports, so an HTTP API is used
- * instead of SMTP. The API key goes only in the api-key header and is never logged. The message carries
- * List-Unsubscribe headers so mail apps can offer one-click unsubscribe.
+ * instead of SMTP. The API key goes only in the api-key header and is never logged. A message with an
+ * unsubscribe address carries List-Unsubscribe headers so mail apps can offer one-click unsubscribe.
  *
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
@@ -75,9 +75,12 @@ public class BrevoEmailSender implements EmailSender {
         body.put("subject", message.subject());
         body.put("textContent", message.text());
         body.put("htmlContent", message.html());
-        body.put("headers", Map.of(
-                "List-Unsubscribe", "<" + message.unsubscribeUrl() + ">",
-                "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
+        if (message.unsubscribeUrl() != null)
+        {
+            body.put("headers", Map.of(
+                    "List-Unsubscribe", "<" + message.unsubscribeUrl() + ">",
+                    "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"));
+        }
         try
         {
             http.post()

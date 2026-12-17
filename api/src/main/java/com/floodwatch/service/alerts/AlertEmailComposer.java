@@ -10,12 +10,16 @@ package com.floodwatch.service.alerts;
 import com.floodwatch.config.AppProperties;
 import com.floodwatch.integration.EmailMessage;
 import com.floodwatch.model.Alert;
+import com.floodwatch.model.Area;
+import com.floodwatch.model.RiskAssessment;
+import com.floodwatch.model.RiskLevel;
 import com.floodwatch.model.UserAccount;
 import com.floodwatch.security.UnsubscribeTokens;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 
@@ -39,6 +43,9 @@ public class AlertEmailComposer {
     private static final String DEFAULT_BASE_URL = "http://localhost:5173";
     private static final ZoneId PAKISTAN = ZoneId.of("Asia/Karachi");
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH);
+    private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
+    private static final String DEMO_WEEK_FOOTER = "An administrator sent this demo from the FloodWatch admin page. This address is not subscribed to any alerts.";
+    private static final String CELL = "<td style=\"padding:8px;border-top:1px solid #d5dde1;vertical-align:top\">";
 
     private final UnsubscribeTokens tokens;
     private final String baseUrl;
@@ -116,6 +123,82 @@ public class AlertEmailComposer {
                 .append("<a href=\"").append(escape(pageLink)).append("\">Stop these emails</a>.</p></div>");
 
         return new EmailMessage(recipient.email(), recipient.displayName(), subject, text.toString(), html.toString(), oneClickLink);
+    }
+
+    /**
+     * Writes the demo email that lists the modelled flood risk for each day of the coming week.
+     *
+     * @param area    the area the warning is about
+     * @param week    one assessment per day, first day first
+     * @param address address that receives the email
+     * @return the email, ready to send
+     */
+
+
+    public EmailMessage composeDemoWeek
+    (
+        Area area,
+        List<RiskAssessment> week,
+        String address
+    ) {
+        String period = DAY_FORMAT.format(week.get(0).date()) + " to " + DAY_FORMAT.format(week.get(week.size() - 1).date());
+        String subject = "[DEMO] FloodWatch 7-day flood warning for " + area.name() + ": " + period;
+        String title = "FloodWatch 7-day flood warning for " + area.name();
+
+        StringBuilder text = new StringBuilder(DEMO_NOTICE).append("\n\n")
+                .append(title).append('\n').append(period).append(" (Pakistan time)\n\n");
+        StringBuilder rows = new StringBuilder();
+        for (RiskAssessment day : week)
+        {
+            String date = DAY_FORMAT.format(day.date());
+            String level = day.level() == null ? "NOT AVAILABLE" : day.level().name();
+            String advice = adviceFor(day.level());
+            text.append(date).append(": ").append(level).append('\n')
+                    .append("Area: ").append(area.name()).append('\n')
+                    .append("Reason: ").append(day.reason()).append('\n')
+                    .append("Advice: ").append(advice).append("\n\n");
+            rows.append("<tr>").append(CELL).append(escape(date)).append("</td>")
+                    .append(CELL).append("<strong>").append(escape(level)).append("</strong></td>")
+                    .append(CELL).append(escape(area.name())).append("</td>")
+                    .append(CELL).append(escape(day.reason())).append("<br><strong>Advice:</strong> ").append(escape(advice)).append("</td></tr>");
+        }
+        text.append(DISCLAIMER).append("\n\n").append(DEMO_WEEK_FOOTER).append('\n');
+
+        String html = "<div style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b2a33\">"
+                + "<p style=\"background:#fff4d6;padding:8px 12px;border-radius:6px\"><strong>" + escape(DEMO_NOTICE) + "</strong></p>"
+                + "<h2 style=\"margin:0 0 12px\">" + escape(title) + "</h2>"
+                + "<p>" + escape(period) + " (Pakistan time)</p>"
+                + "<table style=\"border-collapse:collapse;width:100%;font-size:14px;text-align:left\">"
+                + "<tr><th style=\"padding:8px\">Date</th><th style=\"padding:8px\">Risk</th><th style=\"padding:8px\">Area</th><th style=\"padding:8px\">Details</th></tr>"
+                + rows + "</table>"
+                + "<p style=\"font-size:13px;color:#53636c\">" + escape(DISCLAIMER) + "</p>"
+                + "<p style=\"font-size:13px;color:#53636c\">" + escape(DEMO_WEEK_FOOTER) + "</p></div>";
+
+        return new EmailMessage(address, "FloodWatch demo", subject, text.toString(), html, null);
+    }
+
+    /**
+     * Gives short safety advice for a risk level.
+     *
+     * @param level the day's risk level, or null when it is unknown
+     * @return one or two sentences of advice
+     */
+
+
+    private static String adviceFor
+    (
+        RiskLevel level
+    ) {
+        if (level == null)
+        {
+            return "No reliable forecast for this day. Check the official PMD bulletins.";
+        }
+        return switch (level)
+        {
+            case HIGH -> "Move to higher ground promptly and follow evacuation instructions from local authorities.";
+            case MEDIUM -> "Stay away from rivers and nullahs, and prepare an emergency bag.";
+            case LOW -> "No special action needed. Keep checking official forecasts.";
+        };
     }
 
     /**

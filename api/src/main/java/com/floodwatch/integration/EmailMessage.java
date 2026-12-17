@@ -17,7 +17,7 @@ package com.floodwatch.integration;
  * @param subject        subject line
  * @param text           plain-text body
  * @param html           HTML body
- * @param unsubscribeUrl address that turns alert emails off with one POST request
+ * @param unsubscribeUrl address that turns alert emails off with one POST request, or null when there is no subscription
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 

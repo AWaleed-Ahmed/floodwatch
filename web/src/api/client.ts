@@ -249,6 +249,9 @@ export const api = {
     request<AlertRule>(`/admin/alert-rules/${encodeURIComponent(areaId)}`, { authenticated: true, method: 'PUT', body: { minLevel, enabled } }),
   sendDemoAlert: (areaId: string, level: RiskLevel) =>
     request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
+  /** Emails the next 7 days' flood warning; the server fixes the recipient. */
+  sendDemoWeekEmail: (areaId: string) =>
+    request<{ sentTo: string }>('/admin/alerts/demo-week-email', { authenticated: true, method: 'POST', body: { areaId } }),
   staffUsers: () => get<StaffAccount[]>('/admin/users', { authenticated: true }),
   createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR' }) =>
     request<{ id: string; username: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId: string | null }>(

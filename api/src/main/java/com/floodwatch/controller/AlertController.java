@@ -1,7 +1,7 @@
 /*
  * File:    AlertController.java
  * Authors: Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
- * Purpose: REST endpoints for a resident's alert list and the administrator's demo alert.
+ * Purpose: REST endpoints for a resident's alert list and the administrator's demo alerts.
  */
 
 
@@ -14,6 +14,7 @@ import com.floodwatch.security.CurrentUser;
 import com.floodwatch.security.RequiresRole;
 import com.floodwatch.service.alerts.AlertQueryService;
 import com.floodwatch.service.alerts.DemoAlertService;
+import com.floodwatch.service.alerts.DemoWeekEmailService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -41,22 +42,26 @@ public class AlertController {
 
     private final AlertQueryService queries;
     private final DemoAlertService demo;
+    private final DemoWeekEmailService weekEmail;
 
     /**
      * Creates the controller.
      *
-     * @param queries the resident alert list service
-     * @param demo    the demo alert service
+     * @param queries   the resident alert list service
+     * @param demo      the demo alert service
+     * @param weekEmail the 7-day demo email service
      */
 
 
     public AlertController
     (
         AlertQueryService queries,
-        DemoAlertService demo
+        DemoAlertService demo,
+        DemoWeekEmailService weekEmail
     ) {
         this.queries = queries;
         this.demo = demo;
+        this.weekEmail = weekEmail;
     }
 
     /**
@@ -95,5 +100,22 @@ public class AlertController {
     ) {
         Alert alert = demo.raiseDemo(body.areaId(), body.level());
         return ResponseEntity.status(HttpStatus.CREATED).body(alert);
+    }
+
+    /**
+     * Emails a demo flood warning for the next 7 days to the fixed demo address. Only administrators may send one.
+     *
+     * @param body the area
+     * @return the address the email was sent to
+     */
+
+
+    @PostMapping("/admin/alerts/demo-week-email")
+    @RequiresRole({Role.ADMIN})
+    public DemoWeekEmailResponse sendDemoWeek
+    (
+        @Valid @RequestBody DemoWeekEmailRequest body
+    ) {
+        return new DemoWeekEmailResponse(weekEmail.send(body.areaId()));
     }
 }
