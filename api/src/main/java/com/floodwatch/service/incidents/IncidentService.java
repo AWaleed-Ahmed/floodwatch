@@ -12,6 +12,7 @@ import com.floodwatch.model.HelpRequestDetails;
 import com.floodwatch.model.IncidentLimits;
 import com.floodwatch.model.IncidentStatus;
 import com.floodwatch.model.IncidentType;
+import com.floodwatch.model.ResponseProgress;
 import com.floodwatch.model.Role;
 import com.floodwatch.model.StatusChange;
 import com.floodwatch.model.User;
@@ -59,6 +60,9 @@ public class IncidentService {
     private static final String TEAM_REQUIRED = "A teamId is required to assign an incident.";
     private static final String TEAM_NOT_FOUND = "The team does not exist.";
     private static final String FALSE_ALARM_ADMIN_ONLY = "Only an admin can resolve an open incident as a false alarm.";
+    private static final String OTHER_TEAM = "This incident is assigned to another team.";
+    private static final String PROGRESS_NEEDS_ASSIGNED = "Progress can only be reported on an assigned incident.";
+    private static final String PROGRESS_FORWARD_ONLY = "This step was already reported for the incident.";
     private static final String TITLE_RULE = "Title must be between " + IncidentLimits.TITLE_MIN
             + " and " + IncidentLimits.TITLE_MAX + " characters.";
     private static final int REQUESTS_PER_HOUR = 3;
@@ -265,6 +269,27 @@ public class IncidentService {
     }
 
     /**
+     * Lists the incidents assigned to the caller's own team, newest first. Resolved ones stay in the list.
+     *
+     * @param actor the logged-in responder
+     * @return the team's incidents, empty when the responder has no team
+     */
+
+
+    public List<Incident> listForTeamOf
+    (
+        User actor
+    ) {
+        if (actor.teamId() == null)
+        {
+            return List.of();
+        }
+        return list(null).stream()
+                .filter(incident -> actor.teamId().equals(incident.assignedTeamId()))
+                .toList();
+    }
+
+    /**
      * Finds one incident.
      *
      * @param id the incident id
@@ -293,7 +318,8 @@ public class IncidentService {
      * @throws NotFoundException   when the incident or the team does not exist
      * @throws BadRequestException when assigning without a team
      * @throws ConflictException   when the version is stale, the move is not allowed, or the team is already assigned
-     * @throws ForbiddenException  when a responder tries to close an open incident as a false alarm
+     * @throws ForbiddenException  when a responder tries to close an open incident as a false alarm, or to change
+     *                             an incident assigned to another team
      */
 
 
@@ -323,6 +349,82 @@ public class IncidentService {
     }
 
     /**
+     * Records what the assigned team reports from the field. The incident stays ASSIGNED and its version goes up,
+     * so the report is guarded against stale reads exactly like a status change.
+     *
+     * @param id       the incident id
+     * @param actor    the logged-in responder
+     * @param progress the step the team has reached
+     * @param version  the version the caller last read
+     * @return the changed incident, with the version one higher
+     * @throws NotFoundException  when the incident does not exist
+     * @throws ConflictException  when the version is stale, the incident is not assigned, or the step was already reported
+     * @throws ForbiddenException when the incident is assigned to another team
+     */
+
+
+    public Incident reportProgress
+    (
+        String id,
+        User actor,
+        ResponseProgress progress,
+        long version
+    ) {
+        lock.lock();
+        try
+        {
+            Incident current = find(id);
+            requireOwnTeam(current, actor);
+            if (current.version() != version)
+            {
+                throw new ConflictException(STALE_VERSION);
+            }
+            if (current.status() != IncidentStatus.ASSIGNED)
+            {
+                throw new ConflictException(PROGRESS_NEEDS_ASSIGNED);
+            }
+            if (!progress.canFollow(current.currentProgress()))
+            {
+                throw new ConflictException(PROGRESS_FORWARD_ONLY);
+            }
+            Instant now = clock.instant();
+            List<StatusChange> history = new ArrayList<>(current.history());
+            history.add(new StatusChange(IncidentStatus.ASSIGNED, IncidentStatus.ASSIGNED, null, actor.id(), now, progress));
+            return incidents.save(current.toBuilder()
+                    .updatedAt(now)
+                    .version(current.version() + 1)
+                    .history(history)
+                    .build());
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Refuses a responder who tries to change an incident that belongs to another team. An incident without a team
+     * can still be triaged by any responder, and administrators may change every incident.
+     *
+     * @param current the incident as it is stored now
+     * @param actor   the logged-in user making the change
+     * @throws ForbiddenException when a responder's team is not the assigned team
+     */
+
+
+    private static void requireOwnTeam
+    (
+        Incident current,
+        User actor
+    ) {
+        boolean assigned = current.assignedTeamId() != null;
+        if (assigned && actor.role() == Role.RESPONDER && !current.assignedTeamId().equals(actor.teamId()))
+        {
+            throw new ForbiddenException(OTHER_TEAM);
+        }
+    }
+
+    /**
      * Checks a status change against the current incident and builds the changed copy.
      * Must be called while holding the lock.
      *
@@ -333,7 +435,8 @@ public class IncidentService {
      * @param version the version the caller last read
      * @return the changed copy, not yet saved
      * @throws ConflictException   when the version is stale, the move is not allowed, or the team is already assigned
-     * @throws ForbiddenException  when a responder tries to close an open incident as a false alarm
+     * @throws ForbiddenException  when a responder tries to close an open incident as a false alarm, or to change
+     *                             an incident assigned to another team
      * @throws BadRequestException when assigning without a team
      * @throws NotFoundException   when the team does not exist
      */
@@ -347,6 +450,7 @@ public class IncidentService {
         String teamId,
         long version
     ) {
+        requireOwnTeam(current, actor);
         if (current.version() != version)
         {
             throw new ConflictException(STALE_VERSION);

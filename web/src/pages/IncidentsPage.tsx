@@ -4,19 +4,22 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
-import type { Allocation, Area, Incident, IncidentStatus, IncidentType, ResponseTeam, Supply } from '../api/types'
+import type { Area, Incident, IncidentStatus, IncidentType, ResponseTeam } from '../api/types'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { CityAreaPicker } from '../components/AreaPicker'
 import { areaLabel } from '../api/areaLabel'
 import { Banner } from '../components/Banner'
 import { DirectionsMenu } from '../components/Directions'
+import { IncidentSupplies } from '../components/IncidentSupplies'
 import { SelectDropdown } from '../components/SelectDropdown'
 import { useSelectedArea } from '../hooks/useSelectedArea'
+import { incidentProgress, mergeNewer } from '../lib/incidentProgress'
 import { nearest, useUserLocation, type Point } from '../lib/location'
 import { slowNetwork } from '../lib/network'
 import { displayPhone } from '../lib/phone'
 import { isMeaningfulText } from '../lib/textCheck'
 
+const pollInterval = 20_000
 const statuses: IncidentStatus[] = ['OPEN', 'ASSIGNED', 'RESOLVED']
 const incidentTypes: IncidentType[] = ['FLOODED_ROAD', 'RESCUE_NEEDED', 'SHELTER_FULL', 'OTHER']
 
@@ -29,57 +32,14 @@ function IncidentIcon() {
   )
 }
 
-function IncidentSupplies({ incidentId }: { incidentId: string }) {
-  const { t, i18n } = useTranslation()
-  const [data, setData] = useState<{ allocations: Allocation[]; supplies: Supply[] } | null>(null)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [attempt, setAttempt] = useState(0)
-  const number = new Intl.NumberFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK')
-
-  useEffect(() => {
-    let current = true
-    void Promise.all([api.allocations(incidentId), api.supplies()]).then(([allocations, supplies]) => {
-      if (!current) return
-      setData({ allocations, supplies })
-      setStatus('ready')
-    }).catch(() => { if (current) setStatus('failed') })
-    return () => { current = false }
-  }, [incidentId, attempt])
-
-  return (
-    <>
-      {status === 'loading' && <p role="status" className="atlas-incident-note">{t('common.loading')}</p>}
-      {status === 'failed' && <Banner tone="error">{t('incidents.suppliesFailed')}</Banner>}
-      {status === 'ready' && data && (data.allocations.length ? (
-        <ul className="atlas-incident-supply-list">
-          {data.allocations.map((allocation) => {
-            const supply = data.supplies.find((item) => item.id === allocation.supplyId)
-            return (
-              <li key={allocation.id}>
-                <div><bdi>{supply?.item ?? t('relief.unknownSupply')}</bdi> · <bdi>{number.format(allocation.quantity)} {supply?.unit}</bdi></div>
-                <span>{t('relief.allocationStatus.' + allocation.status)}</span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : <p className="atlas-incident-note">{t('incidents.noSupplies')}</p>)}
-      {status !== 'loading' && (
-        <button type="button" className="atlas-alert-link-button" onClick={() => {
-          setStatus('loading')
-          setAttempt((value) => value + 1)
-        }}>{t('incidents.refreshSupplies')}</button>
-      )}
-    </>
-  )
-}
-
-function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAdmin, busy, onChange }: {
+function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, otherTeam, isAdmin, busy, onChange }: {
   incident: Incident
   areas: Area[]
   teams: ResponseTeam[] | null
   from: Point | null
   formatDate: (value: string) => string
   canWrite: boolean
+  otherTeam: boolean
   isAdmin: boolean
   busy: boolean
   onChange: (status: IncidentStatus, team?: string) => void
@@ -90,6 +50,7 @@ function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAd
   const assignable = teams?.filter((team) => team.id !== incident.assignedTeamId)
   const teamName = (id: string) => teams?.find((team) => team.id === id)?.name ?? id
   const statusName = (status: IncidentStatus) => t('incidents.status.' + status)
+  const progress = incidentProgress(incident)
   const helpPhone = displayPhone(incident.helpRequest?.phone)
   const incidentArea = areas.length ? nearest({ lat: incident.latitude, lon: incident.longitude }, areas) : undefined
   const incidentCity = incidentArea ? (incidentArea.city ?? t('atlas.defaultCity')) : null
@@ -103,7 +64,7 @@ function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAd
             <p>{t('incidents.type.' + incident.type)}</p>
             <h3 dir="auto">{incident.title}</h3>
           </div>
-          <span className="atlas-incident-status" data-status={incident.status}>{statusName(incident.status)}</span>
+          <span className="atlas-incident-status" data-status={incident.status}>{progress ? t('myCases.step.' + progress) : statusName(incident.status)}</span>
         </div>
         {incident.description && <p className="atlas-incident-description" dir="auto">{incident.description}</p>}
         {incident.helpRequest && (
@@ -144,7 +105,8 @@ function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAd
         ) : (
           <p className="atlas-incident-empty-row">{t('incidents.noVolunteersShort')}</p>
         )}
-        {canWrite && active && (
+        {otherTeam && active && <p className="atlas-incident-note">{t('incidents.otherTeam')}</p>}
+        {canWrite && !otherTeam && active && (
           <div className="atlas-incident-actions">
             {!!assignable?.length && (
               <form key={incident.version} onSubmit={(event) => {
@@ -182,7 +144,7 @@ function IncidentCard({ incident, areas, teams, from, formatDate, canWrite, isAd
             {incident.history.map((event, index) => (
               <li key={index}>
                 <time dateTime={event.changedAt}>{formatDate(event.changedAt)} · <bdi>PKT</bdi></time>
-                <span>{event.from ? statusName(event.from) + ' / ' + statusName(event.to) : t('incidents.created')}</span>
+                <span>{event.progress ? t('myCases.step.' + event.progress) : event.from ? statusName(event.from) + ' / ' + statusName(event.to) : t('incidents.created')}</span>
                 {event.teamId && <bdi>{teamName(event.teamId)}</bdi>}
                 <bdi>{event.changedBy}</bdi>
               </li>
@@ -230,6 +192,19 @@ export function IncidentsPage() {
     }).catch(() => { if (current) setTeamsFailed(true) })
     return () => { current = false }
   }, [attempt])
+
+  /* Keeps the board current without a click; a failed background check leaves the last results in place. */
+  useEffect(() => {
+    if (busy || readStatus !== 'ready') return
+    let current = true
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      void api.incidents().then((items) => {
+        if (current) setIncidents((previous) => mergeNewer(previous, items))
+      }).catch(() => undefined)
+    }, pollInterval)
+    return () => { current = false; clearInterval(timer) }
+  }, [busy, readStatus])
 
   useEffect(() => {
     if (!reportOpen) return
@@ -371,7 +346,8 @@ export function IncidentsPage() {
       {!!visible.length && (
         <ul className="atlas-incident-list">
           {visible.map((incident) => (
-            <IncidentCard key={incident.id} incident={incident} areas={areas} teams={teamsFailed ? null : teams} from={located} canWrite={canWrite} isAdmin={isAdmin}
+            <IncidentCard key={incident.id} incident={incident} areas={areas} teams={teamsFailed ? null : teams} from={located} canWrite={canWrite}
+              otherTeam={session?.role === 'RESPONDER' && session.teamId !== undefined && incident.assignedTeamId !== null && incident.assignedTeamId !== session.teamId} isAdmin={isAdmin}
               formatDate={(value) => dateFormat.format(new Date(value))} busy={busy || readStatus !== 'ready'}
               onChange={(status, team) => void change(incident, status, team)} />
           ))}

@@ -97,6 +97,23 @@ public class IncidentController {
     }
 
     /**
+     * Lists the incidents assigned to the signed-in responder's own team, newest first.
+     *
+     * @param request the request, used to find the logged-in user
+     * @return the team's incidents, empty when the responder has no team
+     */
+
+
+    @GetMapping("/mine")
+    @RequiresRole({Role.RESPONDER})
+    public List<Incident> mine
+    (
+        HttpServletRequest request
+    ) {
+        return incidents.listForTeamOf(CurrentUser.of(request));
+    }
+
+    /**
      * Returns one incident with its full history.
      *
      * @param id the incident id
@@ -133,5 +150,26 @@ public class IncidentController {
     ) {
         User user = CurrentUser.of(request);
         return incidents.changeStatus(id, user, body.status(), body.teamId(), body.version());
+    }
+
+    /**
+     * Records that the responder's team is on the way or has arrived. The incident stays assigned.
+     *
+     * @param id      the incident id
+     * @param body    the step reached and the version read
+     * @param request the request, used to find the logged-in user
+     * @return the changed incident
+     */
+
+
+    @PatchMapping("/{id}/progress")
+    @RequiresRole({Role.RESPONDER})
+    public Incident reportProgress
+    (
+        @PathVariable String id,
+        @Valid @RequestBody ProgressRequest body,
+        HttpServletRequest request
+    ) {
+        return incidents.reportProgress(id, CurrentUser.of(request), body.progress(), body.version());
     }
 }

@@ -7,8 +7,7 @@ import type { Area, Dashboard, DataStatus, RiskAssessment, RiskLevel } from '../
 import { AreaSusceptibilityContext } from '../components/AreaSusceptibilityContext'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
-import { FloodDecisionCard, ForecastDrillCard } from '../components/FloodDecisionCard'
-import { RiverEvidenceCard } from '../components/RiverEvidenceCard'
+import { FloodDecisionCard } from '../components/FloodDecisionCard'
 import { DashboardTrends } from '../components/DashboardTrends'
 import { LocationLine } from '../components/LocationLine'
 import { SectorMiniMap } from '../components/SectorMiniMap'
@@ -727,8 +726,7 @@ export function DashboardPage() {
       ) : (
         <Banner tone="warn">{t(error ? 'risk.areasFailed' : 'risk.noAreas')}</Banner>
       )}
-      <RiverEvidenceCard />
-      <ForecastDrillCard />
+      <Link to="/practice" className="fw-section-link fw-dash-practice">{t('practice.link')} <AtlasArrow /></Link>
       <p className="fw-dash-disclaimer">{t('common.disclaimer')}</p>
     </div>
   )

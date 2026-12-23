@@ -13,15 +13,18 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.floodwatch.model.RiskLevel;
 import com.floodwatch.model.Role;
 import com.floodwatch.model.Subscription;
+import com.floodwatch.model.Team;
 import com.floodwatch.model.User;
 import com.floodwatch.model.UserAccount;
 import com.floodwatch.repository.SubscriptionRepository;
+import com.floodwatch.repository.TeamRepository;
 import com.floodwatch.repository.UserRepository;
 import com.floodwatch.service.AuthService;
 import com.floodwatch.service.ConflictException;
@@ -37,6 +40,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -63,6 +67,9 @@ class AdminUserControllerTest {
 
     @Autowired
     private UserRepository users;
+
+    @Autowired
+    private TeamRepository teams;
 
     @Autowired
     private SubscriptionRepository subscriptions;
@@ -217,5 +224,30 @@ class AdminUserControllerTest {
         assertThatThrownBy(() -> auth.deleteStaff("user-admin1", otherActor))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("last administrator");
+    }
+
+    /**
+     * A responder can be created inside a team; an unknown team, or a team for a coordinator, is refused.
+     *
+     * @throws Exception when a request cannot be performed
+     */
+
+
+    @Test
+    void responderAccountsCanBelongToATeam() throws Exception {
+        teams.save(new Team("team-02", "Rescue Team Charsadda", 10));
+        String admin = "Bearer " + TestLogins.tokenFor(mvc, "admin1", "admin1-demo");
+        String body = "{\"email\":\"team.member@example.com\",\"password\":\"member-password-1\","
+                + "\"displayName\":\"Team Member\",\"role\":\"RESPONDER\",\"teamId\":\"team-02\"}";
+        mvc.perform(post(ADMIN_USERS).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("team-02", "team-99")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(ADMIN_USERS).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.replace("RESPONDER", "COORDINATOR")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(ADMIN_USERS).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.teamId").value("team-02"));
     }
 }

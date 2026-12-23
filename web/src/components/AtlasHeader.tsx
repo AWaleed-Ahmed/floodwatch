@@ -17,7 +17,8 @@ const publicLinks = ['dashboard', 'risk', 'shelters', 'safety']
 /** Extra links for the signed-in role. */
 function roleLinks(role: string | undefined): { community: string[]; staff: string[] } {
   if (role === 'ADMIN') return { community: [], staff: ['alerts', 'incidents', 'relief', 'admin'] }
-  if (role === 'RESPONDER' || role === 'COORDINATOR') return { community: [], staff: ['incidents', 'relief'] }
+  if (role === 'RESPONDER') return { community: [], staff: ['my-cases', 'incidents', 'relief'] }
+  if (role === 'COORDINATOR') return { community: [], staff: ['incidents', 'relief'] }
   if (role === 'RESIDENT') return { community: ['request-help', 'alerts'], staff: [] }
   return { community: [], staff: [] }
 }
@@ -41,6 +42,9 @@ function NavIcon({ name }: { name: string }) {
   }
   if (name === 'alerts') {
     return <svg {...common}><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
+  }
+  if (name === 'my-cases') {
+    return <svg {...common}><path d="M12 21s7-6.2 7-11.2A7 7 0 0 0 5 9.8c0 5 7 11.2 7 11.2Z" /><path d="m9.3 9.9 1.9 1.9 3.5-3.6" /></svg>
   }
   if (name === 'incidents') {
     return <svg {...common}><path d="M9 4h6l1 2h3v14H5V6h3l1-2Z" /><path d="M9 12h6M9 16h4" /></svg>
@@ -92,7 +96,7 @@ function TopLocationPill() {
  * FloodWatch wordmark, city and area selectors, live weather, language, Call 1122 and account; the
  * second row holds the page links, which fold into a dropdown on small screens.
  */
-export function AtlasHeader() {
+export function AtlasHeader({ teamCases = 0 }: { teamCases?: number }) {
   const { t, i18n } = useTranslation()
   const { session } = useAuth()
   const { areaId } = useSelectedArea()
@@ -100,11 +104,15 @@ export function AtlasHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   const { community, staff } = roleLinks(session?.role)
+  const number = new Intl.NumberFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK')
   const nextLang = i18n.language === 'ur' ? 'en' : 'ur'
   const link = (key: string) => (
     <NavLink key={key} to={'/' + key} className="fw-nav-link" onClick={() => setMenuOpen(false)}>
       <NavIcon name={key} />
       <span>{t('nav.' + key)}</span>
+      {key === 'my-cases' && teamCases > 0 && (
+        <span className="fw-nav-count" aria-label={t('myCases.activeCount', { count: teamCases })}>{number.format(teamCases)}</span>
+      )}
     </NavLink>
   )
 

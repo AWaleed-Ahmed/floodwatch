@@ -2,6 +2,8 @@
 export const loadDashboard = () => import('./pages/DashboardPage')
 export const loadAlerts = () => import('./pages/AlertsPage')
 export const loadIncidents = () => import('./pages/IncidentsPage')
+export const loadMyCases = () => import('./pages/MyCasesPage')
+export const loadPractice = () => import('./pages/PracticePage')
 export const loadHelpRequest = () => import('./pages/HelpRequestPage')
 export const loadRelief = () => import('./pages/ReliefPage')
 export const loadAdmin = () => import('./pages/AdminPage')
@@ -20,9 +22,11 @@ const BY_PATH: Record<string, () => Promise<unknown>> = {
   '/safety': loadSafety,
   '/alerts': loadAlerts,
   '/request-help': loadHelpRequest,
+  '/my-cases': loadMyCases,
   '/incidents': loadIncidents,
   '/relief': loadRelief,
   '/admin': loadAdmin,
+  '/practice': loadPractice,
 }
 
 /** Start loading a page's code; resolves when it is ready (never rejects). */

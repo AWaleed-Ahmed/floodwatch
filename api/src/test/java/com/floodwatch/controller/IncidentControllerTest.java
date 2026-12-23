@@ -354,7 +354,7 @@ class IncidentControllerTest {
 
     /**
      * A full lifecycle: assign, refuse the same team, reassign, resolve, then refuse every move after RESOLVED.
-     * The history keeps every change in order.
+     * The history keeps every change in order. The admin finishes the case once it belongs to another team.
      *
      * @throws Exception when a request cannot be performed
      */
@@ -378,7 +378,7 @@ class IncidentControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ASSIGNED\",\"teamId\":\"team-02\",\"version\":2}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(3));
-        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, header)
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"RESOLVED\",\"version\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"))
@@ -387,10 +387,10 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.history[1].to").value("ASSIGNED"))
                 .andExpect(jsonPath("$.history[2].teamId").value("team-02"))
                 .andExpect(jsonPath("$.history[3].to").value("RESOLVED"));
-        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, header)
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"OPEN\",\"version\":4}"))
                 .andExpect(status().isConflict());
-        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, header)
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ASSIGNED\",\"teamId\":\"team-01\",\"version\":4}"))
                 .andExpect(status().isConflict());
     }
@@ -449,5 +449,84 @@ class IncidentControllerTest {
                 .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].id").value("team-01"))
                 .andExpect(jsonPath("$[0].name").value("Rescue Team Swat"));
+    }
+
+    /**
+     * The team reports each step, the resident sees it, and the public statuses stay the same.
+     *
+     * @throws Exception when a request cannot be performed
+     */
+
+
+    @Test
+    void teamProgressReachesTheResidentWithoutChangingTheStatus() throws Exception {
+        String residentAuth = "Bearer " + tokenFor("resident1", "resident1-demo");
+        String staffAuth = "Bearer " + admin();
+        String teamAuth = "Bearer " + responder();
+        MvcResult mine = mvc.perform(get(HELP_REQUESTS + "/mine").header(HttpHeaders.AUTHORIZATION, residentAuth)).andReturn();
+        String id;
+        if (mine.getResponse().getStatus() == 204)
+        {
+            MvcResult created = mvc.perform(post(HELP_REQUESTS).header(HttpHeaders.AUTHORIZATION, residentAuth)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"latitude\":34.77,\"longitude\":72.36,\"people\":2,\"need\":\"MEDICAL\"}"))
+                    .andExpect(status().isCreated()).andReturn();
+            id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        }
+        else
+        {
+            id = JsonPath.read(mine.getResponse().getContentAsString(), "$.id");
+        }
+        String progress = INCIDENTS + "/" + id + "/progress";
+        mvc.perform(patch(INCIDENTS + "/" + id + "/status").header(HttpHeaders.AUTHORIZATION, staffAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"ASSIGNED\",\"teamId\":\"team-01\",\"version\":1}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(INCIDENTS + "/mine").header(HttpHeaders.AUTHORIZATION, teamAuth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + id + "')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.assignedTeamId != 'team-01')]").isEmpty());
+        mvc.perform(patch(progress).header(HttpHeaders.AUTHORIZATION, teamAuth)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"progress\":\"ON_THE_WAY\",\"version\":2}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.history[2].progress").value("ON_THE_WAY"));
+        mvc.perform(get(HELP_REQUESTS + "/mine").header(HttpHeaders.AUTHORIZATION, residentAuth))
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.progress").value("ON_THE_WAY"));
+    }
+
+    /**
+     * Only a responder may report progress, and an incomplete or unknown step is a bad request.
+     *
+     * @throws Exception when a request cannot be performed
+     */
+
+
+    @Test
+    void progressEndpointChecksRoleAndBody() throws Exception {
+        String path = INCIDENTS + "/" + createIncident() + "/progress";
+        String body = "{\"progress\":\"ARRIVED\",\"version\":1}";
+        String resident = "Bearer " + tokenFor("resident1", "resident1-demo");
+        mvc.perform(patch(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, resident)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(INCIDENTS + "/mine").header(HttpHeaders.AUTHORIZATION, resident))
+                .andExpect(status().isForbidden());
+        String team = "Bearer " + responder();
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, team)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"version\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, team)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"progress\":\"LOST\",\"version\":1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch(path).header(HttpHeaders.AUTHORIZATION, team)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
     }
 }

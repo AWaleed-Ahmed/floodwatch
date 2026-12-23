@@ -83,14 +83,14 @@ export function FloodDecisionCard({ area, days, data, today }: {
   )
 }
 
-export function ForecastDrillCard() {
-  const [open, setOpen] = useState(false)
+export function ForecastDrillCard({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'ur' ? 'ur-PK' : 'en-PK'
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' })
     .format(new Date(forecastDrill.date + 'T00:00:00Z'))
   return (
-    <details className="fw-card fw-decision fw-forecast-drill" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="fw-card fw-decision fw-forecast-drill" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>{t('floodDecision.drillTitle')}</summary>
       {open && <>
         <p>{t('floodDecision.drillDisclaimer')}</p>

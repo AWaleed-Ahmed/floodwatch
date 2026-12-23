@@ -103,7 +103,9 @@
     "shelters": "Shelters",
     "incidents": "Incidents",
     "relief": "Relief",
-    "safety": "Safety Info"
+    "safety": "Safety Info",
+    "my-cases": "My cases",
+    "practice": "Past flood and drill"
   },
   "common": {
     "city": "City",
@@ -440,7 +442,8 @@
       "RESCUE_NEEDED": "Rescue needed",
       "SHELTER_FULL": "Shelter full",
       "OTHER": "Other"
-    }
+    },
+    "otherTeam": "Another team is handling this case. Only that team or the control room can change it."
   },
   "relief": {
     "filteredIncident": "Allocations for",
@@ -585,7 +588,10 @@
     "quickStatus": "Status",
     "setStatus": "Set status",
     "filterSector": "Sector",
-    "allSectors": "All sectors ({{count}})"
+    "allSectors": "All sectors ({{count}})",
+    "team": "Response team",
+    "chooseTeam": "Choose a team",
+    "teamHelp": "Responders see and update only the cases of their own team."
   },
   "helpRequest": {
     "intro": "Send a practice help request and track its status.",
@@ -642,6 +648,14 @@
       "OPEN": "Staff have not assigned this practice request to a team yet.",
       "ASSIGNED": "A team is assigned in the exercise. This is not a dispatch notice.",
       "RESOLVED": "The practice request is closed."
+    },
+    "progress": {
+      "ON_THE_WAY": "Team on the way",
+      "ARRIVED": "Team has arrived"
+    },
+    "progressNote": {
+      "ON_THE_WAY": "Your team reported that it has set off. This is a practice request.",
+      "ARRIVED": "Your team reported that it has reached you. This is a practice request."
     }
   },
   "dashboard": {
@@ -1154,5 +1168,45 @@
     "retry": "Try again",
     "manage": "You can sign in and turn email alerts on or off on the Alerts page.",
     "toAlerts": "Go to Alerts"
+  },
+  "practice": {
+    "link": "See a real past flood and a classroom drill",
+    "title": "Past flood and drill",
+    "intro": "Learn from a real river flood, then practise your steps with made-up numbers.",
+    "back": "Back to the dashboard"
+  },
+  "myCases": {
+    "intro": "Your team’s assigned cases. See where to go, then tell everyone how far you are.",
+    "activeCount_one": "{{count}} active case",
+    "activeCount_other": "{{count}} active cases",
+    "newCase_one": "Your team has a new case.",
+    "newCase_other": "Your team has {{count}} new cases.",
+    "show": "Show it",
+    "choose": "Choose a case",
+    "goHere": "Go here",
+    "you": "You are here",
+    "people": "People",
+    "need": "They need",
+    "supplies": "Supplies to bring",
+    "steps": "Report your progress",
+    "step": {
+      "ON_THE_WAY": "On my way",
+      "ARRIVED": "Arrived"
+    },
+    "resolve": "Resolved",
+    "notYet": "Not yet",
+    "reported": {
+      "ON_THE_WAY": "Reported: you are on the way.",
+      "ARRIVED": "Reported: you have arrived."
+    },
+    "closed": "Case resolved.",
+    "outdated": "This case changed before your update was saved. The latest details are loading.",
+    "failed": "Your update was not saved. Check your connection and try again.",
+    "offline": "Could not check for updates. These are the last details loaded.",
+    "loadFailed": "Could not load your cases. Trying again shortly.",
+    "emptyTitle": "No active cases",
+    "empty": "When the control room assigns your team a case, it appears here by itself.",
+    "noTeam": "Your account is not in a response team yet. Ask an administrator to add you to one.",
+    "recent": "Recently resolved"
   }
 }

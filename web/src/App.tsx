@@ -13,9 +13,10 @@ import HelpLine from './Landing/HelpLine'
 import Hero from './Landing/Hero'
 import PageTransition from './components/PageTransition'
 import { useAlertNotifications } from './hooks/useAlertNotifications'
+import { useTeamCases } from './hooks/useTeamCases'
 import { whenIdle } from './Landing/whenIdle'
 import { slowNetwork } from './lib/network'
-import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadNotFound, loadRelief, loadRisk, loadSafety, loadShelters, loadTerms, loadUnsubscribe, prefetchPage } from './pageLoaders'
+import { loadAdmin, loadAlerts, loadDashboard, loadHelpRequest, loadIncidents, loadMyCases, loadNotFound, loadPractice, loadRelief, loadRisk, loadSafety, loadShelters, loadTerms, loadUnsubscribe, prefetchPage } from './pageLoaders'
 import { AuthModal } from './components/AuthModal'
 import { VolunteerRegisterModal } from './components/VolunteerRegisterModal'
 import { closeVolunteerModal, useVolunteerModal } from './hooks/useVolunteerModal'
@@ -25,6 +26,8 @@ const DashboardPage = lazy(() => loadDashboard().then((m) => ({ default: m.Dashb
 const AlertsPage = lazy(() => loadAlerts().then((m) => ({ default: m.AlertsPage })))
 const HelpRequestPage = lazy(() => loadHelpRequest().then((m) => ({ default: m.HelpRequestPage })))
 const IncidentsPage = lazy(() => loadIncidents().then((m) => ({ default: m.IncidentsPage })))
+const MyCasesPage = lazy(() => loadMyCases().then((m) => ({ default: m.MyCasesPage })))
+const PracticePage = lazy(() => loadPractice().then((m) => ({ default: m.PracticePage })))
 const RiskPage = lazy(() => loadRisk().then((m) => ({ default: m.RiskPage })))
 const ShelterMapPage = lazy(() => loadShelters().then((m) => ({ default: m.ShelterMapPage })))
 const SafetyInfoPage = lazy(() => loadSafety().then((m) => ({ default: m.SafetyInfoPage })))
@@ -68,6 +71,7 @@ export default function App() {
   const { session } = useAuth()
   const volunteerModalOpen = useVolunteerModal()
   const notifications = useAlertNotifications()
+  const teamCases = useTeamCases()
   const token = session?.token
   useEffect(() => {
     if (token) void request('/auth/me', { authenticated: true }).catch(() => {
@@ -92,7 +96,7 @@ export default function App() {
 
   return (
     <div className="atlas-site">
-      <AtlasHeader />
+      <AtlasHeader teamCases={teamCases.activeCount} />
       {pending && <div className="atlas-route-progress" aria-hidden="true" />}
       <PageShell>
         <Suspense fallback={<RouteLoading />}>
@@ -105,6 +109,8 @@ export default function App() {
               <Route path="/risk" element={<RiskPage />} />
               <Route path="/alerts" element={<RequireRole roles={['RESIDENT', 'ADMIN']}><AlertsPage key={session?.token} notifications={notifications} /></RequireRole>} />
               <Route path="/request-help" element={<RequireRole roles={['RESIDENT']}><HelpRequestPage key={session?.token} /></RequireRole>} />
+              <Route path="/my-cases" element={<RequireRole roles={['RESPONDER']}><MyCasesPage key={session?.token} team={teamCases} /></RequireRole>} />
+              <Route path="/practice" element={<PracticePage />} />
               <Route path="/incidents" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><IncidentsPage key={session?.token} /></RequireRole>} />
               <Route path="/relief" element={<RequireRole roles={['RESPONDER', 'COORDINATOR', 'ADMIN']}><ReliefPage key={session?.token} /></RequireRole>} />
               <Route path="/admin" element={<RequireRole roles={['ADMIN']}><AdminPage key={session?.token} /></RequireRole>} />

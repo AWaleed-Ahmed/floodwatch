@@ -33,8 +33,8 @@ describe('AtlasHeader navigation', () => {
     expect(navLinks('RESIDENT')).toEqual([...PUBLIC, '/request-help', '/alerts'])
   })
 
-  it('shows incidents and relief to a responder, but not admin tools', () => {
-    expect(navLinks('RESPONDER')).toEqual([...PUBLIC, '/incidents', '/relief'])
+  it('shows their own cases, incidents and relief to a responder, but not admin tools', () => {
+    expect(navLinks('RESPONDER')).toEqual([...PUBLIC, '/my-cases', '/incidents', '/relief'])
   })
 
   it('shows every staff page to an admin', () => {

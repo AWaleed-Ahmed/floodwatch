@@ -16,6 +16,7 @@ import com.floodwatch.model.Incident;
 import com.floodwatch.model.HelpRequestDetails;
 import com.floodwatch.model.IncidentStatus;
 import com.floodwatch.model.IncidentType;
+import com.floodwatch.model.ResponseProgress;
 import com.floodwatch.model.Role;
 import com.floodwatch.model.User;
 import com.floodwatch.service.BadRequestException;
@@ -58,6 +59,8 @@ class IncidentServiceTest {
     private static final String UNKNOWN_TEAM = "team-99";
     private static final String STALE_MESSAGE = "This incident was changed by someone else. Reload and try again.";
     private static final User RESPONDER = new User("user-responder1", "responder1", "Responder One", Role.RESPONDER, TEAM_ONE);
+    private static final User OTHER_RESPONDER = new User("user-responder2", "responder2", "Responder Two", Role.RESPONDER, TEAM_TWO);
+    private static final User TEAMLESS = new User("user-responder3", "responder3", "Responder Three", Role.RESPONDER, null);
     private static final User ADMIN = new User("user-admin1", "admin1", "Admin One", Role.ADMIN, null);
 
     @Autowired
@@ -342,5 +345,75 @@ class IncidentServiceTest {
             pool.shutdownNow();
         }
         assertEquals(2L, incidents.find(incident.id()).version());
+    }
+
+    /**
+     * Another team's responder, or one without a team, cannot reassign, resolve or report on an assigned incident,
+     * while an administrator can still step in.
+     */
+
+
+    @Test
+    void respondersCannotChangeAnotherTeamsIncident() {
+        Incident incident = openIncident("Own team only");
+        incidents.changeStatus(incident.id(), ADMIN, IncidentStatus.ASSIGNED, TEAM_ONE, 1L);
+        for (User outsider : List.of(OTHER_RESPONDER, TEAMLESS))
+        {
+            assertThrows(ForbiddenException.class,
+                    () -> incidents.changeStatus(incident.id(), outsider, IncidentStatus.ASSIGNED, TEAM_TWO, 2L));
+            assertThrows(ForbiddenException.class,
+                    () -> incidents.changeStatus(incident.id(), outsider, IncidentStatus.RESOLVED, null, 2L));
+            assertThrows(ForbiddenException.class,
+                    () -> incidents.reportProgress(incident.id(), outsider, ResponseProgress.ARRIVED, 2L));
+        }
+        assertEquals(2L, incidents.find(incident.id()).version());
+        assertEquals(IncidentStatus.RESOLVED,
+                incidents.changeStatus(incident.id(), ADMIN, IncidentStatus.RESOLVED, null, 2L).status());
+    }
+
+    /**
+     * Steps only move forward, need the current version, and are refused once the incident is resolved.
+     */
+
+
+    @Test
+    void progressMovesForwardOnAnAssignedIncidentOnly() {
+        Incident incident = openIncident("Field steps");
+        assertThrows(ConflictException.class,
+                () -> incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ON_THE_WAY, 1L));
+        incidents.changeStatus(incident.id(), RESPONDER, IncidentStatus.ASSIGNED, TEAM_ONE, 1L);
+        assertThrows(ConflictException.class,
+                () -> incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ON_THE_WAY, 1L));
+        Incident moving = incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ON_THE_WAY, 2L);
+        assertEquals(IncidentStatus.ASSIGNED, moving.status());
+        assertEquals(ResponseProgress.ON_THE_WAY, moving.currentProgress());
+        assertThrows(ConflictException.class,
+                () -> incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ON_THE_WAY, 3L));
+        incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ARRIVED, 3L);
+        assertThrows(ConflictException.class,
+                () -> incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ON_THE_WAY, 4L));
+        Incident resolved = incidents.changeStatus(incident.id(), RESPONDER, IncidentStatus.RESOLVED, null, 4L);
+        assertNull(resolved.currentProgress());
+        assertEquals(5, resolved.history().size());
+        assertThrows(ConflictException.class,
+                () -> incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ARRIVED, 5L));
+    }
+
+    /**
+     * Handing the incident to another team clears the first team's report and moves it between the team lists.
+     */
+
+
+    @Test
+    void reassigningClearsProgressAndMovesTheIncidentBetweenTeamLists() {
+        Incident incident = openIncident("Handed over");
+        incidents.changeStatus(incident.id(), RESPONDER, IncidentStatus.ASSIGNED, TEAM_ONE, 1L);
+        incidents.reportProgress(incident.id(), RESPONDER, ResponseProgress.ARRIVED, 2L);
+        assertTrue(incidents.listForTeamOf(RESPONDER).stream().anyMatch(item -> item.id().equals(incident.id())));
+        Incident moved = incidents.changeStatus(incident.id(), RESPONDER, IncidentStatus.ASSIGNED, TEAM_TWO, 3L);
+        assertNull(moved.currentProgress());
+        assertTrue(incidents.listForTeamOf(RESPONDER).stream().noneMatch(item -> item.id().equals(incident.id())));
+        assertTrue(incidents.listForTeamOf(OTHER_RESPONDER).stream().anyMatch(item -> item.id().equals(incident.id())));
+        assertTrue(incidents.listForTeamOf(TEAMLESS).isEmpty());
     }
 }

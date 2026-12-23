@@ -8,6 +8,8 @@ export interface Session {
   username: string
   displayName: string
   role: Role
+  /** The responder's team; missing on sessions saved before this field existed. */
+  teamId?: string | null
 }
 
 type AuthState = { session: Session | null; expired: boolean; ready: boolean }

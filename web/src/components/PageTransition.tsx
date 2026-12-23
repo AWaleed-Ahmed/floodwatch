@@ -63,13 +63,15 @@ const PAGE_LABELS: Record<string, string> = {
   '/safety': 'nav.safety',
   '/alerts': 'nav.alerts',
   '/request-help': 'nav.request-help',
+  '/my-cases': 'nav.my-cases',
   '/incidents': 'nav.incidents',
   '/relief': 'nav.relief',
   '/admin': 'nav.admin',
+  '/practice': 'nav.practice',
 }
 
 /** Pages in the order the menu lists them; the arch comes from the side you are moving towards. */
-const MENU_ORDER = ['/dashboard', '/risk', '/shelters', '/safety', '/request-help', '/alerts', '/incidents', '/relief', '/admin']
+const MENU_ORDER = ['/dashboard', '/risk', '/shelters', '/safety', '/request-help', '/alerts', '/my-cases', '/incidents', '/relief', '/admin', '/practice']
 
 let runner: ((to: string) => void) | null = null
 
