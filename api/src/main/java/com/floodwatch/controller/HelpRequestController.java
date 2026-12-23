@@ -11,6 +11,7 @@ import com.floodwatch.model.HelpRequestDetails;
 import com.floodwatch.model.Incident;
 import com.floodwatch.model.IncidentLimits;
 import com.floodwatch.model.IncidentStatus;
+import com.floodwatch.model.ResponseProgress;
 import com.floodwatch.model.Role;
 import com.floodwatch.security.CurrentUser;
 import com.floodwatch.security.RequiresRole;
@@ -118,7 +119,7 @@ public class HelpRequestController {
         Incident incident
     ) {
         return new Summary(incident.id(), incident.status(), incident.helpRequest().people(),
-                incident.helpRequest().need(), incident.updatedAt());
+                incident.helpRequest().need(), incident.updatedAt(), incident.currentProgress());
     }
 
 
@@ -155,6 +156,7 @@ public class HelpRequestController {
      * @param people number of people needing help
      * @param need requested category
      * @param updatedAt last case change
+     * @param progress step the assigned team last reported, or null
      * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
      */
 
@@ -165,7 +167,8 @@ public class HelpRequestController {
         IncidentStatus status,
         int people,
         HelpRequestDetails.Need need,
-        Instant updatedAt
+        Instant updatedAt,
+        ResponseProgress progress
     ) {
 
 

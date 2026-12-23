@@ -8,12 +8,17 @@ export type IncidentStatus = 'OPEN' | 'ASSIGNED' | 'RESOLVED'
 export type IncidentType = 'FLOODED_ROAD' | 'RESCUE_NEEDED' | 'SHELTER_FULL' | 'OTHER'
 export type HelpNeed = 'RESCUE' | 'MEDICAL' | 'SUPPLIES' | 'SHELTER'
 
+/** Steps the assigned team reports from the field. The incident itself stays ASSIGNED. */
+export type ResponseProgress = 'ON_THE_WAY' | 'ARRIVED'
+
 export interface HelpRequestSummary {
   id: string
   status: IncidentStatus
   people: number
   need: HelpNeed
   updatedAt: string
+  /** What the assigned team last reported; null or missing when it has reported nothing. */
+  progress?: ResponseProgress | null
 }
 
 export interface HelpRequestSubmission {
@@ -48,6 +53,7 @@ export interface Incident extends IncidentReport {
     teamId: string | null
     changedBy: string
     changedAt: string
+    progress?: ResponseProgress | null
   }[]
 }
 

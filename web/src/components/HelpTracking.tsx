@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next'
 import type { HelpRequestSummary } from '../api/types'
 import { DashIcon } from './DashIcon'
 
-/** Staff-recorded practice request status. Assignment does not imply dispatch or delivery. */
+/** Staff-recorded practice request status. Assignment does not imply dispatch; "on the way" and "arrived" appear only after the team reports them. */
 export function HelpTracking({ request, onRefresh }: { request: HelpRequestSummary; onRefresh: () => void }) {
   const { t, i18n } = useTranslation()
   const updated = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi',
   })
+  const step = request.status === 'ASSIGNED' && request.progress ? request.progress : null
   const need = t('helpRequest.need.' + request.need)
   const people = t('helpRequest.peopleCount', { count: request.people })
 
@@ -23,8 +24,8 @@ export function HelpTracking({ request, onRefresh }: { request: HelpRequestSumma
           <DashIcon name={request.status === 'RESOLVED' ? 'check' : 'lifebuoy'} size={22} />
         </span>
         <div>
-          <p className="fw-help-state-label">{t('helpRequest.status.' + request.status)}</p>
-          <p className="fw-help-state-note">{t('helpRequest.statusNote.' + request.status)}</p>
+          <p className="fw-help-state-label">{t(step ? 'helpRequest.progress.' + step : 'helpRequest.status.' + request.status)}</p>
+          <p className="fw-help-state-note">{t(step ? 'helpRequest.progressNote.' + step : 'helpRequest.statusNote.' + request.status)}</p>
         </div>
       </div>
 

@@ -224,13 +224,8 @@ describe('DashboardPage', () => {
     expect(outlook.querySelector('time')?.textContent).toContain('Upcoming')
     expect(outlook.querySelector('time')?.dateTime).toBe(days[5].date)
     expect(within(outlook).getByRole('link', { name: 'Check PMD flood bulletins' }).getAttribute('href')).toBe('https://ffd.pmd.gov.pk/')
-    const drillSummary = screen.getByText('Classroom drill: tomorrow’s river watch')
-    const drill = drillSummary.closest('details')!
-    expect(within(drill).queryByText(/fictional/)).toBeNull()
-    drill.open = true
-    fireEvent(drill, new Event('toggle', { bubbles: true }))
-    expect(await within(drill).findByText(/fictional/)).toBeTruthy()
-    expect(within(drill).getByRole('link', { name: 'Open the practice request form' }).getAttribute('href')).toBe('/request-help?practice=forecast')
+    expect(screen.queryByText('Classroom drill: tomorrow’s river watch')).toBeNull()
+    expect(screen.getByRole('link', { name: 'See a real past flood and a classroom drill' }).getAttribute('href')).toBe('/practice')
   })
 
   it('keeps an old river forecast and sample rainfall from looking like a usable flood watch', async () => {

@@ -6,7 +6,7 @@ const reports = [
 ] as const
 
 /** An official case study, deliberately independent of the selected forecast area. */
-export function RiverEvidenceCard() {
+export function RiverEvidenceCard({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const { t, i18n } = useTranslation()
   const format = new Intl.DateTimeFormat(i18n.language === 'ur' ? 'ur-PK' : 'en-PK', {
     dateStyle: 'long',
@@ -15,7 +15,7 @@ export function RiverEvidenceCard() {
   })
 
   return (
-    <details className="fw-card fw-decision fw-forecast-drill">
+    <details className="fw-card fw-decision fw-forecast-drill" open={defaultOpen}>
       <summary>{t('riverEvidence.title')}</summary>
       <p>{t('riverEvidence.context')}</p>
       <dl className="fw-decision-inputs">

@@ -65,6 +65,7 @@ describe('AdminPage', () => {
     vi.spyOn(api, 'shelters').mockResolvedValue(SHELTERS)
     vi.spyOn(api, 'alertRules').mockResolvedValue([])
     vi.spyOn(api, 'staffUsers').mockResolvedValue(STAFF_USERS)
+    vi.spyOn(api, 'teams').mockResolvedValue([])
   })
 
   afterEach(() => {

@@ -1,6 +1,6 @@
 import type { AlertRule, Allocation, Area, Dashboard, FloodAlert, Incident, IncidentReport, IncidentStatus, ResponseTeam, RiskAssessment, RiskLevel, Shelter, Subscription, Supply, SupportContact, Volunteer, ShelterFields } from './types'
 import { endSession, getAccessToken } from './session'
-import type { EmailPreferences, HelpRequestSubmission, HelpRequestSummary, StaffAccount } from './types'
+import type { EmailPreferences, HelpRequestSubmission, HelpRequestSummary, ResponseProgress, StaffAccount } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE_URL?.trim() || '/api'
 
@@ -187,6 +187,12 @@ export const api = {
     request<void>(`/subscriptions/${encodeURIComponent(id)}`, { authenticated: true, method: 'DELETE' }),
   alertInbox: () => get<FloodAlert[]>('/alerts/mine', { authenticated: true }),
   incidents: () => get<Incident[]>('/incidents', { authenticated: true }),
+  /** Cases assigned to the signed-in responder's own team, newest first. */
+  myTeamIncidents: () => get<Incident[]>('/incidents/mine', { authenticated: true }),
+  reportProgress: (id: string, version: number, progress: ResponseProgress) =>
+    request<Incident>(`/incidents/${encodeURIComponent(id)}/progress`, {
+      authenticated: true, method: 'PATCH', body: { version, progress },
+    }),
   teams: () => get<ResponseTeam[]>('/teams', { authenticated: true }),
   reportIncident: (body: IncidentReport) => request<Incident>('/incidents', { authenticated: true, method: 'POST', body }),
   changeIncident: (id: string, version: number, status: IncidentStatus, teamId?: string) =>
@@ -250,7 +256,7 @@ export const api = {
   sendDemoAlert: (areaId: string, level: RiskLevel) =>
     request<FloodAlert>('/admin/alerts/demo', { authenticated: true, method: 'POST', body: { areaId, level } }),
   staffUsers: () => get<StaffAccount[]>('/admin/users', { authenticated: true }),
-  createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR' }) =>
+  createStaff: (body: { email: string; password: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId?: string }) =>
     request<{ id: string; username: string; displayName: string; role: 'RESPONDER' | 'COORDINATOR'; teamId: string | null }>(
       '/admin/users', { authenticated: true, method: 'POST', body },
     ),

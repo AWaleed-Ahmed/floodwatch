@@ -170,18 +170,18 @@ Suggested presenters (one team member each): Faheem plays Bilal (resident screen
 ### Scene 7 – Usman checks the app and takes the route to Bilal ✅ Page
 **Who:** Usman, Rescue Team Margalla, on his phone. **Goal:** know where to go and what to carry.
 
-1. Usman logs in (Window C) and opens **Incidents**. Bilal's case shows **ASSIGNED → Rescue Team Margalla**.
+1. Usman logs in (Window C) and opens **My cases**, which lists only his own team's cases. Bilal's case is there, with its place pinned on a map. A case assigned while the page is open appears by itself within about 15 seconds.
 2. He opens it and reads the note, *"5 people, two children and an elderly father"*, the time it was reported and its history.
-3. He taps **Directions** to open **OpenStreetMap directions** with the incident's coordinates filled in: `https://www.openstreetmap.org/directions?route=%3B33.6960%2C72.9730`. He sets the starting point in the map (see section 6).
-4. He checks **Supplies for this incident**: 20 blankets, 200 L of water and 2 first-aid kits, all RESERVED. That tells him what to load.
-5. He taps **View volunteers for this team** and checks who is available. Volunteer phone numbers are visible to coordinators and admins.
+3. He taps **Directions** and picks Google Maps or Apple Maps, which opens with the incident's coordinates filled in.
+4. He checks **Supplies to bring**: 20 blankets, 200 L of water and 2 first-aid kits, all RESERVED. That tells him what to load.
+5. He taps **On my way**. The case stays ASSIGNED, and Bilal's request page now says **Team on the way**.
 
-**Behind it:** `GET /api/incidents`, `GET /api/allocations?incidentId=`, `GET /api/supplies` and `GET /api/volunteers`
+**Behind it:** `GET /api/incidents/mine`, `GET /api/allocations?incidentId=`, `GET /api/supplies` and `PATCH /api/incidents/{id}/progress` with `{progress: "ON_THE_WAY", version}`
 
 ### Scene 8 – Arrival, delivery and closing the case ✅ Page
-1. The team reaches Bilal's family and moves them to the nearest shelter, **Islamabad Model College for Girls F-11/3**.
+1. The team reaches Bilal's family, Usman taps **Arrived**, and they move them to the nearest shelter, **Islamabad Model College for Girls F-11/3**.
 2. Hina marks the **blankets** and **water** as **DELIVERED**. The first-aid kits weren't needed.
-3. Usman taps **Resolve**. The status becomes **RESOLVED**, version 3, and the history now reads Opened → Assigned (Team Margalla) → Resolved.
+3. Usman taps **Resolved** and confirms. The status becomes **RESOLVED**, version 5, and the history now reads Opened → Assigned (Team Margalla) → On my way → Arrived → Resolved.
 4. **Automatic:** the **2 first-aid kits** that were never delivered go **back into stock** (88 → 90) without anyone doing it. A resolved incident is final, and any further change gets 409.
 
 **Behind it:** `PATCH /api/allocations/{id}/deliver` and `PATCH /api/incidents/{id}/status` with `{status: "RESOLVED", version}`

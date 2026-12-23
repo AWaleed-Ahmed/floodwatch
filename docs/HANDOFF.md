@@ -68,7 +68,8 @@ All JSON. Errors are always `{error, status, path, timestamp, details}`. Protect
 | POST, GET, DELETE | `/api/subscriptions`, `/api/subscriptions/mine`, `/api/subscriptions/{id}` | RESIDENT, ADMIN |
 | GET | `/api/alerts/mine?since=` | RESIDENT, ADMIN |
 | GET | `/api/incidents?status=`, `/api/incidents/{id}`, `/api/teams` | RESPONDER, COORDINATOR, ADMIN |
-| POST, PATCH | `/api/incidents`, `/api/incidents/{id}/status` | RESPONDER, ADMIN |
+| POST, PATCH | `/api/incidents`, `/api/incidents/{id}/status` | RESPONDER, ADMIN (a responder can change an assigned case only when it belongs to their own team) |
+| GET, PATCH | `/api/incidents/mine`, `/api/incidents/{id}/progress` with `{progress: "ON_THE_WAY" or "ARRIVED", version}` | RESPONDER, own team only |
 | GET | `/api/supplies`, `/api/allocations?incidentId=`, `/api/volunteers` (phone numbers hidden from responders) | RESPONDER, COORDINATOR, ADMIN |
 | POST, PATCH | `/api/supplies`, `/api/supplies/{id}`, `/api/allocations`, `/api/allocations/{id}/deliver`, `/api/volunteers` | COORDINATOR, ADMIN |
 | DELETE | `/api/supplies/{id}` | ADMIN |

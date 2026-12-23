@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 import { areaLabel, groupAreas } from '../api/areaLabel'
 import { ApiError, api } from '../api/client'
 import { useAuth } from '../api/session'
-import type { AlertRule, Area, RiskLevel, Shelter, ShelterFields, ShelterStatus, StaffAccount } from '../api/types'
+import type { AlertRule, Area, ResponseTeam, RiskLevel, Shelter, ShelterFields, ShelterStatus, StaffAccount } from '../api/types'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
 import { SelectDropdown, type SelectOption } from '../components/SelectDropdown'
@@ -19,11 +19,12 @@ const riskLevels: RiskLevel[] = ['LOW', 'MEDIUM', 'HIGH']
 const shelterStatuses: ShelterStatus[] = ['OPEN', 'FULL', 'CLOSED', 'UNCONFIRMED']
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim()
 
-function Select({ label, name, initial = '', options, placeholder, searchable = false, required = true }: {
-  label: string; name: string; initial?: string; options: SelectOption[]; placeholder?: string; searchable?: boolean; required?: boolean
+function Select({ label, name, initial = '', options, placeholder, searchable = false, required = true, onChange }: {
+  label: string; name: string; initial?: string; options: SelectOption[]; placeholder?: string; searchable?: boolean; required?: boolean; onChange?: (value: string) => void
 }) {
   return (
     <SelectDropdown
+      onChange={onChange}
       label={label}
       name={name}
       defaultValue={initial}
@@ -161,6 +162,8 @@ export function AdminPage() {
   const [areas, setAreas] = useState<Area[] | null>(null)
   const [shelters, setShelters] = useState<Shelter[] | null>(null)
   const [rules, setRules] = useState<AlertRule[] | null>(null)
+  const [teams, setTeams] = useState<ResponseTeam[]>([])
+  const [newStaffRole, setNewStaffRole] = useState('RESPONDER')
   const [staffUsers, setStaffUsers] = useState<StaffAccount[] | null>(null)
   const [selectedCity, setSelectedCity] = useState<string | null>(null)
   const [selectedAreaId, setSelectedAreaId] = useState('')
@@ -219,6 +222,7 @@ export function AdminPage() {
       setRevision((value) => value + 1)
       setLoading(false)
     })
+    void api.teams().then((items) => { if (current) setTeams(items) }).catch(() => undefined)
     return () => { current = false }
   }, [attempt])
 
@@ -610,7 +614,10 @@ export function AdminPage() {
               type="button"
               className="fw-admin-open-btn"
               disabled={busy}
-              onClick={() => openModal({ type: 'addStaff' })}
+              onClick={() => {
+                setNewStaffRole('RESPONDER')
+                openModal({ type: 'addStaff' })
+              }}
             >
               <PlusIcon />
               <span>{t('admin.addStaff')}</span>
@@ -628,6 +635,7 @@ export function AdminPage() {
                       <h3 dir="auto">{account.displayName}</h3>
                       <p>
                         <bdi>{account.email || account.username}</bdi> · {t('auth.roles.' + account.role)}
+                        {account.teamId && <> · <bdi>{teams.find((team) => team.id === account.teamId)?.name ?? account.teamId}</bdi></>}
                         {isCurrentUser && ' · ' + t('admin.currentAccount')}
                       </p>
                     </div>
@@ -741,6 +749,7 @@ export function AdminPage() {
             password: String(data.get('password') ?? ''),
             displayName: text(data, 'displayName'),
             role: text(data, 'role') as 'RESPONDER' | 'COORDINATOR',
+            ...(text(data, 'teamId') && { teamId: text(data, 'teamId') }),
           }), 'staffCreated', { reset: true, reload: true, close: true })}>
             <fieldset disabled={busy}>
               <label>{t('auth.email')}<input name="email" type="email" dir="ltr" maxLength={254} required /></label>
@@ -749,11 +758,21 @@ export function AdminPage() {
                 label={t('admin.staffRole')}
                 name="role"
                 initial="RESPONDER"
+                onChange={setNewStaffRole}
                 options={[
                   { value: 'RESPONDER', label: t('auth.roles.RESPONDER') },
                   { value: 'COORDINATOR', label: t('auth.roles.COORDINATOR') },
                 ]}
               />
+              {newStaffRole === 'RESPONDER' && teams.length > 0 && <>
+                <Select
+                  label={t('admin.team')}
+                  name="teamId"
+                  placeholder={t('admin.chooseTeam')}
+                  options={teams.map((team) => ({ value: team.id, label: team.name }))}
+                />
+                <small>{t('admin.teamHelp')}</small>
+              </>}
               <label>{t('auth.password')}<input name="password" type="password" dir="ltr" minLength={8} maxLength={72} autoComplete="new-password" required /></label>
               <small>{t('admin.staffPasswordHelp')}</small>
               <Action>{t('admin.addStaff')}</Action>

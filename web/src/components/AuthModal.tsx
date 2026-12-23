@@ -88,6 +88,7 @@ export function AuthModal() {
         username: response.user.username,
         displayName: response.user.displayName,
         role: response.user.role,
+        teamId: response.user.teamId,
       })
       closeAuthModal()
       if (pathname === '/') navigate('/dashboard', { replace: true })

@@ -22,4 +22,13 @@ describe('HelpTracking', () => {
     expect(screen.queryByRole('timer')).toBeNull()
     expect(screen.queryByText(/on the way|arrival|has arrived|relief has been given/i)).toBeNull()
   })
+
+  it('shows the step the team reported, and drops it once the case is closed', () => {
+    const { rerender } = render(<HelpTracking request={{ ...request, status: 'ASSIGNED', progress: 'ON_THE_WAY' }} onRefresh={vi.fn()} />)
+    expect(screen.getByText('Team on the way')).toBeTruthy()
+    rerender(<HelpTracking request={{ ...request, status: 'ASSIGNED', progress: 'ARRIVED' }} onRefresh={vi.fn()} />)
+    expect(screen.getByText('Team has arrived')).toBeTruthy()
+    rerender(<HelpTracking request={{ ...request, status: 'RESOLVED', progress: 'ARRIVED' }} onRefresh={vi.fn()} />)
+    expect(screen.getByText('Closed', { exact: true })).toBeTruthy()
+  })
 })

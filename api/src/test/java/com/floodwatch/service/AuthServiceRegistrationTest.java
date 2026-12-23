@@ -20,6 +20,7 @@ import com.floodwatch.model.UserAccount;
 import com.floodwatch.repository.AreaRepository;
 import com.floodwatch.repository.InMemoryTableStorage;
 import com.floodwatch.repository.SubscriptionRepository;
+import com.floodwatch.repository.TeamRepository;
 import com.floodwatch.repository.UserRepository;
 import com.floodwatch.security.JavaTokenService;
 import com.floodwatch.service.alerts.SubscriptionService;
@@ -66,7 +67,7 @@ class AuthServiceRegistrationTest {
         AppProperties props = TestProperties.email(false);
         SubscriptionService subscriptionService = new SubscriptionService(subscriptions, areas, props, clock);
         JavaTokenService tokens = new JavaTokenService(props, JsonMapper.builder().build(), clock);
-        auth = new AuthService(users, subscriptionService, tokens, clock);
+        auth = new AuthService(users, new TeamRepository(storage), subscriptionService, tokens, clock);
     }
 
     /**

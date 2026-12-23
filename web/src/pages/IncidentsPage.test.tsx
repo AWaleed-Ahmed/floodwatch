@@ -133,4 +133,31 @@ describe('IncidentsPage', () => {
     expect(await within(dialog).findByRole('alert')).toBeTruthy()
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
+
+  it('hides the actions on another team’s case but keeps them on the responder’s own', async () => {
+    startSession({ token: 'tok-team', expiresAt: '2099-01-01T00:00:00Z', username: 'responder1', displayName: 'Responder One', role: 'RESPONDER', teamId: 'team-01' })
+    vi.mocked(api.incidents).mockResolvedValue([
+      { ...CREATED_INCIDENT, id: 'inc-mine', title: 'Own case', status: 'ASSIGNED', assignedTeamId: 'team-01' },
+      { ...CREATED_INCIDENT, id: 'inc-other', title: 'Other case', status: 'ASSIGNED', assignedTeamId: 'team-02' },
+    ])
+    render(<MemoryRouter><IncidentsPage /></MemoryRouter>)
+    const own = (await screen.findByRole('heading', { name: 'Own case' })).closest('li')!
+    const other = screen.getByRole('heading', { name: 'Other case' }).closest('li')!
+    expect(within(own).getByText('Resolve incident')).toBeTruthy()
+    expect(within(other).queryByText('Resolve incident')).toBeNull()
+    expect(within(other).getByText(/Another team is handling this case/)).toBeTruthy()
+  })
+
+  it('picks up a new case by itself, without the refresh button', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      render(<MemoryRouter><IncidentsPage /></MemoryRouter>)
+      expect(await screen.findByText('No incidents match this filter.')).toBeTruthy()
+      vi.mocked(api.incidents).mockResolvedValue([CREATED_INCIDENT])
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(await screen.findByRole('heading', { name: CREATED_INCIDENT.title })).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

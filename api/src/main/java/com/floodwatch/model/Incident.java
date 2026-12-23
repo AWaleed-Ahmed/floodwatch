@@ -49,6 +49,18 @@ public record Incident
 
 
     /**
+     * Reads what the assigned team last reported. Assigning another team or resolving the incident adds a newer
+     * history entry without a report, so an old team's report is never shown for a new team.
+     *
+     * @return the last reported step, or null when the current team has reported nothing
+     */
+
+
+    public ResponseProgress currentProgress() {
+        return history.isEmpty() ? null : history.get(history.size() - 1).progress();
+    }
+
+    /**
      * Starts a builder with every value of this incident, so a changed copy can be made.
      *
      * @return a builder holding the values of this incident

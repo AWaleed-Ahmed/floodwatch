@@ -21,6 +21,7 @@ import jakarta.validation.constraints.Size;
  * @param password    initial password provided to the staff member
  * @param displayName name shown in FloodWatch
  * @param role        permitted staff role, RESPONDER or COORDINATOR
+ * @param teamId      response team a responder belongs to, optional and refused for a coordinator
  * @author Abdullah Waleed Ahmed, Muhammad Rehan Haider, Syed Ehtisham Haider Bukhari, Faheem Ahmad Khan
  */
 
@@ -28,7 +29,8 @@ import jakarta.validation.constraints.Size;
 public record CreateStaffAccountRequest
 (
     @NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(min = 8) @Size(max = 72) String password, @NotBlank @Size(min = 2) @Size(max = 100) String displayName,
-    @NotNull Role role
+    @NotNull Role role,
+    @Size(max = 100) String teamId
 ) {
 
 

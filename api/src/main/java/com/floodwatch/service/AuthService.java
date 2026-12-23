@@ -16,6 +16,7 @@ import com.floodwatch.controller.StaffAccountResponse;
 import com.floodwatch.model.Role;
 import com.floodwatch.model.User;
 import com.floodwatch.model.UserAccount;
+import com.floodwatch.repository.TeamRepository;
 import com.floodwatch.repository.UserRepository;
 import com.floodwatch.security.JavaTokenService;
 import com.floodwatch.service.alerts.SubscriptionService;
@@ -54,6 +55,7 @@ public class AuthService {
     private static final String UNKNOWN_AREA = "Choose a valid area for your flood alerts.";
 
     private final UserRepository users;
+    private final TeamRepository teams;
     private final SubscriptionService subscriptions;
     private final JavaTokenService tokens;
     private final Clock clock;
@@ -64,6 +66,7 @@ public class AuthService {
      * Creates the authentication service.
      *
      * @param users         user account repository
+     * @param teams         response team repository, used to check a responder's team
      * @param subscriptions area subscriptions, used to follow the sign-up area
      * @param tokens        JWT issuer and verifier
      * @param clock         source of the current time
@@ -73,11 +76,13 @@ public class AuthService {
     public AuthService
     (
         UserRepository users,
+        TeamRepository teams,
         SubscriptionService subscriptions,
         JavaTokenService tokens,
         Clock clock
     ) {
         this.users = users;
+        this.teams = teams;
         this.subscriptions = subscriptions;
         this.tokens = tokens;
         this.clock = clock;
@@ -103,7 +108,7 @@ public class AuthService {
         requireAcceptedTerms(body);
         String areaId = body.areaId().trim();
         requireFollowableArea(areaId);
-        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), Role.RESIDENT, true);
+        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), null, Role.RESIDENT, true);
         try
         {
             subscriptions.subscribe(created.toUser(), areaId, null);
@@ -191,7 +196,8 @@ public class AuthService {
      *
      * @param body validated staff account details
      * @return the created account's public profile
-     * @throws BadRequestException when the requested role is not staff or the password exceeds 72 bytes
+     * @throws BadRequestException when the requested role is not staff, the team is not valid for the role,
+     *                             or the password exceeds 72 bytes
      * @throws ConflictException   when an account already uses the email
      */
 
@@ -204,8 +210,37 @@ public class AuthService {
         {
             throw new BadRequestException("Only responder and coordinator accounts can be added here.");
         }
-        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), body.role(), false);
+        UserAccount created = createAccount(body.email(), body.password(), body.displayName(), staffTeam(body), body.role(), false);
         return toMe(created);
+    }
+
+    /**
+     * Reads the response team chosen for a new staff account.
+     *
+     * @param body staff account fields
+     * @return the team id, or null when none was chosen
+     * @throws BadRequestException when a coordinator is given a team or the team does not exist
+     */
+
+
+    private String staffTeam
+    (
+        CreateStaffAccountRequest body
+    ) {
+        if (body.teamId() == null || body.teamId().isBlank())
+        {
+            return null;
+        }
+        if (body.role() != Role.RESPONDER)
+        {
+            throw new BadRequestException("Only responder accounts can belong to a response team.");
+        }
+        String teamId = body.teamId().strip();
+        if (teams.findById(teamId).isEmpty())
+        {
+            throw new BadRequestException("Choose a valid response team.");
+        }
+        return teamId;
     }
 
     /**
@@ -313,6 +348,7 @@ public class AuthService {
      * @param rawEmail       email address
      * @param rawPassword    raw password
      * @param rawDisplayName display name
+     * @param teamId         response team of a responder, otherwise null
      * @param role           assigned application role
      * @param acceptedTerms  true when the user accepted the current Terms of Service, which also turns on alert emails
      * @return stored user account
@@ -321,7 +357,7 @@ public class AuthService {
 
     private UserAccount createAccount
     (
-        String rawEmail, String rawPassword, String rawDisplayName,
+        String rawEmail, String rawPassword, String rawDisplayName, String teamId,
         Role role,
         boolean acceptedTerms
     ) {
@@ -350,7 +386,7 @@ public class AuthService {
                     hash,
                     displayName,
                     role,
-                    null,
+                    teamId,
                     clock.instant(),
                     acceptedTerms ? TermsOfService.CURRENT_VERSION : null,
                     acceptedTerms ? clock.instant() : null,
