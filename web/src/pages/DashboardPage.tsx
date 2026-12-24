@@ -7,7 +7,6 @@ import type { Area, Dashboard, DataStatus, RiskAssessment, RiskLevel } from '../
 import { AreaSusceptibilityContext } from '../components/AreaSusceptibilityContext'
 import { AtlasArrow } from '../components/AtlasUtility'
 import { Banner } from '../components/Banner'
-import { FloodDecisionCard } from '../components/FloodDecisionCard'
 import { DashboardTrends } from '../components/DashboardTrends'
 import { LocationLine } from '../components/LocationLine'
 import { SectorMiniMap } from '../components/SectorMiniMap'
@@ -613,8 +612,6 @@ function Outlook({ area, homeArea, fromYou, onBack }: {
     <>
       <HeroBanner area={area} homeArea={homeArea} fromYou={fromYou} onBack={onBack} level={heroLevel} data={data} />
 
-      <FloodDecisionCard area={area} days={days} data={data} today={today} />
-
       <ConditionsCard
         days={days}
         area={area}
@@ -726,7 +723,6 @@ export function DashboardPage() {
       ) : (
         <Banner tone="warn">{t(error ? 'risk.areasFailed' : 'risk.noAreas')}</Banner>
       )}
-      <Link to="/practice" className="fw-section-link fw-dash-practice">{t('practice.link')} <AtlasArrow /></Link>
       <p className="fw-dash-disclaimer">{t('common.disclaimer')}</p>
     </div>
   )
